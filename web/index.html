@@ -1490,6 +1490,13 @@ async function fetchAll(collection, field) {
 async function sync() {
   if (!db) return;
   try {
+    // Records the researcher deleted stay deleted: their ids are kept in "b-deleted", and any
+    // copy left in a browser is dropped here and never uploaded again.
+    for (const ns of ["", "preview-"]) {
+      for (const g of await fetchAll(`${ns}b-deleted`, "id")) {
+        for (const set of [store.runs, store.swaps]) if (set[g.id] && !!set[g.id].preview === (ns !== "")) delete set[g.id];
+      }
+    }
     const remote = {};
     for (const ns of ["", "preview-"]) {
       const metas = await fetchAll(`${ns}b-runs`, "id");
@@ -2403,12 +2410,18 @@ async function wipe(demo) {
       for (const e of gone) {
         for (const p of e.picks) await db.doc(pickPath(e, p.n)).delete();
         await db.doc(runPath(e)).delete();
+        await db.doc(`${nsOf(e)}b-deleted/${e.id}`).set({ id: e.id, at: new Date().toISOString() });
       }
     } catch (e) { storeNote = "Some database records could not be deleted."; }
   }
   const goneVisits = Object.values(store.swaps).filter((v) => !!v.preview === demo);
   if (db) {
-    try { for (const v of goneVisits) await db.doc(swapPath(v)).delete(); } catch (e) { storeNote = "Some database records could not be deleted."; }
+    try {
+      for (const v of goneVisits) {
+        await db.doc(swapPath(v)).delete();
+        await db.doc(`${nsOf(v)}b-deleted/${v.id}`).set({ id: v.id, at: new Date().toISOString() });
+      }
+    } catch (e) { storeNote = "Some database records could not be deleted."; }
   }
   for (const e of gone) delete store.runs[e.id];
   for (const v of goneVisits) delete store.swaps[v.id];
