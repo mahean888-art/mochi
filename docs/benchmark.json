@@ -6,50 +6,50 @@
     "max_picks": 36,
     "typical_picks": 29,
     "machines_in_typical_run": 35,
-    "newRun_ms": 0.1221,
-    "recordDuel_ms": 0.4226,
-    "replay_typical_ms": 11.292
+    "newRun_ms": 0.1955,
+    "recordDuel_ms": 0.4696,
+    "replay_typical_ms": 13.386
   },
   "model": [
     {
       "players": 5,
       "runs": 20,
-      "picks": 537,
-      "picks_one_question": 262,
-      "featureBT_ms": 5.95,
-      "replay_all_ms": 211.72
+      "picks": 547,
+      "picks_one_question": 276,
+      "featureBT_ms": 1.817,
+      "replay_all_ms": 226.17
     },
     {
       "players": 10,
       "runs": 40,
-      "picks": 1058,
-      "picks_one_question": 528,
-      "featureBT_ms": 3.897,
-      "replay_all_ms": 445.82
+      "picks": 1062,
+      "picks_one_question": 536,
+      "featureBT_ms": 3.521,
+      "replay_all_ms": 530.56
     },
     {
       "players": 20,
       "runs": 80,
-      "picks": 2137,
-      "picks_one_question": 1061,
-      "featureBT_ms": 7.012,
-      "replay_all_ms": 790.57
+      "picks": 2173,
+      "picks_one_question": 1090,
+      "featureBT_ms": 7.858,
+      "replay_all_ms": 1137.4
     },
     {
       "players": 40,
       "runs": 160,
-      "picks": 4315,
-      "picks_one_question": 2146,
-      "featureBT_ms": 14.311,
-      "replay_all_ms": 1618.43
+      "picks": 4327,
+      "picks_one_question": 2151,
+      "featureBT_ms": 14.642,
+      "replay_all_ms": 2571.18
     },
     {
       "players": 80,
       "runs": 320,
-      "picks": 8656,
-      "picks_one_question": 4302,
-      "featureBT_ms": 27.643,
-      "replay_all_ms": 3280.62
+      "picks": 8763,
+      "picks_one_question": 4379,
+      "featureBT_ms": 31.636,
+      "replay_all_ms": 5338.22
     }
   ]
 }

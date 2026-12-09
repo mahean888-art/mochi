@@ -10,7 +10,7 @@
 // Pure functions over a plain JSON state, so the same code runs in the browser game and in
 // Node (tests and sim/simulate.mjs). No DOM access in this file.
 
-export const ENGINE_VERSION = "2.2.0";
+export const ENGINE_VERSION = "2.3.0";
 
 // ---------------------------------------------------------------- random numbers
 // mulberry32: small, fast, deterministic 32-bit generator.
@@ -513,7 +513,7 @@ export function newRun({ seed, question, id = null, participant = null }) {
     gen: 0,
     exploreQueue: [],
     pending: [], // machines of the current generation that have not been tested yet
-    uses: {}, // id -> times used as an opponent in the current generation
+    uses: {}, // id -> times shown in the current generation
     next: null, // the duel to show next: { left, right }
     champion: null,
     hold: 0,
@@ -556,11 +556,15 @@ function scheduleNext(run) {
     const [a, b] = run.exploreQueue[run.picks.length];
     run.next = orient(run, a, b);
   } else if (run.phase === "refine") {
-    // Each new machine meets a live machine: the one used least in this generation, then the strongest.
+    // Each new machine meets a live machine: the one shown least in this generation, then the
+    // strongest. A machine that was on a rig in the previous duel sits this one out when it can.
     const child = run.pending[0];
+    const last = run.picks[run.picks.length - 1];
     const live = liveIds(run).filter((id) => id !== child);
-    live.sort((a, b) => (run.uses[a] || 0) - (run.uses[b] || 0) || byStrength(run)(a, b));
-    run.next = orient(run, child, live[0]);
+    const rested = live.filter((id) => id !== last.left && id !== last.right);
+    const pool = rested.length ? rested : live;
+    pool.sort((a, b) => (run.uses[a] || 0) - (run.uses[b] || 0) || byStrength(run)(a, b));
+    run.next = orient(run, child, pool[0]);
   } else if (run.phase === "final") {
     // The champion meets its strongest live rival. Every second challenger, and every challenger
     // once no rival is left, is newly built: mostly the champion, part its strongest rival, with
@@ -685,8 +689,8 @@ export function recordDuel(run, { left, right, chosen, ms = null, at = null }) {
       event = buildGeneration(run);
     }
   } else if (run.phase === "refine") {
-    const opponent = run.pending[0] === left ? right : left;
-    run.uses[opponent] = (run.uses[opponent] || 0) + 1;
+    run.uses[left] = (run.uses[left] || 0) + 1;
+    run.uses[right] = (run.uses[right] || 0) + 1;
     run.pending.shift();
     if (run.pending.length === 0) {
       rebuildArchive(run);

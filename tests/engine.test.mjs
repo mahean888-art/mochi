@@ -171,6 +171,17 @@ test("over 300 runs: no pair repeats, a machine that loses never returns, and le
   }
 });
 
+test("before the final, no machine is on a rig in two duels in a row", () => {
+  for (let s = 0; s < 200; s++) {
+    const run = play(newRun({ seed: 400 + s, question: s % 2 ? "home" : "trust" }), rngFor("rest", s));
+    for (let i = 1; i < run.picks.length; i++) {
+      const p = run.picks[i], q = run.picks[i - 1];
+      if (p.phase === "final") break;
+      assert.ok(![p.left, p.right].some((x) => x === q.left || x === q.right), `seed ${s}: pick ${p.n} repeats a machine from pick ${q.n}`);
+    }
+  }
+});
+
 test("the Spotlight opens only after three wins in a row, and 'keep looking' sends the champion back", () => {
   const run = newRun({ seed: 21, question: "home" });
   const rng = rngFor(21);
@@ -327,7 +338,7 @@ test("normal draws have mean near 0 and sd near 1", () => {
 });
 
 // ---------------------------------------------------------------- golden tests
-// These pin the frozen study design (engine 2.1.0). Any change to a gene's range, the drawing,
+// These pin the frozen study design (engine 2.3.0). Any change to a gene's range, the drawing,
 // the loop settings or the scheduler changes one of these values and fails here.
 test("golden: the 28 gene ranges are frozen", () => {
   const frozen = [["headWidth",0.72,1.15],["headHeight",0.72,1.08],["headRoundness",0.15,1],["earShape",0,1],["earSize",0.45,1.2],["earSpread",-0.15,0.35],["eyeSize",5,17],["eyeSpacing",17,33],["eyeHeight",-14,12],["eyeShine",0,1],["mouth",0,1],["mouthWidth",6,22],["blush",0,1],["bodySize",0.62,1.18],["limbLength",0,1],["antenna",0,1],["facePlate",0,1],["hue",8,318],["saturation",0.14,0.6],["lightness",0.36,0.7],["pupilSize",0,1],["eyelid",0,1],["armLength",0,1],["chestPanel",0,1],["chestLight",0,1],["gloss",0,1],["screenFace",0,1],["seams",0,1]];
@@ -348,8 +359,8 @@ test("golden: the renderer draws the same pictures as when the design was frozen
 
 test("golden: a fixed seed and a fixed player always give the same run", () => {
   const run = playRun(newRun({ seed: 20261101, question: "home", id: "golden" }), linearUtility(weightVector(TRUE_WEIGHTS.home)), { noise: 0 });
-  assert.equal(runFingerprint(run), 2407970290);
-  assert.equal(sha(picksCSV([run])), "f21302635029fb9046b2af9cb184627f0ec933b15a1e7ecd492694bb1c842a21");
+  assert.equal(runFingerprint(run), 545914262);
+  assert.equal(sha(picksCSV([run])), "c17934833a85281d57e137812ccd89c595347ace9821eab750dcba8014f5640d");
 });
 
 // ---------------------------------------------------------------- the second visit (the swap)

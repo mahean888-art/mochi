@@ -379,12 +379,12 @@ const nsOf = (e) => (e.preview ? "preview-" : "");
 const runPath = (e) => `${nsOf(e)}b-runs/${e.id}`;
 const pickKey = (id, n) => `${id}-${String(n).padStart(2, "0")}`;
 const pickPath = (e, n) => `${nsOf(e)}b-picks/${pickKey(e.id, n)}`;
-const runDoc = (e) => ({ id: e.id, participant: e.participant, question: e.question, seed: e.seed, engine: ENGINE_VERSION, startedAt: e.startedAt, endedAt: e.endedAt ?? null, ended: e.ended ?? null, final: e.final ?? null, picks: e.picks.length, answers: e.answers });
+const runDoc = (e) => ({ id: e.id, participant: e.participant, question: e.question, seed: e.seed, engine: e.engine || ENGINE_VERSION, startedAt: e.startedAt, endedAt: e.endedAt ?? null, ended: e.ended ?? null, final: e.final ?? null, picks: e.picks.length, answers: e.answers });
 const pickDoc = (e, p) => ({ key: pickKey(e.id, p.n), run: e.id, participant: e.participant, question: e.question, ...p });
 
 // Keep the stored entry of the live run in step with the engine and write what changed.
 function persist(writePick) {
-  const e = store.runs[run.id] || (store.runs[run.id] = { id: run.id, participant: run.participant, question: run.question, seed: run.seed, startedAt: run.startedAt, preview: !!run.preview, picks: [], answers: [] });
+  const e = store.runs[run.id] || (store.runs[run.id] = { id: run.id, participant: run.participant, question: run.question, seed: run.seed, startedAt: run.startedAt, preview: !!run.preview, engine: ENGINE_VERSION, picks: [], answers: [] });
   e.picks = run.picks.map((p) => ({ ...p }));
   e.answers = run.answers.map((a) => ({ ...a }));
   e.ended = run.ended;
@@ -420,7 +420,7 @@ async function sync() {
       const picks = await fetchAll(`${ns}b-picks`, "key");
       for (const m of metas) {
         if (!m || typeof m.id !== "string" || !QUESTIONS[m.question]) continue;
-        remote[m.id] = { id: m.id, participant: String(m.participant ?? ""), question: m.question, seed: Number(m.seed) >>> 0, startedAt: m.startedAt ?? null, endedAt: m.endedAt ?? null, ended: m.ended ?? null, final: m.final ?? null, preview: ns !== "", picks: [], answers: Array.isArray(m.answers) ? m.answers.map((a) => ({ after: Number(a.after), yes: !!a.yes, at: a.at ?? null })) : [] };
+        remote[m.id] = { id: m.id, participant: String(m.participant ?? ""), question: m.question, seed: Number(m.seed) >>> 0, startedAt: m.startedAt ?? null, endedAt: m.endedAt ?? null, ended: m.ended ?? null, final: m.final ?? null, engine: m.engine ?? null, preview: ns !== "", picks: [], answers: Array.isArray(m.answers) ? m.answers.map((a) => ({ after: Number(a.after), yes: !!a.yes, at: a.at ?? null })) : [] };
       }
       for (const p of picks) if (remote[p.run]) remote[p.run].picks.push({ n: Number(p.n), phase: p.phase, gen: Number(p.gen), left: String(p.left), right: String(p.right), chosen: String(p.chosen), side: p.side, ms: p.ms ?? null, at: p.at ?? null, check: p.check ?? null });
     }
@@ -462,6 +462,9 @@ function rebuild(entries) {
   const good = [];
   const bad = [];
   for (const e of entries) {
+    // A run made with another engine version would be drawn and scheduled differently, so it is
+    // never mixed in with the current design.
+    if (e.engine && e.engine !== ENGINE_VERSION) { bad.push({ id: e.id, why: `made with engine ${e.engine}` }); continue; }
     try {
       const r = replayRun(e, e.picks, e.answers);
       r.startedAt = e.startedAt;
@@ -1234,7 +1237,7 @@ function showControl() {
     <div class="row"><button class="btn plain${showDemo ? "" : " sel"}" id="tabStudy" type="button">Study records</button><button class="btn plain${showDemo ? " sel" : ""}" id="tabDemo" type="button">Demo records</button></div>
     <p class="soft">${STUDY_OPEN ? "The study is open. Codes that start with DEMO or TEST are demo records." : "The study is closed. Every record is a demo record."} ${storeMode === "database" ? "Saving to the study database." : "Saving in this browser only."} ${esc(storeNote)}</p>
     <div class="figures"><span><b>${people}</b>participants</span><span><b>${good.length}</b>runs</span><span><b>${done.length}</b>finished</span><span><b>${picks}</b>picks</span><span><b>${visits.filter(visitDone).length}</b>second visits</span></div>
-    ${bad.length ? `<p class="warn">${bad.length} stored ${bad.length === 1 ? "run does" : "runs do"} not replay and ${bad.length === 1 ? "is" : "are"} left out: ${esc(bad.map((b) => b.id).join(", "))}.</p>` : ""}
+    ${bad.length ? `<p class="warn">${bad.length} stored ${bad.length === 1 ? "run was" : "runs were"} made with an earlier version of the game or do not replay, and ${bad.length === 1 ? "is" : "are"} left out: ${esc(bad.map((b) => b.id).join(", "))}. Delete ${bad.length === 1 ? "it" : "them"} with the button at the bottom.</p>` : ""}
     <div class="tablewrap"><table><thead><tr><th>Participant</th><th>Question</th><th>Picks</th><th>Ended</th><th>Final machine</th><th>Started</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="7">No ${kind} runs yet.</td></tr>`}</tbody></table></div>
     <div id="shelfView"></div>
     <div class="row">

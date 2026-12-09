@@ -309,7 +309,7 @@ textarea{width:100%;min-height:130px;border-radius:6px;border:1px solid rgba(30,
 </style>
 
 <script>
-// ---- engine.js v2.2.0 (inlined by scripts/build.mjs)
+// ---- engine.js v2.3.0 (inlined by scripts/build.mjs)
 // Mochi engine: genome, rendering, preference models and the run loop.
 // A run is one player answering one question. The loop is MAP-Elites with duels:
 //   1. Explore. The shelf starts with one random machine per cubby, and each is shown once.
@@ -322,7 +322,7 @@ textarea{width:100%;min-height:130px;border-radius:6px;border:1px solid rgba(30,
 // Pure functions over a plain JSON state, so the same code runs in the browser game and in
 // Node (tests and sim/simulate.mjs). No DOM access in this file.
 
-const ENGINE_VERSION = "2.2.0";
+const ENGINE_VERSION = "2.3.0";
 
 // ---------------------------------------------------------------- random numbers
 // mulberry32: small, fast, deterministic 32-bit generator.
@@ -825,7 +825,7 @@ function newRun({ seed, question, id = null, participant = null }) {
     gen: 0,
     exploreQueue: [],
     pending: [], // machines of the current generation that have not been tested yet
-    uses: {}, // id -> times used as an opponent in the current generation
+    uses: {}, // id -> times shown in the current generation
     next: null, // the duel to show next: { left, right }
     champion: null,
     hold: 0,
@@ -868,11 +868,15 @@ function scheduleNext(run) {
     const [a, b] = run.exploreQueue[run.picks.length];
     run.next = orient(run, a, b);
   } else if (run.phase === "refine") {
-    // Each new machine meets a live machine: the one used least in this generation, then the strongest.
+    // Each new machine meets a live machine: the one shown least in this generation, then the
+    // strongest. A machine that was on a rig in the previous duel sits this one out when it can.
     const child = run.pending[0];
+    const last = run.picks[run.picks.length - 1];
     const live = liveIds(run).filter((id) => id !== child);
-    live.sort((a, b) => (run.uses[a] || 0) - (run.uses[b] || 0) || byStrength(run)(a, b));
-    run.next = orient(run, child, live[0]);
+    const rested = live.filter((id) => id !== last.left && id !== last.right);
+    const pool = rested.length ? rested : live;
+    pool.sort((a, b) => (run.uses[a] || 0) - (run.uses[b] || 0) || byStrength(run)(a, b));
+    run.next = orient(run, child, pool[0]);
   } else if (run.phase === "final") {
     // The champion meets its strongest live rival. Every second challenger, and every challenger
     // once no rival is left, is newly built: mostly the champion, part its strongest rival, with
@@ -997,8 +1001,8 @@ function recordDuel(run, { left, right, chosen, ms = null, at = null }) {
       event = buildGeneration(run);
     }
   } else if (run.phase === "refine") {
-    const opponent = run.pending[0] === left ? right : left;
-    run.uses[opponent] = (run.uses[opponent] || 0) + 1;
+    run.uses[left] = (run.uses[left] || 0) + 1;
+    run.uses[right] = (run.uses[right] || 0) + 1;
     run.pending.shift();
     if (run.pending.length === 0) {
       rebuildArchive(run);
@@ -1448,12 +1452,12 @@ const nsOf = (e) => (e.preview ? "preview-" : "");
 const runPath = (e) => `${nsOf(e)}b-runs/${e.id}`;
 const pickKey = (id, n) => `${id}-${String(n).padStart(2, "0")}`;
 const pickPath = (e, n) => `${nsOf(e)}b-picks/${pickKey(e.id, n)}`;
-const runDoc = (e) => ({ id: e.id, participant: e.participant, question: e.question, seed: e.seed, engine: ENGINE_VERSION, startedAt: e.startedAt, endedAt: e.endedAt ?? null, ended: e.ended ?? null, final: e.final ?? null, picks: e.picks.length, answers: e.answers });
+const runDoc = (e) => ({ id: e.id, participant: e.participant, question: e.question, seed: e.seed, engine: e.engine || ENGINE_VERSION, startedAt: e.startedAt, endedAt: e.endedAt ?? null, ended: e.ended ?? null, final: e.final ?? null, picks: e.picks.length, answers: e.answers });
 const pickDoc = (e, p) => ({ key: pickKey(e.id, p.n), run: e.id, participant: e.participant, question: e.question, ...p });
 
 // Keep the stored entry of the live run in step with the engine and write what changed.
 function persist(writePick) {
-  const e = store.runs[run.id] || (store.runs[run.id] = { id: run.id, participant: run.participant, question: run.question, seed: run.seed, startedAt: run.startedAt, preview: !!run.preview, picks: [], answers: [] });
+  const e = store.runs[run.id] || (store.runs[run.id] = { id: run.id, participant: run.participant, question: run.question, seed: run.seed, startedAt: run.startedAt, preview: !!run.preview, engine: ENGINE_VERSION, picks: [], answers: [] });
   e.picks = run.picks.map((p) => ({ ...p }));
   e.answers = run.answers.map((a) => ({ ...a }));
   e.ended = run.ended;
@@ -1489,7 +1493,7 @@ async function sync() {
       const picks = await fetchAll(`${ns}b-picks`, "key");
       for (const m of metas) {
         if (!m || typeof m.id !== "string" || !QUESTIONS[m.question]) continue;
-        remote[m.id] = { id: m.id, participant: String(m.participant ?? ""), question: m.question, seed: Number(m.seed) >>> 0, startedAt: m.startedAt ?? null, endedAt: m.endedAt ?? null, ended: m.ended ?? null, final: m.final ?? null, preview: ns !== "", picks: [], answers: Array.isArray(m.answers) ? m.answers.map((a) => ({ after: Number(a.after), yes: !!a.yes, at: a.at ?? null })) : [] };
+        remote[m.id] = { id: m.id, participant: String(m.participant ?? ""), question: m.question, seed: Number(m.seed) >>> 0, startedAt: m.startedAt ?? null, endedAt: m.endedAt ?? null, ended: m.ended ?? null, final: m.final ?? null, engine: m.engine ?? null, preview: ns !== "", picks: [], answers: Array.isArray(m.answers) ? m.answers.map((a) => ({ after: Number(a.after), yes: !!a.yes, at: a.at ?? null })) : [] };
       }
       for (const p of picks) if (remote[p.run]) remote[p.run].picks.push({ n: Number(p.n), phase: p.phase, gen: Number(p.gen), left: String(p.left), right: String(p.right), chosen: String(p.chosen), side: p.side, ms: p.ms ?? null, at: p.at ?? null, check: p.check ?? null });
     }
@@ -1531,6 +1535,9 @@ function rebuild(entries) {
   const good = [];
   const bad = [];
   for (const e of entries) {
+    // A run made with another engine version would be drawn and scheduled differently, so it is
+    // never mixed in with the current design.
+    if (e.engine && e.engine !== ENGINE_VERSION) { bad.push({ id: e.id, why: `made with engine ${e.engine}` }); continue; }
     try {
       const r = replayRun(e, e.picks, e.answers);
       r.startedAt = e.startedAt;
@@ -2303,7 +2310,7 @@ function showControl() {
     <div class="row"><button class="btn plain${showDemo ? "" : " sel"}" id="tabStudy" type="button">Study records</button><button class="btn plain${showDemo ? " sel" : ""}" id="tabDemo" type="button">Demo records</button></div>
     <p class="soft">${STUDY_OPEN ? "The study is open. Codes that start with DEMO or TEST are demo records." : "The study is closed. Every record is a demo record."} ${storeMode === "database" ? "Saving to the study database." : "Saving in this browser only."} ${esc(storeNote)}</p>
     <div class="figures"><span><b>${people}</b>participants</span><span><b>${good.length}</b>runs</span><span><b>${done.length}</b>finished</span><span><b>${picks}</b>picks</span><span><b>${visits.filter(visitDone).length}</b>second visits</span></div>
-    ${bad.length ? `<p class="warn">${bad.length} stored ${bad.length === 1 ? "run does" : "runs do"} not replay and ${bad.length === 1 ? "is" : "are"} left out: ${esc(bad.map((b) => b.id).join(", "))}.</p>` : ""}
+    ${bad.length ? `<p class="warn">${bad.length} stored ${bad.length === 1 ? "run was" : "runs were"} made with an earlier version of the game or do not replay, and ${bad.length === 1 ? "is" : "are"} left out: ${esc(bad.map((b) => b.id).join(", "))}. Delete ${bad.length === 1 ? "it" : "them"} with the button at the bottom.</p>` : ""}
     <div class="tablewrap"><table><thead><tr><th>Participant</th><th>Question</th><th>Picks</th><th>Ended</th><th>Final machine</th><th>Started</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="7">No ${kind} runs yet.</td></tr>`}</tbody></table></div>
     <div id="shelfView"></div>
     <div class="row">
