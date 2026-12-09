@@ -12,8 +12,15 @@ const src = fs.readFileSync("web/index.src.html", "utf8");
 if (!src.includes("/*__ENGINE__*/")) throw new Error("Engine placeholder missing from web/index.src.html");
 let out = src.replace("/*__ENGINE__*/", () => `// ---- engine.js v${/ENGINE_VERSION = "([^"]+)"/.exec(engine)[1]} (inlined by scripts/build.mjs)\n${engine}`);
 if (isPublic) {
-  if (out.split("const PUBLIC_DEMO = false;").length !== 2) throw new Error("PUBLIC_DEMO flag not found exactly once");
-  out = out.replace("const PUBLIC_DEMO = false;", "const PUBLIC_DEMO = true;");
+  // With web/remote.json the public page saves to the hosted database (docs/remote.md).
+  // Without it the page is a demo that keeps everything in the visitor's browser.
+  const flag = fs.existsSync("web/remote.json") ? "const REMOTE = null;" : "const PUBLIC_DEMO = false;";
+  if (out.split(flag).length !== 2) throw new Error(`${flag} not found exactly once`);
+  if (flag.startsWith("const REMOTE")) {
+    const cfg = JSON.parse(fs.readFileSync("web/remote.json", "utf8"));
+    if (!/^https?:\/\//.test(cfg.url) || typeof cfg.key !== "string" || cfg.key.length < 20) throw new Error("web/remote.json needs url and key");
+    out = out.replace(flag, () => `const REMOTE = ${JSON.stringify({ url: cfg.url, key: cfg.key, studyOpen: cfg.studyOpen === true })};`);
+  } else out = out.replace(flag, "const PUBLIC_DEMO = true;");
 }
 const file = isPublic ? "public/index.html" : "web/index.html";
 if (process.argv.includes("--check")) {

@@ -323,7 +323,10 @@ const STUDY_OPEN = true;
 // "npm run build:public" sets this to true for a public showcase on an ordinary web host. That
 // build has no study database: everyone plays a demo and their picks stay in their own browser.
 const PUBLIC_DEMO = false;
-const isDemo = (code) => PUBLIC_DEMO || !STUDY_OPEN || /^(DEMO|TEST)/i.test(code);
+// The web build can save to a hosted database instead (web/remote.json, see docs/remote.md).
+// Until studyOpen is true there, every run on the web link is a test run kept apart from the study.
+const REMOTE = null;
+const isDemo = (code) => PUBLIC_DEMO || !STUDY_OPEN || (REMOTE && !REMOTE.studyOpen) || /^(DEMO|TEST)/i.test(code);
 const STORE_KEY = "mochi-workshop-v3";
 const RUNS_PER_PERSON = 4;
 const app = document.getElementById("app");
@@ -376,6 +379,68 @@ function queueWrite(path, data) {
       }
     }
   });
+}
+
+// The hosted database (Supabase: Postgres behind a REST interface), wrapped in the few calls the
+// game uses. A player's browser writes through one database function that lets a record be
+// changed only by the browser that created it, and reads a view that leaves out the times.
+// The researcher signs in and then reads and writes the table itself. Setup: docs/remote.md.
+function remoteDb(cfg) {
+  const base = String(cfg.url).replace(/\/+$/, "");
+  const enc = encodeURIComponent;
+  let writer = null;
+  try { writer = localStorage.getItem("mochi-writer"); } catch (e) {}
+  if (!writer) {
+    writer = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+    try { localStorage.setItem("mochi-writer", writer); } catch (e) {}
+  }
+  let session = null;
+  try { session = JSON.parse(sessionStorage.getItem("mochi-researcher") || "null"); } catch (e) {}
+  const token = () => (session && session.until > Date.now() ? session.token : null);
+  const call = async (path, init = {}) => {
+    let res;
+    try {
+      res = await fetch(base + path, { ...init, headers: { apikey: cfg.key, Authorization: `Bearer ${token() || cfg.key}`, "Content-Type": "application/json", ...(init.headers || {}) } });
+    } catch (e) { throw { code: "unavailable" }; }
+    if (!res.ok) throw { code: res.status >= 500 || res.status === 429 ? "unavailable" : "refused", status: res.status };
+    return res;
+  };
+  const split = (path) => { const i = path.lastIndexOf("/"); return [path.slice(0, i), path.slice(i + 1)]; };
+  return {
+    remote: true,
+    researcher: () => !!token(),
+    async signIn(email, password) {
+      const res = await call("/auth/v1/token?grant_type=password", { method: "POST", headers: { Authorization: `Bearer ${cfg.key}` }, body: JSON.stringify({ email, password }) });
+      const j = await res.json();
+      session = { token: j.access_token, until: Date.now() + (Number(j.expires_in) || 3600) * 1000 - 60000 };
+      try { sessionStorage.setItem("mochi-researcher", JSON.stringify(session)); } catch (e) {}
+    },
+    signOut() { session = null; try { sessionStorage.removeItem("mochi-researcher"); } catch (e) {} },
+    doc(path) {
+      const [collection, id] = split(path);
+      return {
+        async set(data) {
+          if (token()) await call("/rest/v1/mochi_docs?on_conflict=collection,id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ collection, id, data, writer }) });
+          else await call("/rest/v1/rpc/mochi_put", { method: "POST", body: JSON.stringify({ p_collection: collection, p_id: id, p_data: data, p_writer: writer }) });
+        },
+        async delete() { await call(`/rest/v1/mochi_docs?collection=eq.${enc(collection)}&id=eq.${enc(id)}`, { method: "DELETE", headers: { Prefer: "return=minimal" } }); },
+      };
+    },
+    collection(name) {
+      const q = { after: null, max: 1000 };
+      const api = {
+        where(field, op, value) { q.after = value; return api; },
+        orderBy() { return api; },
+        limit(n) { q.max = n; return api; },
+        async get() {
+          const res = await call(`/rest/v1/${token() ? "mochi_docs" : "mochi_shared"}?select=id,data&collection=eq.${enc(name)}&order=id&limit=${q.max}${q.after !== null ? `&id=gt.${enc(q.after)}` : ""}`);
+          const rows = await res.json();
+          return { size: rows.length, docs: rows.map((r) => ({ data: () => r.data })) };
+        },
+      };
+      return api;
+    },
+  };
 }
 
 const nsOf = (e) => (e.preview ? "preview-" : "");
@@ -437,7 +502,7 @@ async function sync() {
     for (const r of Object.values(remote)) r.picks.sort((a, b) => a.n - b.n);
     for (const [id, r] of Object.entries(remote)) {
       const local = store.runs[id];
-      if (!local || r.picks.length > local.picks.length || (r.picks.length === local.picks.length && r.answers.length >= local.answers.length)) store.runs[id] = r;
+      if (!local || r.picks.length > local.picks.length || (r.picks.length === local.picks.length && r.answers.length > local.answers.length) || (db.remote && db.researcher())) store.runs[id] = r;
     }
     for (const [id, local] of Object.entries(store.runs)) {
       const have = remote[id] ? remote[id].picks.length : 0;
@@ -453,7 +518,8 @@ async function sync() {
         v.preview = ns !== "";
         remoteVisits.add(v.id);
         const local = store.swaps[v.id];
-        if (!local || v.picks.length + v.ratings.length >= local.picks.length + local.ratings.length) store.swaps[v.id] = v;
+        if (!local || v.picks.length + v.ratings.length > local.picks.length + local.ratings.length || (db.remote && db.researcher())) store.swaps[v.id] = v;
+        else if (v.picks.length + v.ratings.length === local.picks.length + local.ratings.length) continue;
         else queueWrite(swapPath(local), swapDoc(local));
       }
     }
@@ -492,7 +558,7 @@ const entriesOf = (code) => Object.values(store.runs).filter((e) => e.participan
     if (window.claude && typeof window.claude.use === "function") {
       db = await window.claude.use("db");
       downloads = await window.claude.use("downloads");
-    }
+    } else if (REMOTE) db = remoteDb(REMOTE);
   } catch (e) { db = null; }
   if (db) {
     await sync();
@@ -506,7 +572,7 @@ function setScene(name) {
   room.classList.toggle("spot", name === "spotlight");
   const demo = me && isDemo(me) && name !== "door" && name !== "control";
   note.hidden = !demo;
-  note.textContent = !demo ? "" : PUBLIC_DEMO ? "Public demo. Your picks stay in this browser and are not part of the study." : "Demo run. Nothing you pick here is used in the study.";
+  note.textContent = !demo ? "" : PUBLIC_DEMO ? "Public demo. Your picks stay in this browser and are not part of the study." : REMOTE ? "Test run. It is saved for testing and is not used in the study." : "Demo run. Nothing you pick here is used in the study.";
 }
 
 // ----------------------------------------------------------------- the door
@@ -528,6 +594,15 @@ function showDoor() {
     code.closest(".field").hidden = true;
     agree.closest(".check").hidden = true;
     document.querySelector(".enter .lede").insertAdjacentHTML("afterend", '<p class="soft">This is a public demo. Your picks stay in this browser and are not part of the study.</p>');
+  }
+  if (REMOTE) {
+    // A personal link carries the code: .../?code=P07-K4QX
+    try { const given = new URLSearchParams(location.search).get("code"); if (given && /^[A-Za-z0-9-]{2,12}$/.test(given)) code.value = given.toUpperCase(); } catch (e) {}
+    const kept = document.createElement("div");
+    kept.innerHTML = "<dt>Where it is kept</dt><dd>On a database server (Supabase), under your code. The game on other players' devices can load machines and picks, without the times, so that players can be shown each other's machines.</dd>";
+    const dl = document.querySelector(".sheet dl");
+    dl.insertBefore(kept, dl.children[3]);
+    if (!REMOTE.studyOpen) document.querySelector(".enter .lede").insertAdjacentHTML("afterend", '<p class="soft">The study has not opened on this link yet. A run here is a test run: it is saved for testing and is not used in the study.</p>');
   }
   const ok = () => PUBLIC_DEMO || (agree.checked && /^[A-Za-z0-9-]{2,12}$/.test(code.value.trim()));
   const update = () => (start.disabled = !ok());
@@ -1236,8 +1311,37 @@ function showVisitDone() {
 // ----------------------------------------------------------------- the control room (researcher)
 let exportRuns = [];
 let exportVisits = [];
-let showDemo = false;
+let showDemo = !!(REMOTE && !REMOTE.studyOpen);
+function showSignIn() {
+  if (document.getElementById("signin")) return; // already on screen: keep what was typed
+  setScene("control");
+  where.textContent = "";
+  app.innerHTML = `
+  <section class="control">
+    <div class="row"><h1>Control room</h1><button class="quiet" id="back" type="button">Back to the door</button></div>
+    <p class="soft">For the researcher. Sign in to see the records.</p>
+    <form id="signin" class="enter" style="max-width:420px">
+      <label class="field" for="remail"><span>Email</span><input id="remail" type="email" autocomplete="username" required></label>
+      <label class="field" for="rpass"><span>Password</span><input id="rpass" type="password" autocomplete="current-password" required></label>
+      <div class="row"><button class="btn" type="submit">Sign in</button></div>
+      <p class="soft" id="signMsg" role="status"></p>
+    </form>
+  </section>`;
+  document.getElementById("back").addEventListener("click", () => { location.hash = ""; showDoor(); });
+  document.getElementById("signin").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const msg = document.getElementById("signMsg");
+    msg.textContent = "Signing in";
+    try {
+      await db.signIn(document.getElementById("remail").value.trim(), document.getElementById("rpass").value);
+      await sync();
+      showControl();
+    } catch (e) { msg.textContent = e && e.code === "unavailable" ? "The database could not be reached. Try again." : "That email and password were not accepted."; }
+  });
+}
 function showControl() {
+  if (db && db.remote && !db.researcher()) return showSignIn();
+  if (REMOTE && !db) { setScene("control"); app.innerHTML = '<section class="control"><h1>Control room</h1><p class="soft">The database could not be reached. Reload the page to try again.</p></section>'; return; }
   setScene("control");
   where.textContent = "";
   const mineOnly = Object.values(store.runs).filter((e) => !!e.preview === showDemo);
@@ -1258,7 +1362,7 @@ function showControl() {
   <section class="control">
     <div class="row"><h1>Control room</h1><button class="quiet" id="back" type="button">Back to the door</button></div>
     <div class="row"><button class="btn plain${showDemo ? "" : " sel"}" id="tabStudy" type="button">Study records</button><button class="btn plain${showDemo ? " sel" : ""}" id="tabDemo" type="button">Demo records</button></div>
-    <p class="soft">${STUDY_OPEN ? "The study is open. Codes that start with DEMO or TEST are demo records." : "The study is closed. Every record is a demo record."} ${storeMode === "database" ? "Saving to the study database." : "Saving in this browser only."} ${esc(storeNote)}</p>
+    <p class="soft">${REMOTE && !REMOTE.studyOpen ? "The study is not open on this link. Every record here is a test record, under Demo records." : STUDY_OPEN ? "The study is open. Codes that start with DEMO or TEST are demo records." : "The study is closed. Every record is a demo record."} ${storeMode === "database" ? "Saving to the study database." : "Saving in this browser only."} ${esc(storeNote)}</p>
     <div class="figures"><span><b>${people}</b>participants</span><span><b>${good.length}</b>runs</span><span><b>${done.length}</b>finished</span><span><b>${picks}</b>picks</span><span><b>${visits.filter(visitDone).length}</b>second visits</span></div>
     ${bad.length ? `<p class="warn">${bad.length} stored ${bad.length === 1 ? "run was" : "runs were"} made with an earlier version of the game or do not replay, and ${bad.length === 1 ? "is" : "are"} left out: ${esc(bad.map((b) => b.id).join(", "))}. Delete ${bad.length === 1 ? "it" : "them"} with the button at the bottom.</p>` : ""}
     <div class="tablewrap"><table><thead><tr><th>Participant</th><th>Question</th><th>Picks</th><th>Ended</th><th>Final machine</th><th>Started</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="7">No ${kind} runs yet.</td></tr>`}</tbody></table></div>
