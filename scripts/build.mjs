@@ -2,6 +2,8 @@
 // The engine stays a normal ES module (web/engine.js) for the simulation and the tests.
 //   node scripts/build.mjs            web/index.html   the study build (needs the study database)
 //   node scripts/build.mjs --public   public/index.html  a public demo for an ordinary web host
+// Both files are committed, so a web host can serve public/ with no build step.
+// Add --check to compare with the committed file instead of writing it.
 import fs from "node:fs";
 
 const isPublic = process.argv.includes("--public");
@@ -12,8 +14,16 @@ let out = src.replace("/*__ENGINE__*/", () => `// ---- engine.js v${/ENGINE_VERS
 if (isPublic) {
   if (out.split("const PUBLIC_DEMO = false;").length !== 2) throw new Error("PUBLIC_DEMO flag not found exactly once");
   out = out.replace("const PUBLIC_DEMO = false;", "const PUBLIC_DEMO = true;");
-  fs.mkdirSync("public", { recursive: true });
 }
 const file = isPublic ? "public/index.html" : "web/index.html";
-fs.writeFileSync(file, out);
-console.log(`${file} written (${(out.length / 1024).toFixed(1)} KB)`);
+if (process.argv.includes("--check")) {
+  if (!fs.existsSync(file) || fs.readFileSync(file, "utf8") !== out) {
+    console.error(`${file} is out of date. Run npm run build and npm run build:public.`);
+    process.exit(1);
+  }
+  console.log(`${file} is up to date`);
+} else {
+  if (isPublic) fs.mkdirSync("public", { recursive: true });
+  fs.writeFileSync(file, out);
+  console.log(`${file} written (${(out.length / 1024).toFixed(1)} KB)`);
+}

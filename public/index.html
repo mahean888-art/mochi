@@ -1,0 +1,2650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mochi</title>
+<meta name="claude:search" content="Mochi is a short browser game for a preference study of machine creatures. In a hand-built salvage workshop on a frontier world, a player picks one of two small machines under a single question, the workshop builds new machines from those picks, and the run ends when the player settles on one. Riveted hull plates, a porthole onto a strange sky with a slowly turning hypercube, an amber readout, two test rigs and a parts vault. Also a two-choice breeding game, interactive evolution, MAP-Elites demo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Mochi. One visual world: a workshop a young builder put together from salvage, somewhere the
+   sky does not behave. Riveted plates, steel and amber readouts; the two test rigs are identical
+   and neutrally lit so the machines read true. */
+:root{
+  color-scheme: dark;
+  --wall:#6F5438; --steel:#2B2F33; --steel-hi:#4A5058; --plate:#33383D; --paper:#EFE8DA; --rig:#F1EBDD;
+  --text:#F2E9D8; --soft:#B8AE9C; --amber:#FFB347; --phosphor:#FFC56B; --rust:#B4532A; --oxide:#4F8C84; --ink:#1E1B18; --line:rgba(242,233,216,.18);
+  --display:"Chakra Petch","Eurostile","Trebuchet MS",system-ui,sans-serif;
+  --body:"Barlow","Avenir Next","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:linear-gradient(#5A4630,#7A5C3C 40%,#3A2E22);background-attachment:fixed;color:var(--text);font:400 17px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.14;margin:0;text-wrap:balance}
+p{margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block}
+.room{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:column;overflow-x:clip}
+/* every panel is a steel plate with a rivet in each corner */
+.plate{--rv:#737A83;background:
+  radial-gradient(circle at 11px 11px,var(--rv) 0 2.6px,#0000 3.2px), radial-gradient(circle at calc(100% - 11px) 11px,var(--rv) 0 2.6px,#0000 3.2px),
+  radial-gradient(circle at 11px calc(100% - 11px),var(--rv) 0 2.6px,#0000 3.2px), radial-gradient(circle at calc(100% - 11px) calc(100% - 11px),var(--rv) 0 2.6px,#0000 3.2px),
+  linear-gradient(#3A3F45,#25282C);border-radius:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14), inset 0 0 0 1px rgba(0,0,0,.5), 0 22px 40px -24px #000}
+.bar{display:flex;align-items:center;gap:16px;padding:11px clamp(16px,4vw,40px);background:linear-gradient(#2F3338,#1F2225);border-bottom:2px solid #15171A;box-shadow:0 1px 0 rgba(255,255,255,.08) inset}
+.brand{display:flex;align-items:center;gap:10px;font:700 19px/1 var(--display);letter-spacing:.04em;white-space:nowrap}
+.brand i{width:11px;height:11px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px var(--amber)}
+.bar .where{margin-left:auto;font-size:15px;color:var(--soft)}
+.quiet{background:none;border:0;padding:6px 2px;white-space:nowrap;font-size:15px;color:var(--soft);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.quiet:hover{color:var(--text)}
+.note{margin:0;padding:6px clamp(16px,4vw,40px);font-size:14px;font-weight:600;color:var(--ink);background:repeating-linear-gradient(135deg,var(--amber) 0 22px,#F0A030 22px 44px)}
+main{flex:1;display:flex;flex-direction:column;width:100%;max-width:1100px;margin:0 auto;padding:clamp(14px,3vh,30px) clamp(16px,4vw,40px) 26px}
+/* buttons are keys: a cap that sits on a darker base and sinks when pressed */
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 22px;border-radius:8px;border:0;background:var(--amber);color:var(--ink);font:700 16px/1 var(--body);cursor:pointer;box-shadow:0 4px 0 #9A6417, 0 8px 14px -6px #000;transition:transform .08s, box-shadow .08s, background .15s}
+.btn:hover{background:var(--phosphor)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #9A6417}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.plain{background:#5A6068;color:var(--text);box-shadow:0 4px 0 #2A2D31, 0 8px 14px -6px #000}
+.btn.plain:hover{background:#6A717A}
+.btn.plain:active{box-shadow:0 1px 0 #2A2D31}
+.row{display:flex;flex-wrap:wrap;gap:12px 14px;align-items:center}
+.soft{color:var(--soft)}
+</style>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="room">
+  <header class="bar">
+    <div class="brand"><i aria-hidden="true"></i>Mochi</div>
+    <div class="where" id="where"></div>
+    <button class="quiet" id="toControl" type="button">Control room</button>
+  </header>
+  <p class="note" id="note" hidden></p>
+
+  <style>
+  /* ---------- the door: welcome and consent */
+  .door{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(22px,4vw,48px);align-items:start}
+  .enter{display:grid;gap:14px;padding:24px}
+  .enter h1{font-size:clamp(40px,6vw,64px);font-weight:700;letter-spacing:.02em;color:var(--phosphor);text-shadow:0 0 18px rgba(255,180,70,.45)}
+  .enter .lede{font-size:18px;max-width:36ch}
+  .enter .who{font-size:14px;color:var(--soft)}
+  .field{display:grid;gap:6px;font-weight:600;font-size:15px;margin-top:6px}
+  .field input{height:48px;border-radius:6px;border:2px solid #0E0F11;background:#14100B;padding:0 14px;font:600 19px var(--display);color:var(--phosphor);letter-spacing:.1em;box-shadow:inset 0 2px 6px #000}
+  .field input::placeholder{color:#7A6440}
+  .field small{font-weight:400;color:var(--soft)}
+  .check{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:start;font-size:16px;cursor:pointer}
+  .check input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--amber)}
+  /* the notice is a sheet of paper held by a clip */
+  .sheet{background:var(--paper);color:var(--ink);border-radius:3px;padding:30px 26px 24px;box-shadow:0 26px 44px -26px #000;position:relative}
+  .sheet::before{content:"";position:absolute;top:-9px;left:50%;width:92px;height:22px;margin-left:-46px;border-radius:4px;background:linear-gradient(#8B929B,#4A5058);box-shadow:0 2px 4px rgba(0,0,0,.5)}
+  .sheet h2{font-size:18px;margin-bottom:12px}
+  .sheet dl{margin:0;display:grid;gap:11px;font-size:15.5px;line-height:1.45}
+  .sheet dt{font-weight:700}
+  .sheet dd{margin:0;color:#4B453C}
+  @media (max-width:820px){.door{grid-template-columns:1fr}}
+  </style>
+  <main id="app">
+    <section class="door" id="door">
+      <form class="enter plate" id="enter" novalidate>
+        <h1>Mochi</h1>
+        <p class="lede">Pick between two machines. The workshop builds new ones from your picks, until you find the one you would keep.</p>
+        <label class="field" for="pcode">Participant code, from the researcher
+          <input id="pcode" name="pcode" autocomplete="off" maxlength="12" placeholder="P01" spellcheck="false">
+          <small>A code that starts with DEMO plays a demo. Demo picks are stored apart and never used in the study.</small>
+        </label>
+        <label class="check" for="agree"><input type="checkbox" id="agree" name="agree"> <span>I am 18 or older, I have read the notice, and I agree to take part.</span></label>
+        <div class="row"><button class="btn" id="start" type="submit" disabled>Open the workshop</button></div>
+        <p class="who">A Capstone study at Minerva University by Mahean (M27), supervised by Prof. Engin Volkan.</p>
+      </form>
+      <aside class="sheet" aria-labelledby="sheetTitle">
+        <h2 id="sheetTitle">Before you take part</h2>
+        <dl>
+          <div><dt>What you will do</dt><dd>See two small machines at a time and pick the one that fits a single question. A run has at most 36 picks and takes about 5 minutes. You may be invited to play up to four runs, and later to rate up to 16 machines on short scales, which takes up to 20 minutes.</dd></div>
+          <div><dt>What we record</dt><dd>Your picks, how long each pick took, the time of each pick, your answer when the game asks whether a machine is the one, and a participant code. No name, email or other detail about you.</dd></div>
+          <div><dt>Your code</dt><dd>The researcher keeps a private list that links codes to names, only so you can continue under the same code and can ask for your data to be deleted. The list is kept apart from the data and deleted when the study ends.</dd></div>
+          <div><dt>Taking part is voluntary</dt><dd>You can say no, and you can stop at any time by closing the page, with no reason and no consequence. You can ask for your data to be deleted by giving the researcher your code, any time before the dataset is published.</dd></div>
+          <div><dt>Risks and benefits</dt><dd>No known risks beyond ordinary use of a phone or laptop. There is no payment and no direct benefit to you.</dd></div>
+          <div><dt>Open data</dt><dd>The picks may be published as an open dataset. Before that, codes are replaced by random labels and exact times are removed.</dd></div>
+          <div><dt>Contact</dt><dd>Researcher: hasan@uni.minerva.edu. Primary Investigator: evolkan@minerva.edu. Minerva University IRB: hsr@minerva.edu.</dd></div>
+        </dl>
+      </aside>
+    </section>
+  </main>
+</div>
+
+<style>
+/* ---------- the job sheet before a run */
+.brief{margin:auto;max-width:660px;display:grid;gap:18px;padding:28px}
+.brief .q{font-size:clamp(28px,4.6vw,46px);color:var(--phosphor);text-shadow:0 0 16px rgba(255,180,70,.4)}
+.brief ol{margin:0;padding-left:22px;display:grid;gap:6px;color:var(--soft)}
+.brief ol b{color:var(--text)}
+
+/* ---------- the bench */
+.scene{flex:1;display:flex;flex-direction:column;gap:clamp(8px,1.6vh,16px)}
+.signwrap{display:grid;justify-items:center;gap:12px}
+/* the question is an amber readout in a steel bezel, hung on two wires */
+.sign{position:relative;padding:9px;border-radius:12px;background:linear-gradient(#444A51,#24272B);box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 16px 30px -18px #000}
+.sign::before,.sign::after{content:"";position:absolute;top:-40px;width:2px;height:40px;background:#17191B}
+.sign::before{left:14%}.sign::after{right:14%}
+.screen{padding:12px 26px;border-radius:6px;background:repeating-linear-gradient(rgba(0,0,0,.22) 0 1px,#0000 1px 3px),#14100B;box-shadow:inset 0 0 18px #000;text-align:center}
+.question{font-size:clamp(21px,3.4vw,36px);color:var(--phosphor);text-shadow:0 0 14px rgba(255,180,70,.6)}
+.steps{list-style:none;margin:0;padding:7px 16px;display:flex;gap:10px;align-items:center;font:600 15px/1 var(--display);letter-spacing:.03em;color:#8C8477;border-radius:6px;background:linear-gradient(#34383D,#24272B);box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 8px 16px -10px #000}
+.steps li{display:flex;align-items:center;gap:8px}
+.steps li::before{content:"";width:11px;height:11px;border-radius:50%;background:#15171A;box-shadow:inset 0 1px 2px #000, 0 0 0 1px #50565D}
+.steps li:not(:last-child)::after{content:"";width:clamp(10px,3.5vw,32px);height:2px;background:#15171A}
+.steps li.on{color:var(--text)}
+.steps li.on::before{background:var(--amber);box-shadow:0 0 10px var(--amber), 0 0 0 1px #50565D}
+.steps li.past::before{background:#7A6440}
+.pips{display:inline-flex;gap:4px}
+.pips i{width:7px;height:9px;border-radius:1px;background:#15171A}
+.pips i.lit{background:var(--amber);box-shadow:0 0 6px var(--amber)}
+.status{min-height:26px;font-size:16px;color:var(--text);text-align:center;text-shadow:0 1px 6px #000, 0 0 14px #000}
+
+.floor{position:relative;flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"left vault right";gap:clamp(12px,3vw,34px);align-items:end;padding-bottom:20px;min-height:330px}
+/* the bench top: scratched steel with a hazard edge */
+.floor::after{content:"";position:absolute;left:50%;width:100vw;transform:translateX(-50%);bottom:0;height:96px;z-index:0;
+  background:repeating-linear-gradient(135deg,var(--amber) 0 14px,#1E1B18 14px 28px) 0 0/100% 7px no-repeat,
+    repeating-linear-gradient(98deg,rgba(255,255,255,.05) 0 1px,#0000 1px 37px), repeating-linear-gradient(84deg,rgba(0,0,0,.18) 0 1px,#0000 1px 53px), linear-gradient(#5D636A,#2B2F33);
+  box-shadow:0 -10px 24px -10px #000, 0 90px 0 #2B2F33}
+.slot{position:relative;z-index:2;display:flex;justify-content:center}
+.slot.left{grid-area:left}.slot.right{grid-area:right}
+/* a test rig: a work lamp, a riveted frame around a pale backing plate, a clamp. Both rigs are always identical. */
+.stand{position:relative;display:grid;justify-items:center;width:min(100%,312px);padding:0;border:0;background:none;cursor:pointer;transition:transform .34s cubic-bezier(.2,.8,.2,1), opacity .3s}
+.pod{display:grid;width:100%;--glow:rgba(255,196,120,.0)}
+.cap{position:relative;height:22px}
+.cap::before{content:"";position:absolute;left:50%;bottom:8px;width:3px;height:14px;margin-left:-1.5px;background:#17191B}
+.cap::after{content:"";position:absolute;left:50%;bottom:0;width:54px;height:10px;margin-left:-27px;border-radius:8px 8px 2px 2px;background:linear-gradient(#5A6068,#2B2F33);box-shadow:0 2px 0 var(--phosphor), 0 6px 14px rgba(255,190,100,.55)}
+.glass{position:relative;display:block;aspect-ratio:1/1.03;border-radius:10px;padding:4%;border:9px solid #3A3F45;
+  background:radial-gradient(90% 70% at 50% 18%, #FFFDF6, var(--rig) 58%, #E2D9C6);
+  box-shadow:0 0 0 1px #15171A, inset 0 0 0 1px rgba(0,0,0,.35), inset 0 -18px 24px -18px rgba(60,45,25,.4), 0 22px 40px -20px #000;transition:box-shadow .2s, filter .35s, border-color .2s}
+.glass svg{display:block;width:100%;height:100%}
+.glass::before{content:"";position:absolute;inset:-6.5px;border-radius:6px;pointer-events:none;background:
+  radial-gradient(circle at 0 0,#8B929B 0 2.4px,#0000 3px) 0 0/100% 100% no-repeat, radial-gradient(circle at 100% 0,#8B929B 0 2.4px,#0000 3px), radial-gradient(circle at 0 100%,#8B929B 0 2.4px,#0000 3px), radial-gradient(circle at 100% 100%,#8B929B 0 2.4px,#0000 3px)}
+.base{height:16px;margin:0 16%;border-radius:0 0 6px 6px;background:linear-gradient(#4A5058,#1F2225);box-shadow:inset 0 2px 0 rgba(255,255,255,.12), 0 8px 12px -6px #000}
+.chip{display:inline-flex;align-items:center;min-height:42px;margin-top:14px;padding:0 22px;border-radius:8px;background:var(--amber);color:var(--ink);font:700 16px/1 var(--body);box-shadow:0 4px 0 #9A6417, 0 8px 14px -6px #000}
+.stand:hover .glass{border-color:#5A6068;box-shadow:0 0 0 2px var(--amber), inset 0 0 0 1px rgba(0,0,0,.35), inset 0 -18px 24px -18px rgba(60,45,25,.4), 0 22px 40px -20px #000}
+.stand:hover .chip{background:var(--phosphor)}
+.stand:active .chip{transform:translateY(3px);box-shadow:0 1px 0 #9A6417}
+.stand.in{animation:rise .36s cubic-bezier(.2,.8,.2,1) both}
+.stand.won{transform:translateY(-10px)}
+.stand.won .glass{box-shadow:0 0 0 3px var(--amber), 0 0 30px rgba(255,180,70,.75), 0 22px 40px -20px #000}
+.stand.lost{transform:translateY(20px);opacity:0}
+.stand.lost .glass{filter:brightness(.4)}
+.stand.out{transform:translateY(16px);opacity:0}
+.stand[disabled]{cursor:default}
+@keyframes rise{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+.spark{position:absolute;left:50%;top:44%;width:5px;height:5px;border-radius:50%;background:#FFD27A;pointer-events:none;z-index:5;box-shadow:0 0 6px #FF8A3C;animation:spark .55s cubic-bezier(.1,.6,.3,1) forwards}
+@keyframes spark{to{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
+
+/* the parts vault: a 5 by 5 grid of lockers, the MAP-Elites archive */
+.vaultwrap{grid-area:vault;position:relative;z-index:2;align-self:center;display:grid;gap:8px;justify-items:center;padding-bottom:60px}
+.vault{--c:clamp(32px,4.2vw,44px);display:grid;grid-template-columns:repeat(5,var(--c));grid-auto-rows:var(--c);gap:5px;padding:11px;border-radius:10px;background:linear-gradient(#3A3F45,#1F2225);box-shadow:inset 0 1px 0 rgba(255,255,255,.16), 0 0 0 1px #0E0F11, 0 24px 34px -22px #000}
+.locker{border-radius:5px;background:#0F1113;box-shadow:inset 0 0 0 1px rgba(255,180,70,.16), inset 0 6px 10px rgba(0,0,0,.7);display:grid;place-items:center;transition:box-shadow .2s}
+.locker svg{width:86%;height:86%;filter:brightness(0) invert(1);opacity:.4}
+.locker.now{box-shadow:inset 0 0 0 2px var(--amber), 0 0 14px rgba(255,180,70,.7)}
+.locker.fresh{animation:fresh 1.1s ease-out}
+@keyframes fresh{0%{background:var(--oxide)}100%{background:#0F1113}}
+.vaultnote{font:600 13px/1 var(--display);letter-spacing:.08em;color:var(--soft);text-shadow:0 1px 6px #000}
+
+/* a build round: each new machine and the two it was built from */
+.forge{grid-column:1/-1;position:relative;z-index:2;align-self:center;justify-self:center;width:min(100%,760px);padding:22px 24px;display:grid;gap:14px;margin-bottom:26px}
+.forge h2{font-size:22px;color:var(--phosphor)}
+.recipes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 22px}
+.recipe{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:6px;align-items:center;font:700 20px/1 var(--display);color:var(--amber);animation:rise .4s cubic-bezier(.2,.8,.2,1) both}
+.tile{aspect-ratio:1;border-radius:6px;background:var(--rig);padding:5%;box-shadow:0 0 0 2px #15171A}
+.tile svg{width:100%;height:100%;display:block}
+.tile.wrap{background:#0F1113;box-shadow:inset 0 0 0 1px rgba(255,180,70,.45)}
+.tile.wrap svg{filter:brightness(0) invert(1);opacity:.45}
+@media (max-width:720px){.recipes{grid-template-columns:1fr;gap:8px}.recipe{grid-template-columns:54px auto 54px auto 54px;justify-content:center}}
+
+/* the spotlight: the room goes dark and one lamp stays on */
+.room.spot::before{content:"";position:fixed;inset:0;z-index:-1;background:
+  conic-gradient(from 166deg at 50% -6%, #0000 0deg, rgba(255,205,140,.2) 8deg, rgba(255,205,140,.3) 14deg, rgba(255,205,140,.2) 20deg, #0000 28deg),
+  radial-gradient(60% 60% at 50% 55%, rgba(10,8,6,.55), rgba(10,8,6,.93))}
+.spotlight{margin:auto;display:grid;gap:18px;justify-items:center;text-align:center;padding:6px 0 22px}
+.spotlight h1{font-size:clamp(30px,5.4vw,52px);font-weight:700;color:var(--phosphor);text-shadow:0 0 22px rgba(255,180,70,.6)}
+.spotlight .pod{width:min(72vw,336px);animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.spotlight .glass{box-shadow:0 0 0 1px #15171A, 0 0 60px rgba(255,200,130,.35), 0 22px 40px -20px #000}
+.spotlight p{max-width:36ch}
+.spotlight .row{justify-content:center}
+.spotlight .btn{min-width:210px}
+
+/* ---------- the tag: the machine and where it came from */
+.cardview{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,44px);align-items:start;margin:auto 0}
+.card{padding:16px}
+.card .in{display:grid;gap:12px}
+.card .face{border-radius:6px;aspect-ratio:1/1;padding:4%;background:radial-gradient(90% 70% at 50% 18%, #FFFDF6, var(--rig) 58%, #E2D9C6);box-shadow:0 0 0 2px #15171A}
+.card .face svg{width:100%;height:100%;display:block}
+.card .plateline{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 4px}
+.card .name{font:700 30px/1 var(--display);color:var(--phosphor);letter-spacing:.02em}
+.card .serial{font:600 14px/1 var(--display);letter-spacing:.12em;color:#15171A;background:linear-gradient(#B9BEC5,#8B929B);border-radius:3px;padding:7px 9px;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.card .stage{font-size:14px;color:var(--soft);min-height:20px;padding:0 4px}
+.about{display:grid;gap:16px;padding:24px}
+.about h1{font-size:clamp(22px,3.1vw,31px);color:var(--text)}
+.traits{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.traits li{padding:5px 11px;border-radius:4px;background:#1B1D20;box-shadow:inset 0 0 0 1px rgba(255,180,70,.3);font-size:15px}
+.tree{background:var(--paper);border-radius:4px;padding:12px 12px 6px;color:var(--ink)}
+.tree h3{font:700 15px/1.2 var(--body);margin-bottom:6px}
+.tree svg{display:block;width:100%;height:auto}
+@media (max-width:820px){.cardview{grid-template-columns:1fr}.card{max-width:380px;justify-self:center;width:100%}}
+
+/* ---------- your shelf, and everyone's machines */
+.collection{display:grid;gap:22px;padding:26px}
+.collection h1{font-size:clamp(24px,3.6vw,38px);color:var(--phosphor)}
+.collection h2{font-size:19px;margin-bottom:10px;color:var(--text)}
+.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.mini{border-radius:6px;background:#1B1D20;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);padding:8px;display:grid;gap:6px}
+.mini .face{aspect-ratio:1;border-radius:4px;padding:4%;background:radial-gradient(90% 70% at 50% 18%, #FFFDF6, var(--rig) 58%, #E2D9C6)}
+.mini .face svg{width:100%;height:100%;display:block}
+.mini .name{font:600 16px/1.2 var(--display);color:var(--phosphor)}
+.mini .for{font-size:14px;color:var(--soft)}
+.mini.empty{background:transparent;box-shadow:inset 0 0 0 2px rgba(255,255,255,.12);min-height:150px;place-items:center;color:var(--soft);font-size:14px;text-align:center}
+.versus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:540px}
+.hall{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:12px}
+@media (max-width:720px){.slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.visitbox{padding-top:18px;border-top:1px solid var(--line)}
+/* ---------- the second visit */
+.floor.duo{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"left right";width:min(100%,760px);margin:0 auto}
+.floor.duo .forge{margin-bottom:60px}
+.rateview{flex:1;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(16px,3vw,36px);align-items:start;margin-top:6px}
+.ratepod{display:grid;gap:10px;justify-items:center;text-align:center;position:sticky;top:12px}
+.ratepod .pod{width:min(100%,300px)}
+.ratebox{padding:22px 24px;display:grid;gap:12px}
+.ratebox h2{font-size:19px;color:var(--phosphor)}
+.rate{display:grid;grid-template-columns:128px 1fr;gap:10px;align-items:center;font-weight:600}
+.seg{display:flex;gap:4px;flex-wrap:nowrap}
+.seg button{flex:1;min-width:0;height:40px;border:0;border-radius:5px;background:#1B1D20;color:var(--text);font:600 15px/1 var(--display);cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.seg button:hover{background:#2A2D31}
+.seg button[aria-pressed="true"]{background:var(--amber);color:var(--ink);box-shadow:0 0 12px rgba(255,180,70,.6)}
+@media (max-width:820px){
+  .rateview{grid-template-columns:1fr}
+  .ratepod{position:static}
+  .ratepod .pod{width:min(62vw,230px)}
+  .rate{grid-template-columns:1fr;gap:4px}
+  .ratebox{padding:16px}
+}
+
+/* ---------- the control room */
+.control{display:grid;gap:18px;padding:24px;background:var(--paper);color:var(--ink);border-radius:6px;box-shadow:0 30px 50px -30px #000}
+.control h1{font-size:clamp(22px,3.4vw,34px)}
+.control .soft{color:#5C554A}
+.control .quiet{color:#5C554A}.control .quiet:hover{color:var(--ink)}
+.control .btn.plain{background:#fff;color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+.control .btn.sel{background:var(--ink);color:var(--paper);box-shadow:0 0 0 2px var(--ink)}
+.figures{display:flex;flex-wrap:wrap;gap:10px 28px;font-size:16px}
+.figures b{font:700 24px/1 var(--display);font-variant-numeric:tabular-nums;margin-right:6px}
+.tablewrap{overflow-x:auto;background:#fff;border-radius:6px;box-shadow:0 0 0 1px rgba(30,27,24,.18)}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid rgba(30,27,24,.14);white-space:nowrap}
+td .thumb{width:38px;height:38px;display:inline-block;vertical-align:middle}
+td .thumb svg{width:100%;height:100%}
+textarea{width:100%;min-height:130px;border-radius:6px;border:1px solid rgba(30,27,24,.3);background:#fff;padding:10px;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.warn{color:#A3301C!important}
+.bigshelf{--c:clamp(40px,9vw,72px);display:grid;justify-content:start;grid-template-columns:92px repeat(5,var(--c));grid-auto-rows:var(--c);gap:5px;align-items:center;font-size:13px;color:#5C554A}
+.bigshelf .cell{height:100%;border-radius:4px;background:var(--rig);box-shadow:0 0 0 1px rgba(30,27,24,.18)}
+.bigshelf .cell svg{width:100%;height:100%;display:block}
+.bigshelf .cell.none{background:transparent}
+
+@media (max-width:720px){
+  .floor{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"vault vault" "left right";gap:12px 12px}
+  .vaultwrap{padding-bottom:0;align-self:start}
+  .vault{--c:25px;gap:4px;padding:8px}
+  .vaultnote{display:none}
+  .floor::after{height:84px}
+  .glass{border-width:7px}
+  .chip{min-height:42px;padding:0 16px;font-size:15px}
+  .bar{gap:10px}
+  .bar .where,.bar .quiet{font-size:14px}
+  .screen{padding:10px 14px}
+  .steps{font-size:14px;padding:7px 10px}
+  .forge{margin-bottom:8px;padding:16px}
+}
+</style>
+
+<script>
+// ---- engine.js v2.3.0 (inlined by scripts/build.mjs)
+// Mochi engine: genome, rendering, preference models and the run loop.
+// A run is one player answering one question. The loop is MAP-Elites with duels:
+//   1. Explore. The shelf starts with one random machine per cubby, and each is shown once.
+//   2. Refine.  Each generation draws parents from the shelf, builds new machines by
+//               crossover and mutation, and tests each one in a duel. The stronger machine
+//               in each cubby holds it. Mutation gets smaller every generation.
+//   3. Final.   The strongest unbeaten machine meets its rivals, and close variants built from
+//               it, until one machine wins three duels in a row.
+//   4. Spotlight. The player is asked "Is this the one?" and the run ends on yes.
+// Pure functions over a plain JSON state, so the same code runs in the browser game and in
+// Node (tests and sim/simulate.mjs). No DOM access in this file.
+
+const ENGINE_VERSION = "2.3.0";
+
+// ---------------------------------------------------------------- random numbers
+// mulberry32: small, fast, deterministic 32-bit generator.
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// FNV-1a hash of any list of values, used to derive one independent seed per decision.
+function hashSeed(...parts) {
+  let h = 0x811c9dc5;
+  const s = parts.join("|");
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h >>> 0;
+}
+
+function rngFor(...parts) {
+  return mulberry32(hashSeed(...parts));
+}
+
+function normal(rng) {
+  // Box-Muller transform.
+  let u = 0;
+  while (u === 0) u = rng();
+  const v = rng();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const lerp = (a, b, t) => a + (b - a) * t;
+
+// ---------------------------------------------------------------- genome
+// Every gene is stored on [0, 1] and mapped to a drawing range at render time.
+const GENES = [
+  { key: "headWidth", label: "Head width", group: "head", min: 0.72, max: 1.15, desc: "Width of the head" },
+  { key: "headHeight", label: "Head height", group: "head", min: 0.72, max: 1.08, desc: "Height of the head" },
+  { key: "headRoundness", label: "Head roundness", group: "head", min: 0.15, max: 1.0, desc: "Corner rounding, from boxy to fully round" },
+  { key: "earShape", label: "Ear shape", group: "ears", min: 0, max: 1, desc: "Pointed animal ears (0) to rounded machine panels (1)" },
+  { key: "earSize", label: "Ear size", group: "ears", min: 0.45, max: 1.2, desc: "Length of the ears" },
+  { key: "earSpread", label: "Ear spread", group: "ears", min: -0.15, max: 0.35, desc: "How far the ears tilt outward" },
+  { key: "eyeSize", label: "Eye size", group: "eyes", min: 5, max: 17, desc: "Radius of each eye" },
+  { key: "eyeSpacing", label: "Eye spacing", group: "eyes", min: 17, max: 33, desc: "Distance from the centre line to each eye" },
+  { key: "eyeHeight", label: "Eye height", group: "eyes", min: -14, max: 12, desc: "Eye position, from high on the face (0) to low (1)" },
+  { key: "eyeShine", label: "Eye shine", group: "eyes", min: 0, max: 1, desc: "Size of the highlight in each eye" },
+  { key: "mouth", label: "Mouth", group: "face", min: 0, max: 1, desc: "No mouth below 0.2, then an increasingly curved smile" },
+  { key: "mouthWidth", label: "Mouth width", group: "face", min: 6, max: 22, desc: "Width of the mouth" },
+  { key: "blush", label: "Blush", group: "face", min: 0, max: 1, desc: "Strength of the cheek blush" },
+  { key: "bodySize", label: "Body size", group: "body", min: 0.62, max: 1.18, desc: "Body size relative to the head" },
+  { key: "limbLength", label: "Leg length", group: "body", min: 0, max: 1, desc: "Stubby feet (0) to visible legs (1)" },
+  { key: "antenna", label: "Antenna", group: "machine", min: 0, max: 1, desc: "No antenna below 0.3, then a longer antenna" },
+  { key: "facePlate", label: "Face plate", group: "machine", min: 0, max: 1, desc: "Size of the light visor around the face" },
+  { key: "hue", label: "Hue", group: "colour", min: 8, max: 318, desc: "Body hue in degrees: red-orange (0) through yellow, green and blue to magenta (1)" },
+  { key: "saturation", label: "Saturation", group: "colour", min: 0.14, max: 0.6, desc: "Colour intensity" },
+  { key: "lightness", label: "Lightness", group: "colour", min: 0.36, max: 0.7, desc: "Colour lightness" },
+  { key: "pupilSize", label: "Pupil size", group: "eyes", min: 0, max: 1, desc: "A wide coloured iris with a small pupil (0) to an almost fully dark eye (1)" },
+  { key: "eyelid", label: "Eyelids", group: "eyes", min: 0, max: 1, desc: "No lids below 0.12, then lids that close further over the eyes" },
+  { key: "armLength", label: "Arm length", group: "body", min: 0, max: 1, desc: "No arms below 0.2, then longer arms" },
+  { key: "chestPanel", label: "Chest panel", group: "body", min: 0, max: 1, desc: "Size of the light panel on the body" },
+  { key: "chestLight", label: "Chest light", group: "machine", min: 0, max: 1, desc: "No light below 0.25, then a larger and brighter indicator light" },
+  { key: "gloss", label: "Gloss", group: "machine", min: 0, max: 1, desc: "Matte shell (0) to glossy shell with strong highlights (1)" },
+  { key: "screenFace", label: "Screen face", group: "machine", min: 0, max: 1, desc: "Light visor below 0.5, dark screen with lit eyes from 0.5" },
+  { key: "seams", label: "Panel seams", group: "machine", min: 0, max: 1, desc: "No seams below 0.25, then more visible seams and bolts" },
+];
+const D = GENES.length; // 28
+const GENE_INDEX = Object.fromEntries(GENES.map((g, i) => [g.key, i]));
+
+function decode(genes) {
+  const o = {};
+  GENES.forEach((g, i) => (o[g.key] = lerp(g.min, g.max, genes[i])));
+  o._raw = genes;
+  return o;
+}
+
+function randomGenome(rng) {
+  return Array.from({ length: D }, () => rng());
+}
+
+// ---------------------------------------------------------------- rendering
+function hsl(h, s, l) {
+  return `hsl(${(((h % 360) + 360) % 360).toFixed(1)} ${(s * 100).toFixed(1)}% ${(l * 100).toFixed(1)}%)`;
+}
+const f1 = (x) => Math.round(x * 10) / 10;
+
+// Draw a machine as an SVG string from its genome alone. Same genome, same picture.
+// Every colour comes from the three colour genes; the accent (antenna tip, irises, chest light)
+// is a fixed 165 degrees around the colour wheel from the body, so it adds no free parameter.
+function renderSVG(genes, { size = 200, title = "" } = {}) {
+  const p = decode(genes);
+  const g = genes;
+  const G = GENE_INDEX;
+  const uid = "m" + hashSeed(genes.join(",")).toString(36);
+  const gloss = g[G.gloss];
+  const spread = 0.05 + 0.1 * gloss;
+  const body = hsl(p.hue, p.saturation, p.lightness);
+  const bodyHi = hsl(p.hue, p.saturation * 0.92, Math.min(0.9, p.lightness + spread + 0.03));
+  const bodyLo = hsl(p.hue, p.saturation, Math.max(0.16, p.lightness - spread - 0.06));
+  const bodyDark = hsl(p.hue, p.saturation, Math.max(0.14, p.lightness - 0.2));
+  const accent = hsl(p.hue + 165, 0.74, 0.6);
+  const accentHi = hsl(p.hue + 165, 0.92, 0.82);
+  const fp = g[G.facePlate];
+  const hasPlate = fp > 0.08;
+  const screen = g[G.screenFace];
+  const dark = hasPlate && screen >= 0.5; // a dark screen with lit eyes instead of a light visor
+  const plateHi = dark ? hsl(p.hue + 20, 0.22, lerp(0.3, 0.2, (screen - 0.5) * 2)) : hsl(p.hue, Math.min(0.35, p.saturation * 0.5), lerp(0.96, 0.9, screen * 2));
+  const plateLo = dark ? hsl(p.hue + 20, 0.26, lerp(0.2, 0.1, (screen - 0.5) * 2)) : hsl(p.hue, Math.min(0.35, p.saturation * 0.5), lerp(0.9, 0.8, screen * 2));
+  const panel = hsl(p.hue, Math.min(0.35, p.saturation * 0.5), 0.93);
+  const ink = dark ? "#0B1418" : "#231C1A";
+  const line = dark ? accentHi : "#231C1A";
+  const blushCol = `rgba(236,128,116,${(0.12 + 0.62 * g[G.blush]).toFixed(3)})`;
+  const cx = 100;
+  const fill = `url(#${uid}b)`;
+
+  // Head geometry.
+  const hw = 62 * p.headWidth;
+  const hh = 50 * p.headHeight;
+  const hcy = 92;
+  const rx = Math.max(6, p.headRoundness * Math.min(hw, hh));
+  const headTop = hcy - hh;
+
+  // Body and legs.
+  const bw = 48 * p.bodySize;
+  const bh = 31 * p.bodySize;
+  const legLen = 4 + 18 * p.limbLength;
+  const footY = Math.min(184, hcy + hh + 2 + bh * 1.2 + legLen);
+  const bcy = footY - legLen - bh * 0.55;
+
+  const parts = [];
+  if (title) parts.push(`<title>${title}</title>`);
+  parts.push(
+    `<defs><linearGradient id="${uid}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bodyHi}"/><stop offset=".55" stop-color="${body}"/><stop offset="1" stop-color="${bodyLo}"/></linearGradient>` +
+      `<linearGradient id="${uid}p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${plateHi}"/><stop offset="1" stop-color="${plateLo}"/></linearGradient></defs>`,
+  );
+
+  // Ground shadow.
+  parts.push(`<ellipse cx="${cx}" cy="${f1(footY + 8)}" rx="${f1(Math.max(bw, 30) + 10)}" ry="5" fill="#1B1330" opacity=".13"/>`);
+
+  // Antenna.
+  if (g[G.antenna] >= 0.3) {
+    const len = Math.min(headTop - 14, 8 + 30 * ((g[G.antenna] - 0.3) / 0.7));
+    const ty = headTop - len - 3;
+    parts.push(`<path d="M${cx} ${f1(headTop + 4)} L${cx} ${f1(headTop - len)}" stroke="${bodyDark}" stroke-width="5" stroke-linecap="round"/>`);
+    parts.push(`<circle cx="${cx}" cy="${f1(ty)}" r="10" fill="${accent}" opacity=".22"/><circle cx="${cx}" cy="${f1(ty)}" r="6.5" fill="${accent}"/><circle cx="${cx - 2}" cy="${f1(ty - 2)}" r="2" fill="#fff" opacity=".75"/>`);
+  }
+
+  // Ears: blend from a pointed triangle to a rounded panel.
+  const es = p.earSize;
+  const tilt = p.earSpread;
+  const earShape = g[G.earShape];
+  for (const side of [-1, 1]) {
+    const baseX = cx + side * hw * 0.62;
+    const baseY = headTop + hh * 0.45;
+    if (earShape < 0.5) {
+      const tipX = baseX + side * (tilt * 40 + 4);
+      const tipY = headTop - 30 * es;
+      const innerX = cx + side * hw * 0.12;
+      const t = earShape * 2; // 0..1 softening of the tip
+      const ctrl = `${f1(lerp(tipX, (baseX + innerX) / 2, t * 0.35))} ${f1(lerp(tipY, (baseY + tipY) / 2, t * 0.35))}`;
+      parts.push(`<path d="M${f1(baseX + side * 6)} ${f1(baseY)} Q${ctrl} ${f1(tipX)} ${f1(tipY)} Q${ctrl} ${f1(innerX)} ${f1(headTop + 6)} Z" fill="${body}" stroke="${body}" stroke-width="${f1(2 + 10 * t)}" stroke-linejoin="round"/>`);
+      parts.push(`<path d="M${f1(lerp(baseX, innerX, 0.2))} ${f1(baseY - 8)} L${f1(lerp(tipX, innerX, 0.18))} ${f1(lerp(tipY, baseY, 0.25))} L${f1(lerp(innerX, baseX, 0.15))} ${f1(headTop + 10)} Z" fill="${panel}" opacity="${(0.8 - t * 0.5).toFixed(2)}"/>`);
+    } else {
+      const pw = 22 * es + 6;
+      const ph = 46 * es + 10;
+      const px = cx + side * (hw + 2 + tilt * 18) - pw / 2;
+      const py = hcy - ph / 2 - 6;
+      const r = lerp(4, pw / 2, (earShape - 0.5) * 2);
+      parts.push(`<rect x="${f1(px)}" y="${f1(py)}" width="${f1(pw)}" height="${f1(ph)}" rx="${f1(r)}" fill="${fill}"/>`);
+      parts.push(`<rect x="${f1(px + pw * 0.3)}" y="${f1(py + ph * 0.2)}" width="${f1(pw * 0.4)}" height="${f1(ph * 0.6)}" rx="${f1(Math.min(r, pw * 0.2))}" fill="${bodyDark}" opacity=".28"/>`);
+    }
+  }
+
+  // Arms: none below 0.2, then longer.
+  const arm = g[G.armLength];
+  if (arm >= 0.2) {
+    const len = 8 + 26 * ((arm - 0.2) / 0.8);
+    for (const side of [-1, 1]) {
+      const sx = cx + side * bw * 0.8;
+      const sy = bcy - bh * 0.3;
+      const hx = sx + side * (7 + len * 0.5);
+      const hy = Math.min(footY - 2, sy + len * 0.8);
+      parts.push(`<path d="M${f1(sx)} ${f1(sy)} Q${f1(sx + side * (len * 0.55 + 6))} ${f1(sy + 2)} ${f1(hx)} ${f1(hy)}" stroke="${bodyLo}" stroke-width="9" fill="none" stroke-linecap="round"/>`);
+      parts.push(`<circle cx="${f1(hx)}" cy="${f1(hy)}" r="6.8" fill="${fill}"/>`);
+    }
+  }
+
+  // Legs and feet.
+  for (const side of [-1, 1]) {
+    const fx = cx + side * bw * 0.5;
+    if (legLen > 7) parts.push(`<rect x="${f1(fx - 6)}" y="${f1(footY - legLen)}" width="12" height="${f1(legLen)}" rx="6" fill="${bodyDark}"/>`);
+    parts.push(`<ellipse cx="${f1(fx)}" cy="${f1(footY)}" rx="15" ry="8" fill="${fill}"/>`);
+  }
+
+  // Body, chest panel and chest light.
+  parts.push(`<ellipse cx="${cx}" cy="${f1(bcy)}" rx="${f1(bw)}" ry="${f1(bh)}" fill="${fill}"/>`);
+  const cp = g[G.chestPanel];
+  parts.push(`<ellipse cx="${cx}" cy="${f1(bcy + bh * 0.2)}" rx="${f1(bw * lerp(0.3, 0.72, cp))}" ry="${f1(bh * lerp(0.28, 0.62, cp))}" fill="${panel}" opacity=".88"/>`);
+  const seams = g[G.seams];
+  const seamOp = seams >= 0.25 ? (0.14 + 0.5 * ((seams - 0.25) / 0.75)).toFixed(2) : null;
+  if (seamOp) {
+    parts.push(`<path d="M${f1(cx - bw * 0.93)} ${f1(bcy - bh * 0.28)} Q${cx} ${f1(bcy - bh * 0.02)} ${f1(cx + bw * 0.93)} ${f1(bcy - bh * 0.28)}" stroke="${bodyDark}" stroke-width="1.6" fill="none" opacity="${seamOp}"/>`);
+    for (const side of [-1, 1]) parts.push(`<circle cx="${f1(cx + side * bw * 0.72)}" cy="${f1(bcy + bh * 0.3)}" r="2.2" fill="${bodyDark}" opacity="${seamOp}"/>`);
+  }
+  const cl = g[G.chestLight];
+  if (cl >= 0.25) {
+    const t = (cl - 0.25) / 0.75;
+    const r = 2 + 2.6 * t;
+    const y = bcy - bh * 0.42;
+    parts.push(`<circle cx="${cx}" cy="${f1(y)}" r="${f1(r * 2.2)}" fill="${accent}" opacity="${(0.14 + 0.2 * t).toFixed(2)}"/><circle cx="${cx}" cy="${f1(y)}" r="${f1(r)}" fill="${accentHi}"/>`);
+  }
+  parts.push(`<ellipse cx="${f1(cx - bw * 0.42)}" cy="${f1(bcy - bh * 0.45)}" rx="${f1(bw * 0.28)}" ry="${f1(bh * 0.16)}" fill="#fff" opacity="${(0.04 + 0.26 * gloss).toFixed(2)}" transform="rotate(-20 ${f1(cx - bw * 0.42)} ${f1(bcy - bh * 0.45)})"/>`);
+
+  // Head.
+  parts.push(`<rect x="${f1(cx - hw)}" y="${f1(hcy - hh)}" width="${f1(hw * 2)}" height="${f1(hh * 2)}" rx="${f1(rx)}" fill="${fill}"/>`);
+  if (seamOp) {
+    parts.push(`<path d="M${f1(cx - hw + 3)} ${f1(hcy + hh * 0.62)} H${f1(cx + hw - 3)}" stroke="${bodyDark}" stroke-width="1.6" opacity="${seamOp}"/>`);
+    for (const side of [-1, 1]) parts.push(`<circle cx="${f1(cx + side * (hw - Math.max(7, rx * 0.35)))}" cy="${f1(hcy + hh * 0.8)}" r="2.2" fill="${bodyDark}" opacity="${seamOp}"/>`);
+  }
+  parts.push(`<ellipse cx="${f1(cx - hw * 0.4)}" cy="${f1(headTop + hh * 0.3)}" rx="${f1(hw * 0.4)}" ry="${f1(hh * 0.16)}" fill="#fff" opacity="${(0.05 + 0.33 * gloss).toFixed(2)}" transform="rotate(-16 ${f1(cx - hw * 0.4)} ${f1(headTop + hh * 0.3)})"/>`);
+
+  // Face plate: a light visor, or a dark screen when the screen gene is 0.5 or more.
+  if (hasPlate) {
+    const fw = hw * lerp(0.45, 0.82, fp);
+    const fh = hh * lerp(0.4, 0.78, fp);
+    const frx = Math.min(fw, fh) * lerp(0.4, 1, p.headRoundness);
+    parts.push(`<rect x="${f1(cx - fw)}" y="${f1(hcy + 4 - fh)}" width="${f1(fw * 2)}" height="${f1(fh * 2)}" rx="${f1(frx)}" fill="url(#${uid}p)"/>`);
+    if (dark) parts.push(`<rect x="${f1(cx - fw + 3)}" y="${f1(hcy + 7 - fh)}" width="${f1(fw * 2 - 6)}" height="${f1(fh * 2 - 6)}" rx="${f1(Math.max(2, frx - 3))}" fill="none" stroke="${accent}" stroke-width="1.2" opacity=".35"/>`);
+  }
+
+  // Eyes: an iris in the accent colour, a pupil that grows with the pupil gene, and lids.
+  const er = p.eyeSize;
+  const ery = er * 1.08;
+  const ex = Math.min(p.eyeSpacing, hw - er - 4);
+  const ey = hcy + p.eyeHeight;
+  const shine = g[G.eyeShine];
+  const pupil = dark ? 0.24 + 0.44 * g[G.pupilSize] : 0.42 + 0.56 * g[G.pupilSize];
+  const lid = g[G.eyelid];
+  const iris = dark ? accentHi : hsl(p.hue + 165, 0.46, 0.4);
+  const lidFill = dark ? plateLo : hasPlate ? plateLo : bodyLo;
+  for (const side of [-1, 1]) {
+    const x = cx + side * ex;
+    if (dark) parts.push(`<ellipse cx="${f1(x)}" cy="${f1(ey)}" rx="${f1(er * 1.45)}" ry="${f1(ery * 1.45)}" fill="${accent}" opacity=".2"/>`);
+    parts.push(`<ellipse cx="${f1(x)}" cy="${f1(ey)}" rx="${f1(er)}" ry="${f1(ery)}" fill="${iris}"${dark ? "" : ` stroke="${ink}" stroke-width="2"`}/>`);
+    parts.push(`<ellipse cx="${f1(x)}" cy="${f1(ey)}" rx="${f1(er * pupil)}" ry="${f1(ery * pupil)}" fill="${ink}"/>`);
+    if (shine > 0.05) {
+      parts.push(`<circle cx="${f1(x + er * 0.35)}" cy="${f1(ey - er * 0.4)}" r="${f1((0.12 + 0.28 * shine) * er + 0.6)}" fill="#FFFDFA"/>`);
+      parts.push(`<circle cx="${f1(x - er * 0.3)}" cy="${f1(ey + er * 0.35)}" r="${f1((0.05 + 0.1 * shine) * er)}" fill="#FFFDFA" opacity=".8"/>`);
+    }
+    if (lid > 0.12) {
+      const y0 = ey - ery + 2 * ery * (lid * 0.52);
+      const dx = (er + 1.5) * Math.sqrt(Math.max(0, 1 - ((y0 - ey) / (ery + 1.5)) ** 2));
+      parts.push(`<path d="M${f1(x - dx)} ${f1(y0)} A${f1(er + 1.5)} ${f1(ery + 1.5)} 0 0 1 ${f1(x + dx)} ${f1(y0)} Z" fill="${lidFill}"/>`);
+      parts.push(`<path d="M${f1(x - dx)} ${f1(y0)} H${f1(x + dx)}" stroke="${line}" stroke-width="2" stroke-linecap="round"/>`);
+    }
+  }
+
+  // Cheeks.
+  const cheekY = ey + er + 6;
+  for (const side of [-1, 1]) {
+    parts.push(`<ellipse cx="${f1(cx + side * (ex + er * 0.6 + 4))}" cy="${f1(cheekY)}" rx="10" ry="6" fill="${blushCol}"/>`);
+  }
+
+  // Mouth.
+  const m = g[G.mouth];
+  if (m >= 0.2) {
+    const curve = 1 + 9 * ((m - 0.2) / 0.8);
+    const mw = p.mouthWidth / 2;
+    const my = Math.min(hcy + hh - 8, ey + er + 9);
+    parts.push(`<path d="M${f1(cx - mw)} ${f1(my)} Q${cx} ${f1(my + curve)} ${f1(cx + mw)} ${f1(my)}" stroke="${line}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`);
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="${size}" height="${size}" role="img"${title ? ` aria-label="${title}"` : ""}>${parts.join("")}</svg>`;
+}
+
+// ---------------------------------------------------------------- descriptors for MAP-Elites
+// Two behaviour descriptors on [0, 1]. They define the shelf: a 5 by 5 grid of cubbies.
+//   babyness: large low eyes, a round head and a small body (Lorenz's baby schema)
+//   machineness: antenna, face plate, panel ears, a dark screen face and panel seams
+function descriptors(genes) {
+  const G = GENE_INDEX;
+  const babyness = (genes[G.eyeSize] + genes[G.eyeHeight] + genes[G.headRoundness] + (1 - genes[G.bodySize])) / 4;
+  const machineness = (genes[G.antenna] + genes[G.facePlate] + genes[G.earShape] + genes[G.screenFace] + genes[G.seams]) / 5;
+  return [babyness, machineness];
+}
+
+// Cubby edges are the 20th, 40th, 60th and 80th percentiles of each descriptor for a uniformly
+// random genome (the mean of four and of five uniform genes), so a random machine is equally
+// likely to land in any of the 25 cubbies.
+const GRID = 5;
+const CELL_EDGES = [
+  [0.3747, 0.4621, 0.5379, 0.6253],
+  [0.3887, 0.4663, 0.5337, 0.6113],
+];
+function cellOf(genes) {
+  const d = descriptors(genes);
+  const bin = (v, edges) => edges.filter((e) => v >= e).length;
+  return `${bin(d[0], CELL_EDGES[0])},${bin(d[1], CELL_EDGES[1])}`;
+}
+
+// ---------------------------------------------------------------- creature-level Bradley-Terry
+// Minorisation-maximisation (Hunter, 2004) with a weak prior: every item gets one virtual
+// win and one virtual loss against a reference item of strength 1, so scores stay finite.
+// picks: [{winner, loser}]. Returns {id: log strength}. Cost O(iterations * picks).
+function fitItemBT(items, picks, { iterations = 200, tol = 1e-9 } = {}) {
+  const ids = [...items];
+  const idx = new Map(ids.map((id, i) => [id, i]));
+  const n = ids.length;
+  const wins = new Float64Array(n).fill(1); // prior virtual win
+  const pairs = [];
+  for (const p of picks) {
+    const w = idx.get(p.winner);
+    const l = idx.get(p.loser);
+    if (w === undefined || l === undefined) continue;
+    wins[w] += 1;
+    pairs.push([w, l]);
+  }
+  let s = new Float64Array(n).fill(1);
+  for (let it = 0; it < iterations; it++) {
+    const denom = new Float64Array(n);
+    for (const [a, b] of pairs) {
+      const inv = 1 / (s[a] + s[b]);
+      denom[a] += inv;
+      denom[b] += inv;
+    }
+    // Prior comparisons against the reference item of strength 1 (two per item).
+    const next = new Float64Array(n);
+    let change = 0;
+    let logSum = 0;
+    for (let i = 0; i < n; i++) {
+      next[i] = wins[i] / (denom[i] + 2 / (s[i] + 1));
+      logSum += Math.log(next[i]);
+    }
+    const gm = Math.exp(logSum / n);
+    for (let i = 0; i < n; i++) {
+      next[i] /= gm;
+      change = Math.max(change, Math.abs(Math.log(next[i]) - Math.log(s[i])));
+    }
+    s = next;
+    if (change < tol) break;
+  }
+  const out = {};
+  ids.forEach((id, i) => (out[id] = Math.log(s[i])));
+  return out;
+}
+
+// ---------------------------------------------------------------- feature-level Bradley-Terry
+// P(left chosen) = sigmoid(b + w . (x_left - x_right)), with x = genes - 0.5.
+// This is a Bradley-Terry model whose strengths are built from features, fitted as an
+// L2-regularised logistic regression by Newton's method. b captures any left/right bias.
+// rows: [{xl: genes, xr: genes, y: 1 if left chosen else 0}]. Cost per iteration O(m d^2 + d^3).
+const sigmoid = (z) => 1 / (1 + Math.exp(-z));
+
+function designRow(xl, xr) {
+  const z = new Float64Array(D + 1);
+  z[0] = 1;
+  for (let k = 0; k < D; k++) z[k + 1] = xl[k] - xr[k];
+  return z;
+}
+
+function solve(A, b) {
+  // Gaussian elimination with partial pivoting; A is small (21 x 21).
+  const n = b.length;
+  const M = A.map((row, i) => [...row, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let piv = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[piv][c])) piv = r;
+    [M[c], M[piv]] = [M[piv], M[c]];
+    for (let r = c + 1; r < n; r++) {
+      const f = M[r][c] / M[c][c];
+      for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k];
+    }
+  }
+  const x = new Array(n).fill(0);
+  for (let r = n - 1; r >= 0; r--) {
+    let acc = M[r][n];
+    for (let k = r + 1; k < n; k++) acc -= M[r][k] * x[k];
+    x[r] = acc / M[r][r];
+  }
+  return x;
+}
+
+function fitFeatureBT(rows, { lambda = 1.0, iterations = 50, tol = 1e-8 } = {}) {
+  const P = D + 1;
+  let w = new Array(P).fill(0);
+  const Z = rows.map((r) => designRow(r.xl, r.xr));
+  const y = rows.map((r) => r.y);
+  for (let it = 0; it < iterations; it++) {
+    const H = Array.from({ length: P }, () => new Array(P).fill(0));
+    const grad = new Array(P).fill(0);
+    for (let i = 0; i < Z.length; i++) {
+      const z = Z[i];
+      let eta = 0;
+      for (let k = 0; k < P; k++) eta += w[k] * z[k];
+      const p = sigmoid(eta);
+      const r = y[i] - p;
+      const v = p * (1 - p);
+      for (let a = 0; a < P; a++) {
+        grad[a] += r * z[a];
+        const va = v * z[a];
+        for (let b = a; b < P; b++) H[a][b] += va * z[b];
+      }
+    }
+    for (let a = 0; a < P; a++) {
+      for (let b = 0; b < a; b++) H[a][b] = H[b][a];
+      if (a > 0) {
+        // No penalty on the side-bias intercept.
+        H[a][a] += lambda;
+        grad[a] -= lambda * w[a];
+      }
+      H[a][a] += 1e-9;
+    }
+    const step = solve(H, grad);
+    let maxStep = 0;
+    w = w.map((wk, k) => {
+      maxStep = Math.max(maxStep, Math.abs(step[k]));
+      return wk + step[k];
+    });
+    if (maxStep < tol) break;
+  }
+  return { bias: w[0], weights: w.slice(1) };
+}
+
+function predictLeft(model, xl, xr) {
+  let eta = model.bias;
+  for (let k = 0; k < D; k++) eta += model.weights[k] * (xl[k] - xr[k]);
+  return sigmoid(eta);
+}
+
+// ---------------------------------------------------------------- study configuration
+// One run = one player answering one question until they settle on one machine.
+const QUESTIONS = {
+  home: { id: "home", text: "Which would you rather have at home?", short: "Home" },
+  trust: { id: "trust", text: "Which would you trust?", short: "Trust" },
+};
+
+const CONFIG = {
+  founders: 20, // machines on the shelf at the start, one per cubby
+  exploreDuels: 10, // every founder is shown exactly once
+  generationDuels: 4, // new machines built and tested in each generation
+  refineGenerations: 3, // generations built before the final
+  sigma: [0.16, 0.11, 0.07], // mutation standard deviation in each of those generations
+  finalBuildEvery: 2, // in the final, every second challenger is newly built from the champion
+  finalCross: 0.3, // share of that challenger's genes taken from the champion's strongest rival
+  finalSigma: 0.05, // mutation standard deviation for challengers built during the final
+  mutationRate: 0.35, // chance that each gene mutates
+  selectionTemperature: 0.25, // lower = parents are drawn more strictly from the strongest elites
+  holdToSettle: 3, // wins in a row before the Spotlight asks "Is this the one?"
+  maxDuels: 36, // hard cap on the length of a run
+};
+
+// ---------------------------------------------------------------- run state
+const roundGenes = (genes) => genes.map((v) => Math.round(clamp01(v) * 1e6) / 1e6);
+const pairKey = (a, b) => (a < b ? `${a}~${b}` : `${b}~${a}`);
+
+function makeCreature(run, gen, genes, parents) {
+  const n = (run.counts[gen] = (run.counts[gen] || 0) + 1);
+  const id = `G${gen}-${String(n).padStart(2, "0")}`;
+  const g = roundGenes(genes);
+  const c = { id, gen, genes: g, parents, cell: cellOf(g) };
+  run.creatures[id] = c;
+  return c;
+}
+
+function shuffled(list, rng) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Start a run. The shelf is filled the way MAP-Elites starts: random machines are drawn and
+// the first one to land in each empty cubby keeps it, until `founders` cubbies are filled.
+function newRun({ seed, question, id = null, participant = null }) {
+  if (!QUESTIONS[question]) throw new Error(`Unknown question "${question}"`);
+  const run = {
+    engine: ENGINE_VERSION,
+    id,
+    participant,
+    seed,
+    question,
+    config: { ...CONFIG, sigma: [...CONFIG.sigma] },
+    creatures: {},
+    counts: {},
+    archive: {}, // cubby -> id of the strongest machine in it
+    strength: {}, // id -> Bradley-Terry log strength within this run
+    lost: {}, // id -> true once a machine has lost a duel; it is never shown again
+    met: {}, // pair key -> true
+    picks: [],
+    answers: [], // answers to "Is this the one?"
+    phase: "explore", // explore -> refine -> final -> spotlight -> done
+    gen: 0,
+    exploreQueue: [],
+    pending: [], // machines of the current generation that have not been tested yet
+    uses: {}, // id -> times shown in the current generation
+    next: null, // the duel to show next: { left, right }
+    champion: null,
+    hold: 0,
+    ended: null, // "confirmed" or "cap"
+    final: null,
+    history: [],
+  };
+  const rng = rngFor(seed, "founders");
+  for (let guard = 0; Object.keys(run.archive).length < run.config.founders && guard < 20000; guard++) {
+    const genes = roundGenes(randomGenome(rng));
+    const cell = cellOf(genes);
+    if (!run.archive[cell]) run.archive[cell] = makeCreature(run, 0, genes, null).id;
+  }
+  const order = shuffled(Object.values(run.archive).sort(), rngFor(seed, "explore"));
+  for (let i = 0; i < run.config.exploreDuels; i++) run.exploreQueue.push([order[2 * i], order[2 * i + 1]]);
+  scheduleNext(run);
+  return run;
+}
+
+// A machine is live when it has been tested and has never lost.
+function liveIds(run) {
+  const tested = new Set();
+  for (const p of run.picks) {
+    tested.add(p.left);
+    tested.add(p.right);
+  }
+  return [...tested].filter((id) => !run.lost[id]);
+}
+
+const byStrength = (run) => (a, b) => run.strength[b] - run.strength[a] || (a < b ? -1 : 1);
+
+function orient(run, a, b) {
+  return rngFor(run.seed, "side", run.picks.length)() < 0.5 ? { left: a, right: b } : { left: b, right: a };
+}
+
+// Decide the next duel from the current state. Called once after every state change.
+function scheduleNext(run) {
+  run.next = null;
+  if (run.phase === "explore") {
+    const [a, b] = run.exploreQueue[run.picks.length];
+    run.next = orient(run, a, b);
+  } else if (run.phase === "refine") {
+    // Each new machine meets a live machine: the one shown least in this generation, then the
+    // strongest. A machine that was on a rig in the previous duel sits this one out when it can.
+    const child = run.pending[0];
+    const last = run.picks[run.picks.length - 1];
+    const live = liveIds(run).filter((id) => id !== child);
+    const rested = live.filter((id) => id !== last.left && id !== last.right);
+    const pool = rested.length ? rested : live;
+    pool.sort((a, b) => (run.uses[a] || 0) - (run.uses[b] || 0) || byStrength(run)(a, b));
+    run.next = orient(run, child, pool[0]);
+  } else if (run.phase === "final") {
+    // The champion meets its strongest live rival. Every second challenger, and every challenger
+    // once no rival is left, is newly built: mostly the champion, part its strongest rival, with
+    // a small mutation.
+    const rivals = liveIds(run).filter((id) => id !== run.champion && !run.met[pairKey(id, run.champion)]);
+    rivals.sort(byStrength(run));
+    const finalDuels = run.picks.filter((p) => p.phase === "final").length;
+    let rival = rivals[0];
+    if (!rival || (run.config.finalBuildEvery && finalDuels % run.config.finalBuildEvery === run.config.finalBuildEvery - 1)) {
+      const rng = rngFor(run.seed, "final", run.picks.length);
+      const mate = rivals[0] && run.config.finalCross ? run.creatures[rivals[0]].genes : null;
+      const genes = run.creatures[run.champion].genes.map((v, k) => {
+        let x = mate && rng() < run.config.finalCross ? mate[k] : v;
+        if (rng() < run.config.mutationRate) x += run.config.finalSigma * normal(rng);
+        return clamp01(x);
+      });
+      run.gen = run.config.refineGenerations + 1;
+      rival = makeCreature(run, run.gen, genes, mate ? [run.champion, rivals[0]] : [run.champion]).id;
+    }
+    run.next = orient(run, run.champion, rival);
+  }
+}
+
+function refit(run) {
+  run.strength = fitItemBT(
+    Object.keys(run.creatures),
+    run.picks.map((p) => ({ winner: p.chosen, loser: p.chosen === p.left ? p.right : p.left })),
+  );
+}
+
+// MAP-Elites placement: every tested machine competes for its cubby, and the stronger one holds it.
+function rebuildArchive(run) {
+  const archive = {};
+  const tested = new Set();
+  for (const p of run.picks) {
+    tested.add(p.left);
+    tested.add(p.right);
+  }
+  for (const id of [...tested].sort()) {
+    const cell = run.creatures[id].cell;
+    const cur = archive[cell];
+    if (!cur || run.strength[id] > run.strength[cur]) archive[cell] = id;
+  }
+  run.archive = archive;
+}
+
+function weightedIndex(weights, rng) {
+  let total = 0;
+  for (const w of weights) total += w;
+  let r = rng() * total;
+  for (let i = 0; i < weights.length; i++) {
+    r -= weights[i];
+    if (r < 0) return i;
+  }
+  return weights.length - 1;
+}
+
+// One MAP-Elites generation: draw two elites from the shelf (stronger elites are more likely),
+// combine them gene by gene, mutate, and queue the new machine for its test duel.
+function buildGeneration(run) {
+  run.gen += 1;
+  const cfg = run.config;
+  const sigma = cfg.sigma[Math.min(run.gen, cfg.sigma.length) - 1];
+  const rng = rngFor(run.seed, "gen", run.gen);
+  const elites = Object.values(run.archive).sort();
+  const weights = elites.map((id) => Math.exp(run.strength[id] / cfg.selectionTemperature));
+  const children = [];
+  const parents = new Set();
+  for (let i = 0; i < cfg.generationDuels; i++) {
+    const ia = weightedIndex(weights, rng);
+    const ib = weightedIndex(weights.map((w, k) => (k === ia ? 0 : w)), rng);
+    const ga = run.creatures[elites[ia]].genes;
+    const gb = run.creatures[elites[ib]].genes;
+    const genes = ga.map((v, k) => {
+      let x = rng() < 0.5 ? v : gb[k];
+      if (rng() < cfg.mutationRate) x += sigma * normal(rng);
+      return clamp01(x);
+    });
+    children.push(makeCreature(run, run.gen, genes, [elites[ia], elites[ib]]).id);
+    parents.add(elites[ia]);
+    parents.add(elites[ib]);
+  }
+  run.pending = children;
+  run.uses = {};
+  run.phase = "refine";
+  return { type: "generation", gen: run.gen, sigma, parents: [...parents].sort(byStrength(run)), children };
+}
+
+function finish(run, how) {
+  run.phase = "done";
+  run.ended = how;
+  run.final = run.champion;
+  run.next = null;
+}
+
+// A checksum of the two machines on the bench. It is stored with every pick, so a replay can
+// prove that it is showing the same two machines the player saw.
+function duelCheck(run, left, right) {
+  return hashSeed(run.creatures[left].genes.join(","), run.creatures[right].genes.join(","));
+}
+
+function nextDuel(run) {
+  return run.next ? { ...run.next, phase: run.phase, gen: run.gen, n: run.picks.length + 1 } : null;
+}
+
+// Record the player's choice and advance the run. Returns the pick and, when the run moved to
+// a new stage, an event the game can show: { type: "generation" | "final" | "spotlight" | "done" }.
+function recordDuel(run, { left, right, chosen, ms = null, at = null }) {
+  if (!run.next) throw new Error("No duel is open");
+  if (left !== run.next.left || right !== run.next.right) throw new Error(`Duel ${run.picks.length + 1} does not match the run: expected ${run.next.left} and ${run.next.right}`);
+  if (chosen !== left && chosen !== right) throw new Error("The chosen machine is not in this duel");
+  const loser = chosen === left ? right : left;
+  const pick = { n: run.picks.length + 1, phase: run.phase, gen: run.gen, left, right, chosen, side: chosen === left ? "left" : "right", ms, at, check: duelCheck(run, left, right) };
+  run.picks.push(pick);
+  run.lost[loser] = true;
+  run.met[pairKey(left, right)] = true;
+  refit(run);
+  let event = null;
+  if (run.phase === "explore") {
+    if (run.picks.length === run.config.exploreDuels) {
+      rebuildArchive(run);
+      event = buildGeneration(run);
+    }
+  } else if (run.phase === "refine") {
+    run.uses[left] = (run.uses[left] || 0) + 1;
+    run.uses[right] = (run.uses[right] || 0) + 1;
+    run.pending.shift();
+    if (run.pending.length === 0) {
+      rebuildArchive(run);
+      run.history.push({ gen: run.gen, cells: Object.keys(run.archive).length });
+      if (run.gen < run.config.refineGenerations) {
+        event = buildGeneration(run);
+      } else {
+        run.phase = "final";
+        run.champion = liveIds(run).sort(byStrength(run))[0];
+        run.hold = 0;
+        event = { type: "final" };
+      }
+    }
+  } else if (run.phase === "final") {
+    if (chosen === run.champion) run.hold += 1;
+    else {
+      run.champion = chosen;
+      run.hold = 1;
+    }
+    rebuildArchive(run);
+    if (run.hold >= run.config.holdToSettle) {
+      run.phase = "spotlight";
+      event = { type: "spotlight", champion: run.champion };
+    } else if (run.picks.length >= run.config.maxDuels) {
+      finish(run, "cap");
+      event = { type: "done", ended: "cap" };
+    }
+  }
+  if (run.phase !== "spotlight" && run.phase !== "done") scheduleNext(run);
+  else run.next = null;
+  return { pick, event };
+}
+
+// The player's answer at the Spotlight. Yes ends the run. No sends the champion back to the
+// bench to hold again, unless the run has reached its cap.
+function answerSpotlight(run, yes, at = null) {
+  if (run.phase !== "spotlight") throw new Error("The Spotlight is not open");
+  run.answers.push({ after: run.picks.length, yes: !!yes, at });
+  if (yes) finish(run, "confirmed");
+  else if (run.picks.length >= run.config.maxDuels) finish(run, "cap");
+  else {
+    run.phase = "final";
+    run.hold = 0;
+    scheduleNext(run);
+  }
+  return run;
+}
+
+// ---------------------------------------------------------------- replay
+// A run is a deterministic function of its seed, its question, its ordered picks and its
+// Spotlight answers. Replaying them rebuilds every machine, cubby and decision exactly.
+function replayRun({ seed, question, id = null, participant = null }, picks, answers = []) {
+  const run = newRun({ seed, question, id, participant });
+  const ans = [...answers].sort((a, b) => a.after - b.after);
+  const applyAnswers = () => {
+    while (run.phase === "spotlight" && ans.length && ans[0].after === run.picks.length) {
+      const a = ans.shift();
+      answerSpotlight(run, a.yes, a.at ?? null);
+    }
+  };
+  for (const p of [...picks].sort((a, b) => a.n - b.n)) {
+    applyAnswers();
+    if (run.phase === "spotlight" || run.phase === "done") throw new Error(`Pick ${p.n} comes after the run stopped`);
+    if (p.gen !== undefined && p.gen !== run.gen) throw new Error(`Pick ${p.n} expected generation ${p.gen}, replay is at ${run.gen}`);
+    if (!run.next || p.left !== run.next.left || p.right !== run.next.right) throw new Error(`Pick ${p.n} does not match the duel the run would show`);
+    if (p.check !== undefined && p.check !== null && p.check !== duelCheck(run, p.left, p.right)) throw new Error(`Pick ${p.n} shows different machines than the log recorded`);
+    recordDuel(run, p);
+  }
+  applyAnswers();
+  if (ans.length) throw new Error("An answer does not match any Spotlight in the run");
+  return run;
+}
+
+function runFingerprint(run) {
+  return hashSeed(JSON.stringify([run.phase, run.gen, run.champion, run.hold, run.ended, run.final, run.next, run.archive, Object.keys(run.creatures).length, run.picks.length]));
+}
+
+// ---------------------------------------------------------------- reading a run
+// Ancestors of a machine, oldest generation first, for the family tree on its card.
+function ancestry(run, id) {
+  const seen = new Set();
+  const walk = (x) => {
+    if (!x || seen.has(x)) return;
+    seen.add(x);
+    for (const p of run.creatures[x].parents || []) walk(p);
+  };
+  walk(id);
+  return [...seen].sort((a, b) => run.creatures[a].gen - run.creatures[b].gen || (a < b ? -1 : 1));
+}
+
+// A short pronounceable name from the genome. Same machine, same name.
+function creatureName(genes) {
+  const syl = ["mo", "chi", "po", "bi", "ta", "ku", "ni", "ro", "lu", "ze", "ki", "pa", "nu", "do", "ri", "so", "ha", "te", "yu", "ba", "mi", "to", "ne", "ko"];
+  const rng = rngFor("name", genes.join(","));
+  const n = rng() < 0.6 ? 2 : 3;
+  let s = "";
+  for (let i = 0; i < n; i++) s += syl[Math.floor(rng() * syl.length)];
+  return s[0].toUpperCase() + s.slice(1);
+}
+
+function serialOf(genes) {
+  return "MK-" + hashSeed("serial", genes.join(",")).toString(16).toUpperCase().padStart(8, "0").slice(0, 4);
+}
+
+function colourWord(genes) {
+  const d = decode(genes);
+  const h = d.hue;
+  const base = h < 22 ? "red" : h < 42 ? "orange" : h < 66 ? "amber" : h < 95 ? "lime" : h < 150 ? "green" : h < 190 ? "teal" : h < 255 ? "blue" : h < 290 ? "violet" : "pink";
+  const tone = d.saturation < 0.27 ? "muted " : d.saturation > 0.47 ? "vivid " : "";
+  const light = d.lightness < 0.45 ? "dark " : d.lightness > 0.61 ? "light " : "";
+  return `${light}${tone}${base}`.trim();
+}
+
+// The machine in plain words: its colour and the features that are furthest from the middle.
+function traitWords(genes, max = 5) {
+  const G = GENE_INDEX;
+  const lowHigh = [
+    ["eyeSize", "small eyes", "large eyes"],
+    ["eyeHeight", "high-set eyes", "low-set eyes"],
+    ["eyeSpacing", "close-set eyes", "wide-set eyes"],
+    ["headRoundness", "boxy head", "round head"],
+    ["earShape", "pointed ears", "panel ears"],
+    ["earSize", "short ears", "long ears"],
+    ["bodySize", "small body", "sturdy body"],
+    ["limbLength", "stubby feet", "long legs"],
+    ["blush", null, "rosy cheeks"],
+    ["facePlate", "bare face", "large visor"],
+    ["pupilSize", "bright irises", null],
+    ["eyelid", null, "sleepy eyelids"],
+    ["gloss", "matte shell", "glossy shell"],
+    ["chestLight", null, "bright chest light"],
+    ["seams", null, "visible seams"],
+  ];
+  const out = [];
+  for (const [key, low, high] of lowHigh) {
+    const v = genes[G[key]];
+    if (v < 1 / 3 && low) out.push([Math.abs(v - 0.5), low]);
+    if (v > 2 / 3 && high) out.push([Math.abs(v - 0.5), high]);
+  }
+  const m = genes[G.mouth];
+  out.push([Math.abs(m - 0.5), m < 0.2 ? "no mouth" : m > 2 / 3 ? "wide smile" : "slight smile"]);
+  const a = genes[G.antenna];
+  out.push([Math.abs(a - 0.5), a < 0.3 ? "no antenna" : a > 2 / 3 ? "tall antenna" : "short antenna"]);
+  const arm = genes[G.armLength];
+  out.push([Math.abs(arm - 0.5), arm < 0.2 ? "no arms" : arm > 2 / 3 ? "long arms" : "short arms"]);
+  if (genes[G.facePlate] > 0.08 && genes[G.screenFace] >= 0.5) out.push([0.3, "dark screen face"]);
+  out.sort((x, y) => y[0] - x[0]);
+  return [colourWord(genes), ...out.slice(0, max - 1).map((x) => x[1])];
+}
+
+function meanGenes(list) {
+  const m = new Array(D).fill(0);
+  if (!list.length) return m;
+  for (const g of list) for (let k = 0; k < D; k++) m[k] += g[k] / list.length;
+  return m.map((v) => Math.round(v * 1e4) / 1e4);
+}
+
+// ---------------------------------------------------------------- export helpers
+// Rows for the feature-level model: one per pick, genes centred at 0.5.
+function picksToRows(run) {
+  return run.picks.map((p) => ({
+    xl: run.creatures[p.left].genes.map((v) => v - 0.5),
+    xr: run.creatures[p.right].genes.map((v) => v - 0.5),
+    y: p.chosen === p.left ? 1 : 0,
+    pick: p,
+  }));
+}
+
+const csvCell = (v) => (v === null || v === undefined ? "" : String(v).replace(/,/g, ";"));
+
+// One row per pick across runs. "lineage" is the question, "session" is the run and "round" is
+// the pick's number within its run, which keeps the columns the analysis package reads.
+function picksCSV(runs) {
+  const head = ["n", "lineage", "gen", "session", "participant", "round", "phase", "left", "right", "chosen", "side", "ms", "at"];
+  const geneHead = [];
+  for (const s of ["left", "right"]) for (const g of GENES) geneHead.push(`${s}_${g.key}`);
+  const lines = [[...head, ...geneHead].join(",")];
+  let n = 0;
+  for (const run of runs) {
+    for (const p of run.picks) {
+      n += 1;
+      const tag = (id) => `${run.id}:${id}`;
+      const row = [n, run.question, p.gen, run.id, run.participant, p.n, p.phase, tag(p.left), tag(p.right), tag(p.chosen), p.side, p.ms, p.at].map(csvCell);
+      for (const s of ["left", "right"]) for (const v of run.creatures[p[s]].genes) row.push(v);
+      lines.push(row.join(","));
+    }
+  }
+  return lines.join("\n");
+}
+
+function creaturesCSV(runs) {
+  const lines = [["id", "lineage", "session", "gen", "parent_a", "parent_b", "cell", "lost", "final", ...GENES.map((g) => g.key)].join(",")];
+  for (const run of runs) {
+    for (const c of Object.values(run.creatures)) {
+      const tag = (id) => (id ? `${run.id}:${id}` : "");
+      lines.push([tag(c.id), run.question, run.id, c.gen, tag(c.parents?.[0]), tag(c.parents?.[1]), `"${c.cell}"`, run.lost[c.id] ? 1 : 0, run.final === c.id ? 1 : 0, ...c.genes].join(","));
+    }
+  }
+  return lines.join("\n");
+}
+
+// One row per run: how it ended and the machine the player settled on.
+function runsCSV(runs) {
+  const lines = [["session", "participant", "lineage", "seed", "started", "picks", "generations", "ended", "confirmed", "asked", "final", "name", ...GENES.map((g) => `final_${g.key}`)].join(",")];
+  for (const run of runs) {
+    const f = run.final ? run.creatures[run.final] : null;
+    lines.push(
+      [run.id, run.participant, run.question, run.seed, run.startedAt, run.picks.length, run.gen, run.ended, run.ended === "confirmed" ? 1 : 0, run.answers.length, f ? `${run.id}:${f.id}` : "", f ? creatureName(f.genes) : "", ...(f ? f.genes : new Array(D).fill(""))]
+        .map(csvCell)
+        .join(","),
+    );
+  }
+  return lines.join("\n");
+}
+
+// ---------------------------------------------------------------- the second visit (the swap)
+// After their own four runs, a player judges machines they did not build. Every pair is shown
+// on the same two rigs, unlabelled, under one of the two questions. Three kinds of machine:
+//   final  a machine another player settled on
+//   match  a random machine from the same vault locker as that final, which nobody has seen
+//   model  the machine the fitted preference model designs for the question being asked
+// Pair types, per question asked (j) and question the final was built for (b):
+//   same   final(b = j) against its match: do settled machines win with other people?
+//   cross  final(b != j) against its match: did the other quality come along unselected?
+//   model  model(j) against a final(j): can the model design a machine people choose?
+//   rank   final(j) against final(j): a shared ranking of the settled machines
+const SWAP = {
+  perCell: 4, // same and cross pairs per question asked
+  modelPairs: 2,
+  rankPairs: 2,
+  minFinals: 6, // other players' finals needed per question before the visit opens
+  minModelPicks: 200, // picks needed per question before a model machine is built
+  rated: 4, // finals rated at the end, each with its match
+};
+
+// The rating items: the warmth items of the Robotic Social Attributes Scale (Carpinella et al.,
+// 2017), each from 1 (definitely not associated) to 9 (definitely associated), and one trust item.
+const RATING_ITEMS = [
+  { key: "happy", label: "Happy", max: 9 },
+  { key: "feeling", label: "Feeling", max: 9 },
+  { key: "social", label: "Social", max: 9 },
+  { key: "organic", label: "Organic", max: 9 },
+  { key: "compassionate", label: "Compassionate", max: 9 },
+  { key: "emotional", label: "Emotional", max: 9 },
+  { key: "trust", label: "How much would you trust this machine?", max: 7 },
+];
+
+// The unselected control for a run's final machine: random machines are drawn until one lands in
+// the same vault locker. It is matched on the two descriptors and untouched by anyone's picks.
+function matchFor(run) {
+  const cell = run.creatures[run.final].cell;
+  const rng = rngFor(run.seed, "match");
+  for (let guard = 0; guard < 100000; guard++) {
+    const genes = roundGenes(randomGenome(rng));
+    if (cellOf(genes) === cell) return genes;
+  }
+  throw new Error("No match found for " + run.id);
+}
+
+// The model's own design. The fitted weights give a direction in the design space; the machine
+// sits where the line from the centre along that direction meets the edge of the space, so the
+// feature with the largest weight is at its limit and weak features stay near the middle.
+function modelMachine(rows, { lambda = 1 } = {}) {
+  const fit = fitFeatureBT(rows, { lambda });
+  const top = Math.max(...fit.weights.map(Math.abs));
+  const genes = roundGenes(fit.weights.map((w) => (top > 0 ? 0.5 + (0.5 * w) / top : 0.5)));
+  return { genes, weights: fit.weights.map((w) => Math.round(w * 1e4) / 1e4), bias: Math.round(fit.bias * 1e4) / 1e4, picks: rows.length };
+}
+
+// pool: other players' finished runs as { run, owner, question, genes, match }.
+// usage: how often each run's final has already been shown in earlier visits, so exposure is
+// spread evenly: the least-shown final is always drawn first.
+function swapDrawer(seed, tag, judge, pool, usage) {
+  const rng = rngFor(seed, tag);
+  const mine = pool.filter((p) => p.owner !== judge);
+  const jitter = new Map(mine.map((p) => [p.run, rng()]));
+  const used = { ...usage };
+  const draw = (question, exclude) => {
+    let c = mine.filter((p) => p.question === question && !exclude.has(p.run));
+    if (!c.length) c = mine.filter((p) => p.question === question);
+    if (!c.length) throw new Error(`No ${question} machines from other players`);
+    c.sort((a, b) => (used[a.run] || 0) - (used[b.run] || 0) || jitter.get(a.run) - jitter.get(b.run));
+    used[c[0].run] = (used[c[0].run] || 0) + 1;
+    exclude.add(c[0].run);
+    return c[0];
+  };
+  return { rng, draw };
+}
+const asFinal = (p) => ({ kind: "final", run: p.run, owner: p.owner, built: p.question, genes: p.genes });
+const asMatch = (p) => ({ kind: "match", run: p.run, owner: null, built: p.question, genes: p.match });
+
+// Plan one player's visit: two blocks of 12 pairs, one per question, in the order given by `first`.
+// Within a block no machine is shown twice while the pool allows it, the order is shuffled and
+// the screen side of every pair is random.
+function buildSwap({ seed, judge, pool, usage = {}, models = {}, first = "home" }) {
+  const { rng, draw } = swapDrawer(seed, "swap", judge, pool, usage);
+  const questions = Object.keys(QUESTIONS);
+  const order = first === "trust" ? ["trust", "home"] : ["home", "trust"];
+  const duels = [];
+  for (const j of order) {
+    const seen = new Set();
+    const block = [];
+    for (const b of questions) {
+      for (let i = 0; i < SWAP.perCell; i++) {
+        const f = draw(b, seen);
+        block.push({ type: b === j ? "same" : "cross", a: asFinal(f), b: asMatch(f) });
+      }
+    }
+    const model = models[j] ? { kind: "model", run: null, owner: null, built: j, genes: models[j].genes } : null;
+    for (let i = 0; i < SWAP.modelPairs; i++) {
+      const f = draw(j, seen);
+      block.push(model ? { type: "model", a: model, b: asFinal(f) } : { type: "rank", a: asFinal(f), b: asFinal(draw(j, seen)) });
+    }
+    for (let i = 0; i < SWAP.rankPairs; i++) block.push({ type: "rank", a: asFinal(draw(j, seen)), b: asFinal(draw(j, seen)) });
+    for (const d of shuffled(block, rng)) {
+      const flip = rng() < 0.5;
+      duels.push({ n: duels.length + 1, question: j, type: d.type, left: flip ? d.b : d.a, right: flip ? d.a : d.b });
+    }
+  }
+  return duels;
+}
+
+// The machines rated at the end: finals built for "home" by other players, each with its match.
+function buildRatings({ seed, judge, pool, usage = {} }) {
+  const { rng, draw } = swapDrawer(seed, "ratings", judge, pool, usage);
+  const seen = new Set();
+  const items = [];
+  for (let i = 0; i < SWAP.rated; i++) {
+    const f = draw("home", seen);
+    items.push(asFinal(f), asMatch(f));
+  }
+  return shuffled(items, rng).map((m, i) => ({ n: i + 1, ...m }));
+}
+
+// How often a run's final has been shown, and chosen, in other players' visits.
+function swapRecord(sessions, runId) {
+  let shown = 0, won = 0;
+  for (const s of sessions) {
+    for (const p of s.picks || []) {
+      const d = s.duels[p.n - 1];
+      for (const side of ["left", "right"]) {
+        if (d[side].kind === "final" && d[side].run === runId) {
+          shown += 1;
+          if (p.chosen === side) won += 1;
+        }
+      }
+    }
+  }
+  return { shown, won };
+}
+
+// One row per pick of the second visit, with both machines' genes.
+function swapPicksCSV(sessions) {
+  const head = ["session", "judge", "n", "question", "type", "left_kind", "left_run", "left_owner", "left_built", "right_kind", "right_run", "right_owner", "right_built", "chosen", "chosen_kind", "ms", "at"];
+  const geneHead = [];
+  for (const s of ["left", "right"]) for (const g of GENES) geneHead.push(`${s}_${g.key}`);
+  const lines = [[...head, ...geneHead].join(",")];
+  for (const s of sessions) {
+    for (const p of s.picks || []) {
+      const d = s.duels[p.n - 1];
+      const side = (m) => [m.kind, m.run, m.owner, m.built];
+      const row = [s.id, s.participant, p.n, d.question, d.type, ...side(d.left), ...side(d.right), p.chosen, d[p.chosen].kind, p.ms, p.at].map(csvCell);
+      lines.push([...row, ...d.left.genes, ...d.right.genes].join(","));
+    }
+  }
+  return lines.join("\n");
+}
+
+// One row per rated machine.
+function ratingsCSV(sessions) {
+  const lines = [["session", "judge", "n", "kind", "run", "owner", "built", ...RATING_ITEMS.map((i) => i.key), "ms", "at", ...GENES.map((g) => g.key)].join(",")];
+  for (const s of sessions) {
+    for (const r of s.ratings || []) {
+      const m = s.rated[r.n - 1];
+      lines.push([...[s.id, s.participant, r.n, m.kind, m.run, m.owner, m.built, ...RATING_ITEMS.map((i) => r.values[i.key]), r.ms, r.at].map(csvCell), ...m.genes].join(","));
+    }
+  }
+  return lines.join("\n");
+}
+
+
+// ======================================================================= the game
+(() => {
+// Storage. Every run is rebuilt from its seed, question, picks and answers with replayRun(),
+// so those are all that is stored: one document per run in "b-runs" and one per pick in
+// "b-picks" (artifact capability "db"), with a copy in this browser.
+// The study is open: the Minerva IRB approved the protocol in December 2026. A participant code
+// that starts with DEMO or TEST plays a demo. Demo records go to separate "preview-" collections
+// and are never part of the study data.
+const STUDY_OPEN = true;
+// "npm run build:public" sets this to true for a public showcase on an ordinary web host. That
+// build has no study database: everyone plays a demo and their picks stay in their own browser.
+const PUBLIC_DEMO = true;
+const isDemo = (code) => PUBLIC_DEMO || !STUDY_OPEN || /^(DEMO|TEST)/i.test(code);
+const STORE_KEY = "mochi-workshop-v3";
+const RUNS_PER_PERSON = 4;
+const app = document.getElementById("app");
+const room = document.querySelector(".room");
+const where = document.getElementById("where");
+const note = document.getElementById("note");
+const doorHTML = app.innerHTML;
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait = (ms) => new Promise((r) => setTimeout(r, still ? Math.min(ms, 60) : ms));
+
+let store = { runs: {}, swaps: {} };
+let db = null;
+let downloads = null;
+let storeMode = "browser";
+let storeNote = "";
+let writeChain = Promise.resolve();
+let me = null; // participant code
+let run = null; // the engine run being played
+let busy = false;
+let shownAt = 0;
+let lastShelf = {};
+let view = "door";
+let morphTimer = 0;
+
+// ----------------------------------------------------------------- storage
+function loadStore() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+    if (s && s.runs && typeof s.runs === "object") { if (!s.swaps) s.swaps = {}; return s; }
+  } catch (e) { /* storage unavailable: keep everything in memory */ }
+  return { runs: {}, swaps: {} };
+}
+function saveStore() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* in memory only */ }
+}
+store = loadStore();
+
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({ code: "timeout" }), ms))]);
+
+function queueWrite(path, data) {
+  if (!db) return;
+  writeChain = writeChain.then(async () => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try { await db.doc(path).set({ ...data }); return; } catch (e) {
+        if (e && e.code === "unavailable" && attempt === 0) { await new Promise((r) => setTimeout(r, 400 + Math.random() * 600)); continue; }
+        storeMode = "browser";
+        storeNote = e && e.code === "quota_exceeded" ? "The study database is full. Download the data now." : "A record could not be saved to the study database. It is kept in this browser.";
+        return;
+      }
+    }
+  });
+}
+
+const nsOf = (e) => (e.preview ? "preview-" : "");
+const runPath = (e) => `${nsOf(e)}b-runs/${e.id}`;
+const pickKey = (id, n) => `${id}-${String(n).padStart(2, "0")}`;
+const pickPath = (e, n) => `${nsOf(e)}b-picks/${pickKey(e.id, n)}`;
+const runDoc = (e) => ({ id: e.id, participant: e.participant, question: e.question, seed: e.seed, engine: e.engine || ENGINE_VERSION, startedAt: e.startedAt, endedAt: e.endedAt ?? null, ended: e.ended ?? null, final: e.final ?? null, picks: e.picks.length, answers: e.answers });
+const pickDoc = (e, p) => ({ key: pickKey(e.id, p.n), run: e.id, participant: e.participant, question: e.question, ...p });
+
+// Keep the stored entry of the live run in step with the engine and write what changed.
+function persist(writePick) {
+  const e = store.runs[run.id] || (store.runs[run.id] = { id: run.id, participant: run.participant, question: run.question, seed: run.seed, startedAt: run.startedAt, preview: !!run.preview, engine: ENGINE_VERSION, picks: [], answers: [] });
+  e.picks = run.picks.map((p) => ({ ...p }));
+  e.answers = run.answers.map((a) => ({ ...a }));
+  e.ended = run.ended;
+  e.final = run.final;
+  if (run.ended && !e.endedAt) e.endedAt = new Date().toISOString();
+  saveStore();
+  if (writePick) queueWrite(pickPath(e, writePick.n), pickDoc(e, writePick));
+  queueWrite(runPath(e), runDoc(e));
+}
+
+async function fetchAll(collection, field) {
+  const out = [];
+  let last = null;
+  for (;;) {
+    let q = db.collection(collection).orderBy(field).limit(1000);
+    if (last !== null) q = db.collection(collection).where(field, ">", last).orderBy(field).limit(1000);
+    const snap = await withTimeout(q.get(), 10000);
+    snap.docs.forEach((d) => out.push(d.data()));
+    if (snap.size < 1000) break;
+    last = snap.docs[snap.docs.length - 1].data()[field];
+  }
+  return out;
+}
+
+// Merge this browser's runs with the study database. For each run the longer pick log wins,
+// and anything the database is missing is uploaded.
+async function sync() {
+  if (!db) return;
+  try {
+    // Records the researcher deleted stay deleted: their ids are kept in "b-deleted", and any
+    // copy left in a browser is dropped here and never uploaded again.
+    for (const ns of ["", "preview-"]) {
+      for (const g of await fetchAll(`${ns}b-deleted`, "id")) {
+        for (const set of [store.runs, store.swaps]) if (set[g.id] && !!set[g.id].preview === (ns !== "")) delete set[g.id];
+      }
+    }
+    const remote = {};
+    for (const ns of ["", "preview-"]) {
+      const metas = await fetchAll(`${ns}b-runs`, "id");
+      const picks = await fetchAll(`${ns}b-picks`, "key");
+      for (const m of metas) {
+        if (!m || typeof m.id !== "string" || !QUESTIONS[m.question]) continue;
+        remote[m.id] = { id: m.id, participant: String(m.participant ?? ""), question: m.question, seed: Number(m.seed) >>> 0, startedAt: m.startedAt ?? null, endedAt: m.endedAt ?? null, ended: m.ended ?? null, final: m.final ?? null, engine: m.engine ?? null, preview: ns !== "", picks: [], answers: Array.isArray(m.answers) ? m.answers.map((a) => ({ after: Number(a.after), yes: !!a.yes, at: a.at ?? null })) : [] };
+      }
+      for (const p of picks) if (remote[p.run]) remote[p.run].picks.push({ n: Number(p.n), phase: p.phase, gen: Number(p.gen), left: String(p.left), right: String(p.right), chosen: String(p.chosen), side: p.side, ms: p.ms ?? null, at: p.at ?? null, check: p.check ?? null });
+    }
+    for (const r of Object.values(remote)) r.picks.sort((a, b) => a.n - b.n);
+    for (const [id, r] of Object.entries(remote)) {
+      const local = store.runs[id];
+      if (!local || r.picks.length > local.picks.length || (r.picks.length === local.picks.length && r.answers.length >= local.answers.length)) store.runs[id] = r;
+    }
+    for (const [id, local] of Object.entries(store.runs)) {
+      const have = remote[id] ? remote[id].picks.length : 0;
+      for (const p of local.picks.slice(have)) queueWrite(pickPath(local, p.n), pickDoc(local, p));
+      if (!remote[id] || have < local.picks.length || remote[id].answers.length < local.answers.length) queueWrite(runPath(local), runDoc(local));
+    }
+    const remoteVisits = new Set();
+    for (const ns of ["", "preview-"]) {
+      for (const doc of await fetchAll(`${ns}b-swaps`, "id")) {
+        let v = null;
+        try { v = JSON.parse(doc.json); } catch (e) { continue; }
+        if (!v || typeof v.id !== "string" || !Array.isArray(v.duels) || !Array.isArray(v.picks) || !Array.isArray(v.rated) || !Array.isArray(v.ratings)) continue;
+        v.preview = ns !== "";
+        remoteVisits.add(v.id);
+        const local = store.swaps[v.id];
+        if (!local || v.picks.length + v.ratings.length >= local.picks.length + local.ratings.length) store.swaps[v.id] = v;
+        else queueWrite(swapPath(local), swapDoc(local));
+      }
+    }
+    for (const local of Object.values(store.swaps)) if (!remoteVisits.has(local.id)) queueWrite(swapPath(local), swapDoc(local));
+    storeMode = "database";
+    storeNote = "";
+    saveStore();
+  } catch (e) {
+    storeMode = "browser";
+    storeNote = "The study database could not be reached, so records are kept in this browser for now.";
+  }
+}
+
+// Rebuild engine runs from stored entries. An entry that does not replay is reported, not used.
+function rebuild(entries) {
+  const good = [];
+  const bad = [];
+  for (const e of entries) {
+    // A run made with another engine version would be drawn and scheduled differently, so it is
+    // never mixed in with the current design.
+    if (e.engine && e.engine !== ENGINE_VERSION) { bad.push({ id: e.id, why: `made with engine ${e.engine}` }); continue; }
+    try {
+      const r = replayRun(e, e.picks, e.answers);
+      r.startedAt = e.startedAt;
+      r.preview = !!e.preview;
+      good.push(r);
+    } catch (err) { bad.push({ id: e.id, why: err.message }); }
+  }
+  return { good, bad };
+}
+const finished = (e) => e.ended === "confirmed" || e.ended === "cap";
+const entriesOf = (code) => Object.values(store.runs).filter((e) => e.participant === code && !!e.preview === isDemo(code)).sort((a, b) => String(a.startedAt).localeCompare(String(b.startedAt)));
+
+(async () => {
+  try {
+    if (window.claude && typeof window.claude.use === "function") {
+      db = await window.claude.use("db");
+      downloads = await window.claude.use("downloads");
+    }
+  } catch (e) { db = null; }
+  if (db) {
+    await sync();
+    if (view === "control") showControl();
+  }
+})();
+
+function setScene(name) {
+  view = name;
+  cancelAnimationFrame(morphTimer);
+  room.classList.toggle("spot", name === "spotlight");
+  const demo = me && isDemo(me) && name !== "door" && name !== "control";
+  note.hidden = !demo;
+  note.textContent = !demo ? "" : PUBLIC_DEMO ? "Public demo. Your picks stay in this browser and are not part of the study." : "Demo run. Nothing you pick here is used in the study.";
+}
+
+// ----------------------------------------------------------------- the door
+function showDoor() {
+  run = null;
+  me = null;
+  setScene("door");
+  where.textContent = "";
+  app.innerHTML = doorHTML;
+  const agree = document.getElementById("agree");
+  const code = document.getElementById("pcode");
+  const start = document.getElementById("start");
+  try { code.value = sessionStorage.getItem("mochi-pcode") || ""; } catch (e) {}
+  if (PUBLIC_DEMO) {
+    // No participant code and no study notice: nothing leaves the visitor's browser.
+    document.querySelector(".sheet").hidden = true;
+    document.querySelector(".door").style.gridTemplateColumns = "minmax(0, 540px)";
+    document.querySelector(".door").style.justifyContent = "center";
+    code.closest(".field").hidden = true;
+    agree.closest(".check").hidden = true;
+    document.querySelector(".enter .lede").insertAdjacentHTML("afterend", '<p class="soft">This is a public demo. Your picks stay in this browser and are not part of the study.</p>');
+  }
+  const ok = () => PUBLIC_DEMO || (agree.checked && /^[A-Za-z0-9-]{2,12}$/.test(code.value.trim()));
+  const update = () => (start.disabled = !ok());
+  agree.addEventListener("change", update);
+  code.addEventListener("input", update);
+  update();
+  document.getElementById("enter").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (!ok()) return;
+    if (PUBLIC_DEMO) {
+      try { me = localStorage.getItem("mochi-demo-id"); } catch (e) {}
+      if (!me) me = `DEMO-${Math.floor(Math.random() * 1679616).toString(36).toUpperCase().padStart(4, "0")}`;
+      try { localStorage.setItem("mochi-demo-id", me); } catch (e) {}
+    } else me = code.value.trim().toUpperCase();
+    try { sessionStorage.setItem("mochi-pcode", me); } catch (e) {}
+    start.disabled = true;
+    start.textContent = "Opening";
+    await sync();
+    nextStep();
+  });
+}
+
+// The order of the four runs: each question twice, mirrored, with the first question set by the code.
+function questionFor(code, index) {
+  const first = hashSeed("order", code) % 2 === 0 ? "home" : "trust";
+  const other = first === "home" ? "trust" : "home";
+  return [first, other, other, first][index % 4];
+}
+
+function nextStep() {
+  const mine = entriesOf(me);
+  const open = mine.find((e) => !e.ended);
+  if (open) {
+    try {
+      run = replayRun(open, open.picks, open.answers);
+      run.startedAt = open.startedAt;
+      run.preview = !!open.preview;
+      lastShelf = {};
+      if (run.phase === "spotlight") showSpotlight(); else showBench();
+      return;
+    } catch (e) { open.ended = "broken"; saveStore(); }
+  }
+  const done = mine.filter(finished).length;
+  if (done >= RUNS_PER_PERSON) showCollection();
+  else showBrief(done);
+}
+
+// ----------------------------------------------------------------- the job sheet
+function showBrief(index) {
+  setScene("brief");
+  const q = questionFor(me, index);
+  where.textContent = `Machine ${index + 1} of ${RUNS_PER_PERSON}`;
+  app.innerHTML = `
+  <section class="brief plate">
+    <p class="soft">Machine ${index + 1} of ${RUNS_PER_PERSON}. One question for the whole run:</p>
+    <h1 class="q">${esc(QUESTIONS[q].text)}</h1>
+    <ol>
+      <li><b>Sort.</b> Pick one of two machines from the parts vault. There is no right answer.</li>
+      <li><b>Build.</b> Three times, the workshop builds new machines from the ones you picked.</li>
+      <li><b>Test.</b> One machine stays on the rig until another beats it. It ends when you have found the one.</li>
+    </ol>
+    <div class="row"><button class="btn" id="go" type="button">Start</button></div>
+  </section>`;
+  document.getElementById("go").addEventListener("click", () => startRun(q));
+}
+
+function startRun(question) {
+  const seedBox = new Uint32Array(1);
+  try { crypto.getRandomValues(seedBox); } catch (e) { seedBox[0] = Math.floor(Math.random() * 4294967296); }
+  const id = `r${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36).padStart(2, "0")}`;
+  run = newRun({ seed: seedBox[0], question, id, participant: me });
+  run.startedAt = new Date().toISOString();
+  run.preview = isDemo(me);
+  lastShelf = {};
+  persist(null);
+  showBench();
+}
+
+// ----------------------------------------------------------------- the bench
+function stepsHTML(phase, gen) {
+  const at = { explore: 0, refine: 1, final: 2, spotlight: 2, done: 2 }[phase];
+  const n = run.config.refineGenerations;
+  const pips = `<span class="pips" aria-label="Build round ${Math.min(gen, n)} of ${n}">${Array.from({ length: n }, (_, i) => `<i class="${i < gen ? "lit" : ""}"></i>`).join("")}</span>`;
+  return ["Sort", `Build ${pips}`, "Test"].map((s, i) => `<li class="${i === at ? "on" : i < at ? "past" : ""}"${i === at ? ' aria-current="step"' : ""}>${s}</li>`).join("");
+}
+
+function vaultHTML(now = []) {
+  let h = "";
+  const seen = [];
+  const hadAny = Object.keys(lastShelf).length > 0;
+  for (let row = GRID - 1; row >= 0; row--) {
+    for (let col = 0; col < GRID; col++) {
+      const cell = `${col},${row}`;
+      const id = run.archive[cell];
+      const fresh = id && hadAny && lastShelf[cell] !== id;
+      h += `<div class="locker${now.includes(cell) ? " now" : ""}${fresh ? " fresh" : ""}">${id ? renderSVG(run.creatures[id].genes, { size: 40 }) : ""}</div>`;
+      if (id) seen.push([cell, id]);
+    }
+  }
+  lastShelf = Object.fromEntries(seen);
+  return h;
+}
+
+function showBench() {
+  setScene("bench");
+  const done = entriesOf(me).filter(finished).length;
+  where.textContent = `Machine ${Math.min(done + 1, RUNS_PER_PERSON)} of ${RUNS_PER_PERSON}`;
+  app.innerHTML = `
+  <section class="scene">
+    <div class="signwrap">
+      <div class="sign"><div class="screen"><h1 class="question">${esc(QUESTIONS[run.question].text)}</h1></div></div>
+      <ol class="steps" id="steps" aria-label="Stage of the run"></ol>
+    </div>
+    <p class="status" id="status" aria-live="polite"></p>
+    <div class="floor" id="floor"></div>
+  </section>`;
+  renderPair();
+}
+
+const podHTML = (genes, size, title = "") => `<span class="pod"><span class="cap"></span><span class="glass">${renderSVG(genes, { size, title })}</span><span class="base"></span></span>`;
+function standHTML(id, side) {
+  return `<button class="stand in" type="button" data-side="${side}" aria-label="Choose the machine on the ${side}">${podHTML(run.creatures[id].genes, 300)}<span class="chip">Choose</span></button>`;
+}
+
+function renderPair() {
+  const d = nextDuel(run);
+  if (!d) return;
+  document.getElementById("steps").innerHTML = stepsHTML(run.phase, run.gen);
+  document.getElementById("status").textContent = run.picks.length === 0 ? "Tap a machine, or press the left or right arrow key." : "";
+  document.getElementById("floor").innerHTML = `
+    <div class="slot left">${standHTML(d.left, "left")}</div>
+    <div class="vaultwrap" aria-hidden="true"><div class="vault">${vaultHTML([run.creatures[d.left].cell, run.creatures[d.right].cell])}</div><p class="vaultnote">Parts vault</p></div>
+    <div class="slot right">${standHTML(d.right, "right")}</div>`;
+  for (const b of app.querySelectorAll(".stand")) b.addEventListener("click", () => choose(b.dataset.side));
+  busy = false;
+  shownAt = performance.now();
+}
+
+function sparks(stand) {
+  if (still) return;
+  for (let i = 0; i < 14; i++) {
+    const s = document.createElement("span");
+    const a = (i / 14) * Math.PI * 2;
+    const r = 90 + Math.random() * 70;
+    s.className = "spark";
+    s.style.setProperty("--dx", `${Math.cos(a) * r}px`);
+    s.style.setProperty("--dy", `${Math.sin(a) * r}px`);
+    s.style.background = ["#FFD27A", "#FF8A3C", "#FFF6E0"][i % 3];
+    stand.appendChild(s);
+    setTimeout(() => s.remove(), 650);
+  }
+}
+
+async function choose(side) {
+  if (busy || view !== "bench") return;
+  const d = nextDuel(run);
+  if (!d) return;
+  busy = true;
+  const ms = Math.round(performance.now() - shownAt);
+  const { pick, event } = recordDuel(run, { left: d.left, right: d.right, chosen: d[side], ms, at: new Date().toISOString() });
+  persist(pick);
+  // Animation starts only after the pick is recorded.
+  const stands = [...app.querySelectorAll(".stand")];
+  stands.forEach((b) => {
+    b.disabled = true;
+    b.classList.remove("in");
+    b.classList.add(b.dataset.side === side ? "won" : "lost");
+    if (b.dataset.side === side) sparks(b);
+  });
+  await wait(460);
+  stands.forEach((b) => b.classList.add("out"));
+  await wait(200);
+  if (view !== "bench") return;
+  if (!event) renderPair();
+  else if (event.type === "generation") showForge(event);
+  else if (event.type === "final") showShowcaseNote();
+  else if (event.type === "spotlight") showSpotlight();
+  else showCard(run.id);
+}
+
+document.addEventListener("keydown", (ev) => {
+  if ((view !== "bench" && view !== "visit") || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  const pick = view === "bench" ? choose : chooseVisit;
+  if (ev.key === "ArrowLeft") { ev.preventDefault(); pick("left"); }
+  if (ev.key === "ArrowRight") { ev.preventDefault(); pick("right"); }
+});
+
+// A build round: every new machine with the two it was built from. New machines stay covered
+// until they reach a rig, so each is first seen in a fair pair.
+function showForge(event) {
+  const n = run.config.refineGenerations;
+  document.getElementById("steps").innerHTML = stepsHTML("refine", event.gen);
+  document.getElementById("status").textContent = "";
+  const tile = (id, wrap) => `<div class="tile${wrap ? " wrap" : ""}">${renderSVG(run.creatures[id].genes, { size: 96 })}</div>`;
+  const line = event.gen === 1 ? "Each new machine uses parts from two machines in the vault." : event.gen < n ? "Built again from your strongest picks. The changes are smaller." : "Last round. The changes are smaller still.";
+  document.getElementById("floor").innerHTML = `
+  <div class="forge plate">
+    <div><h2>Build round ${event.gen} of ${n}</h2><p class="soft">${line}</p></div>
+    <div class="recipes">${event.children.map((id, i) => {
+      const [a, b] = run.creatures[id].parents;
+      return `<div class="recipe" style="animation-delay:${(0.15 + i * 0.3).toFixed(2)}s">${tile(a)}<span>+</span>${tile(b)}<span>=</span>${tile(id, true)}</div>`;
+    }).join("")}</div>
+    <div class="row"><button class="btn" id="onward" type="button">Back to the rigs</button></div>
+  </div>`;
+  lastShelf = Object.fromEntries(Object.entries(run.archive));
+  interlude(4600);
+}
+
+function showShowcaseNote() {
+  document.getElementById("steps").innerHTML = stepsHTML("final", run.config.refineGenerations);
+  document.getElementById("status").textContent = "";
+  document.getElementById("floor").innerHTML = `
+  <div class="forge plate">
+    <div><h2>Final test</h2><p class="soft">One machine now stays on the rig until another beats it. Three wins in a row settles it.</p></div>
+    <div class="row"><button class="btn" id="onward" type="button">Begin</button></div>
+  </div>`;
+  interlude(3600);
+}
+
+// A short pause. It moves on by itself, or at once on the button.
+function interlude(ms) {
+  let gone = false;
+  const go = () => {
+    if (gone || view !== "bench") return;
+    gone = true;
+    renderPair();
+  };
+  document.getElementById("onward").addEventListener("click", go);
+  setTimeout(go, ms);
+}
+
+// ----------------------------------------------------------------- the spotlight
+function showSpotlight() {
+  setScene("spotlight");
+  const c = run.creatures[run.champion];
+  app.innerHTML = `
+  <section class="spotlight">
+    <h1>Is this the one?</h1>
+    ${podHTML(c.genes, 360, "The machine that won three in a row")}
+    <p>It has won three in a row. ${esc(QUESTIONS[run.question].text)}</p>
+    <div class="row">
+      <button class="btn plain" id="no" type="button"${run.picks.length >= run.config.maxDuels ? " hidden" : ""}>Keep looking</button>
+      <button class="btn plain" id="yes" type="button">Yes, this is the one</button>
+    </div>
+  </section>`;
+  const answer = (yes) => {
+    if (run.phase !== "spotlight") return;
+    answerSpotlight(run, yes, new Date().toISOString());
+    persist(null);
+    if (run.phase === "done") showCard(run.id);
+    else showBench();
+  };
+  document.getElementById("yes").addEventListener("click", () => answer(true));
+  document.getElementById("no").addEventListener("click", () => answer(false));
+}
+
+// ----------------------------------------------------------------- the tag
+const inner = (svg) => svg.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
+const genName = (r, g) => (g === 0 ? "Vault" : g > r.config.refineGenerations ? "Final test" : `Build ${g}`);
+
+// The family tree as one SVG: a row per generation, oldest at the top.
+function treeSVG(r, id) {
+  const ids = ancestry(r, id);
+  const gens = [...new Set(ids.map((x) => r.creatures[x].gen))].sort((a, b) => a - b);
+  const W = 560, rowH = 88, size = 60;
+  const pos = {};
+  gens.forEach((g, row) => {
+    const inRow = ids.filter((x) => r.creatures[x].gen === g);
+    inRow.forEach((x, i) => (pos[x] = { x: 112 + ((W - 112) * (i + 0.5)) / inRow.length, y: 10 + row * rowH + size / 2 }));
+  });
+  let lines = "", nodes = "", labels = "";
+  for (const x of ids) for (const p of r.creatures[x].parents || []) {
+    if (pos[p]) lines += `<line x1="${pos[p].x.toFixed(1)}" y1="${(pos[p].y + size / 2 - 4).toFixed(1)}" x2="${pos[x].x.toFixed(1)}" y2="${(pos[x].y - size / 2 + 4).toFixed(1)}" stroke="#1E1B18" stroke-opacity=".4" stroke-width="1.5"/>`;
+  }
+  for (const x of ids) {
+    const p = pos[x];
+    nodes += `<g transform="translate(${(p.x - size / 2).toFixed(1)} ${(p.y - size / 2).toFixed(1)}) scale(${size / 200})">${x === id ? '<circle cx="100" cy="100" r="106" fill="none" stroke="#D9861A" stroke-width="8"/>' : ""}${inner(renderSVG(r.creatures[x].genes))}</g>`;
+  }
+  gens.forEach((g, row) => {
+    labels += `<text x="0" y="${10 + row * rowH + size / 2 + 5}" font-family="Barlow, Avenir Next, sans-serif" font-size="17" fill="#4B453C">${genName(r, g)}</text>`;
+  });
+  const H = 10 + gens.length * rowH - (rowH - size) + 10;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Family tree of this machine">${lines}${nodes}${labels}</svg>`;
+}
+
+// One line of descent from a market machine to the final one, for the "watch it evolve" film.
+function descent(r, id) {
+  const path = [id];
+  for (let x = id; r.creatures[x].parents && r.creatures[x].parents.length; ) {
+    x = [...r.creatures[x].parents].sort((a, b) => r.creatures[b].gen - r.creatures[a].gen || r.strength[b] - r.strength[a])[0];
+    path.unshift(x);
+  }
+  return path;
+}
+
+function playMorph(r, face, stage, done) {
+  const path = descent(r, r.final);
+  const frames = path.map((x) => r.creatures[x]);
+  const HOLD = 650, MOVE = 900;
+  const total = frames.length * HOLD + (frames.length - 1) * MOVE;
+  const t0 = performance.now();
+  const tick = (now) => {
+    const t = Math.min(now - t0, total);
+    const seg = Math.min(frames.length - 1, Math.floor(t / (HOLD + MOVE)));
+    const local = t - seg * (HOLD + MOVE);
+    const a = frames[seg];
+    const b = frames[Math.min(seg + 1, frames.length - 1)];
+    const k = local <= HOLD ? 0 : Math.min(1, (local - HOLD) / MOVE);
+    const e = k * k * (3 - 2 * k);
+    face.innerHTML = renderSVG(a.genes.map((v, i) => v + (b.genes[i] - v) * e), { size: 420 });
+    stage.textContent = k === 0 || seg === frames.length - 1 ? `${genName(r, a.gen)}${seg === frames.length - 1 ? ": yours" : ""}` : `${genName(r, a.gen)} to ${genName(r, b.gen)}`;
+    if (t < total && view === "card") morphTimer = requestAnimationFrame(tick);
+    else done();
+  };
+  morphTimer = requestAnimationFrame(tick);
+}
+
+function showCard(runId) {
+  setScene("card");
+  const { good } = rebuild([store.runs[runId]]);
+  const r = good[0];
+  if (!r || !r.final) return nextStep();
+  const g = r.creatures[r.final].genes;
+  const name = creatureName(g);
+  const steps = descent(r, r.final).length;
+  const mineDone = entriesOf(me).filter(finished).length;
+  const forLine = r.question === "home" ? "The machine you would have at home" : "The machine you would trust";
+  const endLine = r.ended === "confirmed"
+    ? `You settled on it after ${r.picks.length} picks.`
+    : `The run reached its limit of ${r.config.maxDuels} picks. This machine was on the rig.`;
+  where.textContent = `${Math.min(mineDone, RUNS_PER_PERSON)} of ${RUNS_PER_PERSON} machines built`;
+  app.innerHTML = `
+  <section class="cardview">
+    <div class="card plate"><div class="in">
+      <div class="face" id="face">${renderSVG(g, { size: 420, title: name })}</div>
+      <div class="plateline"><span class="name">${esc(name)}</span><span class="serial">${esc(serialOf(g))}</span></div>
+      <div class="stage" id="stage" role="status"></div>
+    </div></div>
+    <div class="about plate">
+      <h1>${forLine}</h1>
+      <p>${endLine}</p>
+      <ul class="traits">${traitWords(g, 6).map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+      <div class="tree"><h3>Where it came from</h3>${treeSVG(r, r.final)}</div>
+      <div class="row">
+        <button class="btn" id="onward" type="button">${mineDone >= RUNS_PER_PERSON ? "See your shelf" : "Next machine"}</button>
+        <button class="btn plain" id="film" type="button"${steps < 2 ? " hidden" : ""}>Watch it evolve</button>
+        <button class="btn plain" id="save" type="button" hidden>Save the card</button>
+        <span class="soft" id="saveMsg" role="status"></span>
+      </div>
+    </div>
+  </section>`;
+  document.getElementById("onward").addEventListener("click", nextStep);
+  const film = document.getElementById("film");
+  film.addEventListener("click", () => {
+    film.disabled = true;
+    cancelAnimationFrame(morphTimer);
+    playMorph(r, document.getElementById("face"), document.getElementById("stage"), () => { film.disabled = false; });
+  });
+  const save = document.getElementById("save");
+  if (downloads || window.self === window.top) {
+    save.hidden = false;
+    save.addEventListener("click", () => saveCard(r, name));
+  }
+}
+
+// Draw the card on a canvas and offer it as a PNG.
+async function saveCard(r, name) {
+  const msg = document.getElementById("saveMsg");
+  try {
+    const g = r.creatures[r.final].genes;
+    const W = 900, H = 1200;
+    const cv = document.createElement("canvas");
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext("2d");
+    const steel = ctx.createLinearGradient(0, 0, 0, H);
+    steel.addColorStop(0, "#3A3F45"); steel.addColorStop(1, "#25282C");
+    ctx.fillStyle = steel; ctx.beginPath(); ctx.roundRect(0, 0, W, H, 28); ctx.fill();
+    ctx.fillStyle = "#737A83";
+    for (const [rx, ry] of [[28, 28], [W - 28, 28], [28, H - 28], [W - 28, H - 28]]) { ctx.beginPath(); ctx.arc(rx, ry, 7, 0, 6.2832); ctx.fill(); }
+    const pod = ctx.createRadialGradient(W / 2, 200, 40, W / 2, 440, 620);
+    pod.addColorStop(0, "#FFFDF6"); pod.addColorStop(0.58, "#F1EBDD"); pod.addColorStop(1, "#E2D9C6");
+    ctx.fillStyle = "#15171A"; ctx.beginPath(); ctx.roundRect(52, 52, 796, 796, 14); ctx.fill();
+    ctx.fillStyle = pod; ctx.beginPath(); ctx.roundRect(58, 58, 784, 784, 10); ctx.fill();
+    const img = new Image();
+    await new Promise((ok, bad) => { img.onload = ok; img.onerror = bad; img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(renderSVG(g, { size: 720 })); });
+    ctx.drawImage(img, 90, 90, 720, 720);
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = "#FFC56B"; ctx.font = '700 84px "Chakra Petch", "Avenir Next", sans-serif'; ctx.fillText(name, 58, 952);
+    ctx.fillStyle = "#B8AE9C"; ctx.font = '400 30px Barlow, "Avenir Next", sans-serif';
+    ctx.fillText(r.question === "home" ? "The machine I would have at home" : "The machine I would trust", 58, 1004);
+    ctx.fillStyle = "#F2E9D8";
+    const words = traitWords(g, 6).join(", ");
+    ctx.fillText(words.length > 52 ? traitWords(g, 4).join(", ") : words, 58, 1058);
+    ctx.fillStyle = "#FFB347"; ctx.font = '600 28px "Chakra Petch", "Avenir Next", sans-serif';
+    ctx.fillText(`${serialOf(g)}   MOCHI`, 58, 1126);
+    const blob = await new Promise((ok) => cv.toBlob(ok, "image/png"));
+    const filename = `mochi-${name.toLowerCase()}.png`;
+    if (downloads) await downloads.save({ filename, data: blob });
+    else {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+    msg.textContent = "Saved.";
+  } catch (e) {
+    msg.textContent = e && e.code === "declined" ? "" : "The card could not be saved here.";
+  }
+}
+
+// ----------------------------------------------------------------- your shelf, and everyone's machines
+function miniHTML(r) {
+  const g = r.creatures[r.final].genes;
+  return `<div class="mini"><div class="face">${renderSVG(g, { size: 200, title: creatureName(g) })}</div><div class="name">${esc(creatureName(g))}</div><div class="for">${r.question === "home" ? "For home" : "To trust"}</div></div>`;
+}
+
+function showCollection() {
+  setScene("collection");
+  const { good } = rebuild(entriesOf(me).filter(finished));
+  const runs = good.filter((r) => r.final).slice(0, RUNS_PER_PERSON);
+  where.textContent = `${runs.length} of ${RUNS_PER_PERSON} machines built`;
+  const slots = runs.map(miniHTML);
+  while (slots.length < RUNS_PER_PERSON) slots.push('<div class="mini empty">Not built yet</div>');
+  const lastOf = (q) => [...runs].reverse().find((r) => r.question === q);
+  const home = lastOf("home"), trust = lastOf("trust");
+  const all = runs.length >= RUNS_PER_PERSON;
+  app.innerHTML = `
+   <section class="collection plate">
+    <div><h1>${all ? "Your four machines" : "Your machines so far"}</h1>
+    <p class="soft">${all ? "You have finished all four runs. Thank you for taking part." : "Each run adds one machine."}</p></div>
+    <div class="slots">${slots.join("")}</div>
+    ${all && home && trust ? `<div><h2>Home and trust, side by side</h2><div class="versus">${miniHTML(home)}${miniHTML(trust)}</div></div>` : ""}
+    ${all ? `<div class="visitbox"><h2>Second visit</h2>${visitLine()}</div>` : ""}
+    <div class="row">${all ? `${visitDone(visitOf(me)) ? '<button class="btn" id="hall" type="button">See all the machines</button>' : ""}<button class="btn plain" id="leave" type="button">Leave the workshop</button>` : '<button class="btn" id="onward" type="button">Next machine</button>'}</div>
+    ${all && !visitDone(visitOf(me)) ? '<p class="soft">Everyone\u2019s machines can be seen after the second visit, so that nobody judges machines they have already looked through.</p>' : ""}
+  </section>`;
+  const on = (id, fn) => { const b = document.getElementById(id); if (b) b.addEventListener("click", fn); };
+  on("onward", nextStep);
+  on("leave", showDoor);
+  on("hall", showHall);
+  on("visit", resumeVisit);
+}
+
+// What the shelf says about the second visit: done, in progress, ready, or not open yet.
+function visitLine() {
+  const v = visitOf(me);
+  if (visitDone(v)) return '<p class="soft">Done.</p><div class="row"><button class="btn plain" id="visit" type="button">See how your machines did</button></div>';
+  if (v) return '<div class="row"><button class="btn" id="visit" type="button">Continue the second visit</button></div>';
+  if (!isDemo(me) && !SECOND_VISIT_OPEN) return '<p class="soft">Not open yet. The researcher will invite you.</p>';
+  if (!visitMaterial(me).ready) return '<p class="soft">It opens when more players have finished their four runs.</p>';
+  return '<p class="soft">Judge machines that other players built. About 8 minutes.</p><div class="row"><button class="btn" id="visit" type="button">Start the second visit</button></div>';
+}
+
+// Everyone's final machines. It opens only after a player has finished the second visit, so
+// nobody judges machines they have already looked through.
+function showHall() {
+  setScene("hall");
+  const demo = isDemo(me);
+  const { good } = rebuild(Object.values(store.runs).filter((e) => finished(e) && !!e.preview === demo));
+  const part = (q) => good.filter((r) => r.question === q && r.final).map(miniHTML).join("");
+  where.textContent = "All the machines";
+  app.innerHTML = `
+   <section class="collection plate">
+    <div><h1>Everyone's machines</h1><p class="soft">Every machine that players settled on, ${good.length} so far.</p></div>
+    <div><h2>${esc(QUESTIONS.home.text)}</h2><div class="hall">${part("home") || '<p class="soft">None yet.</p>'}</div></div>
+    <div><h2>${esc(QUESTIONS.trust.text)}</h2><div class="hall">${part("trust") || '<p class="soft">None yet.</p>'}</div></div>
+    <div class="row"><button class="btn plain" id="back" type="button">Back to your shelf</button></div>
+  </section>`;
+  document.getElementById("back").addEventListener("click", showCollection);
+}
+
+// ----------------------------------------------------------------- the second visit (the swap)
+// After their four runs a player judges machines they did not build: 24 picks on the same two
+// rigs, then ratings of eight machines. For study codes the visit stays closed until the IRB has
+// approved the amendment that covers it; demo codes can always play it.
+const SECOND_VISIT_OPEN = false;
+let visit = null; // the second-visit session being played
+let standInCache = null;
+
+const visitOf = (code) => Object.values(store.swaps).find((s) => s.participant === code && !!s.preview === isDemo(code));
+const visitDone = (s) => s && s.picks.length >= s.duels.length && s.ratings.length >= s.rated.length;
+const swapPath = (s) => `${nsOf(s)}b-swaps/${s.id}`;
+// One document per visit. The plan holds every machine's genes, so the record shows exactly
+// what was on the rigs; it is stored as one JSON string beside a few fields for listing.
+const swapDoc = (s) => ({ id: s.id, participant: s.participant, startedAt: s.startedAt, endedAt: s.endedAt ?? null, picks: s.picks.length, ratings: s.ratings.length, engine: ENGINE_VERSION, json: JSON.stringify(s) });
+
+function persistVisit() {
+  store.swaps[visit.id] = visit;
+  saveStore();
+  queueWrite(swapPath(visit), swapDoc(visit));
+}
+
+// Demo only: stand-in players, so the visit can be tried before enough people have played.
+// They pick with a fixed, stated taste and exist in memory only.
+function standIns() {
+  if (standInCache) return standInCache;
+  const taste = { eyeSize: 2.2, headRoundness: 1.8, mouth: 1.4, eyelid: -1.2, pupilSize: 0.8 };
+  const u = (genes) => Object.entries(taste).reduce((a, [k, w]) => a + w * (genes[GENE_INDEX[k]] - 0.5), 0);
+  standInCache = [];
+  for (const q of Object.keys(QUESTIONS)) {
+    for (let i = 0; i < 8; i++) {
+      const id = `standin-${q}-${i + 1}`;
+      const r = newRun({ seed: hashSeed("standin", q, i), question: q, id, participant: `STAND-IN ${Math.floor(i / 2) + 1}` });
+      const rng = rngFor("standin-choice", id);
+      for (let guard = 0; r.phase !== "done" && guard < 200; guard++) {
+        if (r.phase === "spotlight") { answerSpotlight(r, true); continue; }
+        const d = nextDuel(r);
+        const eta = u(r.creatures[d.left].genes) - u(r.creatures[d.right].genes);
+        recordDuel(r, { left: d.left, right: d.right, chosen: rng() < sigmoid(eta) ? d.left : d.right });
+      }
+      standInCache.push(r);
+    }
+  }
+  return standInCache;
+}
+
+// Everything the plan needs: other players' finals with their matches, how often each has been
+// shown already, and a model machine per question fitted on other players' picks only.
+function visitMaterial(code) {
+  const demo = isDemo(code);
+  const others = rebuild(Object.values(store.runs).filter((e) => !!e.preview === demo && e.participant !== code)).good;
+  let runs = others.filter((r) => r.final && (r.ended === "confirmed" || r.ended === "cap"));
+  let fitRuns = others;
+  const enough = (list) => Object.keys(QUESTIONS).every((q) => list.filter((r) => r.question === q).length >= SWAP.minFinals);
+  let standins = false;
+  if (demo && !enough(runs)) { runs = [...runs, ...standIns()]; fitRuns = [...fitRuns, ...standIns()]; standins = true; }
+  const pool = runs.map((r) => ({ run: r.id, owner: r.participant, question: r.question, genes: r.creatures[r.final].genes, match: matchFor(r) }));
+  const peers = Object.values(store.swaps).filter((s) => !!s.preview === demo);
+  const usage = {}, rateUsage = {};
+  for (const s of peers) {
+    for (const d of s.duels) for (const m of [d.left, d.right]) if (m.kind === "final") usage[m.run] = (usage[m.run] || 0) + 1;
+    for (const m of s.rated) if (m.kind === "final") rateUsage[m.run] = (rateUsage[m.run] || 0) + 1;
+  }
+  const models = {};
+  for (const q of Object.keys(QUESTIONS)) {
+    const rows = fitRuns.filter((r) => r.question === q).flatMap((r) => picksToRows(r).map(({ xl, xr, y }) => ({ xl, xr, y })));
+    models[q] = rows.length >= SWAP.minModelPicks ? modelMachine(rows) : null;
+  }
+  return { ready: enough(runs), pool, usage, rateUsage, models, standins };
+}
+
+function showVisitIntro() {
+  setScene("visitintro");
+  where.textContent = "Second visit";
+  const demo = isDemo(me);
+  if (!demo && !SECOND_VISIT_OPEN) return showCollection();
+  const material = visitMaterial(me);
+  if (!material.ready) return showCollection();
+  app.innerHTML = `
+  <section class="brief plate">
+    <h1 class="q">Second visit</h1>
+    <p>The rigs now hold machines that other players built, with a few that nobody built. You pick between two, as before.</p>
+    <ol>
+      <li><b>24 picks.</b> Twelve under one question, then twelve under the other.</li>
+      <li><b>8 ratings.</b> One machine at a time, on a few short scales.</li>
+      <li>It takes about 8 minutes. None of the machines are yours.</li>
+    </ol>
+    ${material.standins ? '<p class="soft">Demo: stand-in machines fill in for other players.</p>' : ""}
+    <p class="soft">The notice you agreed to at the door still applies. In this visit we also record your picks between these machines and your ratings. Taking part stays voluntary, and you can stop at any time.</p>
+    <label class="check" for="again"><input type="checkbox" id="again"> <span>I agree to continue.</span></label>
+    <div class="row"><button class="btn" id="go" type="button" disabled>Start</button><button class="quiet" id="back" type="button">Not now</button></div>
+  </section>`;
+  const go = document.getElementById("go");
+  document.getElementById("again").addEventListener("change", (ev) => (go.disabled = !ev.target.checked));
+  document.getElementById("back").addEventListener("click", showCollection);
+  go.addEventListener("click", () => {
+    const seedBox = new Uint32Array(1);
+    try { crypto.getRandomValues(seedBox); } catch (e) { seedBox[0] = Math.floor(Math.random() * 4294967296); }
+    const first = hashSeed("visit-order", me) % 2 === 0 ? "home" : "trust";
+    visit = {
+      id: `v${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36).padStart(2, "0")}`,
+      participant: me, preview: demo, seed: seedBox[0], first, startedAt: new Date().toISOString(), endedAt: null, standins: material.standins,
+      models: material.models,
+      duels: buildSwap({ seed: seedBox[0], judge: me, pool: material.pool, usage: material.usage, models: material.models, first }),
+      rated: buildRatings({ seed: seedBox[0], judge: me, pool: material.pool, usage: material.rateUsage }),
+      picks: [], ratings: [],
+    };
+    persistVisit();
+    showVisitDuel(true);
+  });
+}
+
+function resumeVisit() {
+  visit = visitOf(me);
+  if (!visit) return showVisitIntro();
+  if (visit.picks.length < visit.duels.length) showVisitDuel(true);
+  else if (visit.ratings.length < visit.rated.length) showVisitRating();
+  else showVisitDone();
+}
+
+function visitSteps(at) {
+  const other = visit.first === "home" ? "trust" : "home";
+  return [QUESTIONS[visit.first].short, QUESTIONS[other].short, "Ratings"].map((s, i) => `<li class="${i === at ? "on" : i < at ? "past" : ""}"${i === at ? ' aria-current="step"' : ""}>${s}</li>`).join("");
+}
+
+function showVisitDuel(fresh) {
+  const d = visit.duels[visit.picks.length];
+  if (!d) return showVisitRating();
+  setScene("visit");
+  where.textContent = "Second visit";
+  const block = d.question === visit.first ? 0 : 1;
+  const stand = (m, side) => `<button class="stand in" type="button" data-side="${side}" aria-label="Choose the machine on the ${side}">${podHTML(m.genes, 300)}<span class="chip">Choose</span></button>`;
+  const changed = !fresh && visit.picks.length > 0 && visit.duels[visit.picks.length - 1].question !== d.question;
+  app.innerHTML = `
+  <section class="scene">
+    <div class="signwrap">
+      <div class="sign"><div class="screen"><h1 class="question">${esc(QUESTIONS[d.question].text)}</h1></div></div>
+      <ol class="steps" aria-label="Stage of the visit">${visitSteps(block)}</ol>
+    </div>
+    <p class="status" id="status" aria-live="polite">${visit.picks.length === 0 ? "Tap a machine, or press the left or right arrow key." : ""}</p>
+    <div class="floor duo" id="floor">${changed
+      ? `<div class="forge plate"><div><h2>The question changes</h2><p class="soft">The next twelve picks are under the question on the readout.</p></div><div class="row"><button class="btn" id="onward" type="button">Go on</button></div></div>`
+      : `<div class="slot left">${stand(d.left, "left")}</div><div class="slot right">${stand(d.right, "right")}</div>`}</div>
+  </section>`;
+  if (changed) { document.getElementById("onward").addEventListener("click", () => showVisitDuel(true)); return; }
+  for (const b of app.querySelectorAll(".stand")) b.addEventListener("click", () => chooseVisit(b.dataset.side));
+  busy = false;
+  shownAt = performance.now();
+}
+
+async function chooseVisit(side) {
+  if (busy || view !== "visit") return;
+  const d = visit.duels[visit.picks.length];
+  if (!d) return;
+  busy = true;
+  visit.picks.push({ n: d.n, chosen: side, ms: Math.round(performance.now() - shownAt), at: new Date().toISOString() });
+  persistVisit();
+  const stands = [...app.querySelectorAll(".stand")];
+  stands.forEach((b) => {
+    b.disabled = true;
+    b.classList.remove("in");
+    b.classList.add(b.dataset.side === side ? "won" : "lost");
+    if (b.dataset.side === side) sparks(b);
+  });
+  await wait(460);
+  stands.forEach((b) => b.classList.add("out"));
+  await wait(200);
+  if (view === "visit") showVisitDuel(false);
+}
+
+function showVisitRating() {
+  const m = visit.rated[visit.ratings.length];
+  if (!m) return showVisitDone();
+  setScene("rating");
+  where.textContent = "Second visit";
+  const values = {};
+  const row = (it) => `<div class="rate" role="group" aria-label="${esc(it.label)}"><span>${esc(it.label)}</span><span class="seg" data-key="${it.key}">${Array.from({ length: it.max }, (_, i) => `<button type="button" data-v="${i + 1}" aria-pressed="false">${i + 1}</button>`).join("")}</span></div>`;
+  const words = RATING_ITEMS.filter((it) => it.key !== "trust");
+  const trust = RATING_ITEMS.find((it) => it.key === "trust");
+  app.innerHTML = `
+  <section class="scene">
+    <div class="signwrap"><ol class="steps" aria-label="Stage of the visit">${visitSteps(2)}</ol></div>
+    <div class="rateview">
+      <div class="ratepod">${podHTML(m.genes, 300, "The machine to rate")}<p class="soft">Machine ${visit.ratings.length + 1} of ${visit.rated.length}</p></div>
+      <div class="plate ratebox">
+        <div><h2>How closely does each word fit this machine?</h2><p class="soft">1 is definitely not, 9 is definitely.</p></div>
+        ${words.map(row).join("")}
+        <div><h2>${esc(trust.label)}</h2><p class="soft">1 is not at all, 7 is completely.</p></div>
+        <div class="rate" role="group" aria-label="Trust"><span></span><span class="seg" data-key="trust">${Array.from({ length: trust.max }, (_, i) => `<button type="button" data-v="${i + 1}" aria-pressed="false">${i + 1}</button>`).join("")}</span></div>
+        <div class="row"><button class="btn" id="next" type="button" disabled>${visit.ratings.length + 1 === visit.rated.length ? "Finish" : "Next machine"}</button></div>
+      </div>
+    </div>
+  </section>`;
+  const next = document.getElementById("next");
+  for (const seg of app.querySelectorAll(".seg")) {
+    seg.addEventListener("click", (ev) => {
+      const b = ev.target.closest("button");
+      if (!b) return;
+      values[seg.dataset.key] = Number(b.dataset.v);
+      for (const x of seg.children) x.setAttribute("aria-pressed", x === b ? "true" : "false");
+      next.disabled = RATING_ITEMS.some((it) => values[it.key] === undefined);
+    });
+  }
+  const t0 = performance.now();
+  next.addEventListener("click", () => {
+    if (RATING_ITEMS.some((it) => values[it.key] === undefined)) return;
+    visit.ratings.push({ n: m.n, values: { ...values }, ms: Math.round(performance.now() - t0), at: new Date().toISOString() });
+    if (visit.ratings.length >= visit.rated.length) visit.endedAt = new Date().toISOString();
+    persistVisit();
+    showVisitRating();
+  });
+}
+
+// The end of the visit: how the player's own machines have done with other players so far.
+function showVisitDone() {
+  setScene("visitdone");
+  where.textContent = "Second visit done";
+  const demo = isDemo(me);
+  const { good } = rebuild(entriesOf(me).filter(finished));
+  const others = Object.values(store.swaps).filter((s) => !!s.preview === demo && s.participant !== me);
+  const cards = good.filter((r) => r.final).slice(0, RUNS_PER_PERSON).map((r) => {
+    const rec = swapRecord(others, r.id);
+    const g = r.creatures[r.final].genes;
+    return `<div class="mini"><div class="face">${renderSVG(g, { size: 200, title: creatureName(g) })}</div><div class="name">${esc(creatureName(g))}</div><div class="for">${rec.shown ? `Picked ${rec.won} of ${rec.shown} times` : "Not judged yet"}</div></div>`;
+  }).join("");
+  app.innerHTML = `
+   <section class="collection plate">
+    <div><h1>Second visit done</h1><p class="soft">Thank you. That was the last part.</p></div>
+    <div><h2>How your machines did with other players</h2><div class="slots">${cards}</div>
+    <p class="soft" style="margin-top:10px">The counts grow as more players finish their second visit.</p></div>
+    <div class="row"><button class="btn plain" id="back" type="button">Back to your shelf</button></div>
+  </section>`;
+  document.getElementById("back").addEventListener("click", showCollection);
+}
+
+// ----------------------------------------------------------------- the control room (researcher)
+let exportRuns = [];
+let exportVisits = [];
+let showDemo = false;
+function showControl() {
+  setScene("control");
+  where.textContent = "";
+  const mineOnly = Object.values(store.runs).filter((e) => !!e.preview === showDemo);
+  const entries = mineOnly.sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)));
+  const { good, bad } = rebuild(entries);
+  exportRuns = [...good].reverse();
+  const picks = good.reduce((a, r) => a + r.picks.length, 0);
+  const people = new Set(good.map((r) => r.participant)).size;
+  const done = good.filter((r) => r.ended);
+  const rows = good.map((r) => {
+    const f = r.final ? r.creatures[r.final] : null;
+    return `<tr><td>${esc(r.participant)}</td><td>${esc(QUESTIONS[r.question].short)}</td><td>${r.picks.length}</td><td>${r.ended === "confirmed" ? "Confirmed" : r.ended === "cap" ? "Reached the limit" : "In progress"}</td><td>${f ? `<span class="thumb">${renderSVG(f.genes, { size: 38 })}</span> ${esc(creatureName(f.genes))}` : ""}</td><td>${esc(String(r.startedAt || "").slice(0, 16).replace("T", " "))}</td><td><button class="quiet" type="button" data-shelf="${esc(r.id)}">Vault</button></td></tr>`;
+  }).join("");
+  const kind = showDemo ? "demo" : "study";
+  const visits = Object.values(store.swaps).filter((v) => !!v.preview === showDemo);
+  exportVisits = visits;
+  app.innerHTML = `
+  <section class="control">
+    <div class="row"><h1>Control room</h1><button class="quiet" id="back" type="button">Back to the door</button></div>
+    <div class="row"><button class="btn plain${showDemo ? "" : " sel"}" id="tabStudy" type="button">Study records</button><button class="btn plain${showDemo ? " sel" : ""}" id="tabDemo" type="button">Demo records</button></div>
+    <p class="soft">${STUDY_OPEN ? "The study is open. Codes that start with DEMO or TEST are demo records." : "The study is closed. Every record is a demo record."} ${storeMode === "database" ? "Saving to the study database." : "Saving in this browser only."} ${esc(storeNote)}</p>
+    <div class="figures"><span><b>${people}</b>participants</span><span><b>${good.length}</b>runs</span><span><b>${done.length}</b>finished</span><span><b>${picks}</b>picks</span><span><b>${visits.filter(visitDone).length}</b>second visits</span></div>
+    ${bad.length ? `<p class="warn">${bad.length} stored ${bad.length === 1 ? "run was" : "runs were"} made with an earlier version of the game or do not replay, and ${bad.length === 1 ? "is" : "are"} left out: ${esc(bad.map((b) => b.id).join(", "))}. Delete ${bad.length === 1 ? "it" : "them"} with the button at the bottom.</p>` : ""}
+    <div class="tablewrap"><table><thead><tr><th>Participant</th><th>Question</th><th>Picks</th><th>Ended</th><th>Final machine</th><th>Started</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="7">No ${kind} runs yet.</td></tr>`}</tbody></table></div>
+    <div id="shelfView"></div>
+    <div class="row">
+      <button class="btn plain" type="button" data-export="picks">Picks (CSV)</button>
+      <button class="btn plain" type="button" data-export="runs">Runs (CSV)</button>
+      <button class="btn plain" type="button" data-export="machines">Machines (CSV)</button>
+      <button class="btn plain" type="button" data-export="swap">Second visit picks (CSV)</button>
+      <button class="btn plain" type="button" data-export="ratings">Ratings (CSV)</button>
+      <button class="btn plain" type="button" data-export="all">Everything (JSON)</button>
+      <button class="quiet" id="copy" type="button">Copy the text below</button>
+    </div>
+    <p class="soft" id="ctlMsg" role="status"></p>
+    <textarea id="out" readonly aria-label="Exported data"></textarea>
+    <div class="row" id="wipeRow"><button class="quiet warn" id="wipe" type="button">Delete all ${kind} records</button></div>
+  </section>`;
+  document.getElementById("back").addEventListener("click", () => { if (location.hash) location.hash = ""; else showDoor(); });
+  document.getElementById("tabStudy").addEventListener("click", () => { showDemo = false; showControl(); });
+  document.getElementById("tabDemo").addEventListener("click", () => { showDemo = true; showControl(); });
+  for (const b of app.querySelectorAll("[data-export]")) b.addEventListener("click", () => exportData(b.dataset.export, kind));
+  for (const b of app.querySelectorAll("[data-shelf]")) b.addEventListener("click", () => showShelf(good.find((r) => r.id === b.dataset.shelf)));
+  document.getElementById("copy").addEventListener("click", async () => {
+    const out = document.getElementById("out");
+    try { await navigator.clipboard.writeText(out.value); document.getElementById("ctlMsg").textContent = "Copied."; } catch (e) { out.focus(); out.select(); document.getElementById("ctlMsg").textContent = "Selected. Press Ctrl+C or Cmd+C to copy."; }
+  });
+  document.getElementById("wipe").addEventListener("click", () => {
+    document.getElementById("wipeRow").innerHTML = `<span class="warn">Delete every ${kind} record shown here? This cannot be undone.</span> <button class="btn plain" id="wipeYes" type="button">Delete</button> <button class="quiet" id="wipeNo" type="button">Cancel</button>`;
+    document.getElementById("wipeNo").addEventListener("click", showControl);
+    document.getElementById("wipeYes").addEventListener("click", async () => { await wipe(showDemo); showControl(); });
+  });
+}
+
+// One run's vault in full colour, with the two descriptors named.
+function showShelf(r) {
+  if (!r) return;
+  let h = "";
+  for (let row = GRID - 1; row >= 0; row--) {
+    h += `<span>${row === GRID - 1 ? "more machine" : row === 0 ? "less machine" : ""}</span>`;
+    for (let col = 0; col < GRID; col++) {
+      const id = r.archive[`${col},${row}`];
+      h += `<div class="cell${id ? "" : " none"}">${id ? renderSVG(r.creatures[id].genes, { size: 70, title: id }) : ""}</div>`;
+    }
+  }
+  document.getElementById("shelfView").innerHTML = `<h2 style="font-size:18px;margin-bottom:8px">Vault of ${esc(r.participant)}, ${esc(QUESTIONS[r.question].short)}</h2><div class="bigshelf">${h}</div><p class="soft" style="font-size:14px;margin-top:6px">Left to right: less to more baby-like (eye size, eye height, head roundness, small body). Bottom to top: fewer to more machine cues (antenna, visor, panel ears, dark screen, seams). Each locker holds its strongest machine.</p>`;
+}
+
+async function exportData(kind, label) {
+  const stamp = new Date().toISOString().slice(0, 10);
+  const files = {
+    picks: [`mochi-${label}-picks-${stamp}.csv`, () => picksCSV(exportRuns)],
+    runs: [`mochi-${label}-runs-${stamp}.csv`, () => runsCSV(exportRuns)],
+    machines: [`mochi-${label}-machines-${stamp}.csv`, () => creaturesCSV(exportRuns)],
+    swap: [`mochi-${label}-second-visit-picks-${stamp}.csv`, () => swapPicksCSV(exportVisits)],
+    ratings: [`mochi-${label}-ratings-${stamp}.csv`, () => ratingsCSV(exportVisits)],
+    all: [`mochi-${label}-records-${stamp}.json`, () => JSON.stringify({ engine: ENGINE_VERSION, exported: new Date().toISOString(), records: label, runs: Object.values(store.runs).filter((e) => !!e.preview === (label === "demo")), secondVisits: exportVisits })],
+  };
+  const [name, make] = files[kind];
+  const text = make();
+  document.getElementById("out").value = text;
+  const msg = document.getElementById("ctlMsg");
+  if (downloads) {
+    try { await downloads.save({ filename: name, data: text }); msg.textContent = "Saved."; } catch (e) { msg.textContent = "Not saved. The text is in the box below."; }
+  } else if (window.self === window.top) {
+    const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  } else msg.textContent = "The text is in the box below.";
+}
+
+async function wipe(demo) {
+  const gone = Object.values(store.runs).filter((e) => !!e.preview === demo);
+  if (db) {
+    try {
+      for (const e of gone) {
+        for (const p of e.picks) await db.doc(pickPath(e, p.n)).delete();
+        await db.doc(runPath(e)).delete();
+        await db.doc(`${nsOf(e)}b-deleted/${e.id}`).set({ id: e.id, at: new Date().toISOString() });
+      }
+    } catch (e) { storeNote = "Some database records could not be deleted."; }
+  }
+  const goneVisits = Object.values(store.swaps).filter((v) => !!v.preview === demo);
+  if (db) {
+    try {
+      for (const v of goneVisits) {
+        await db.doc(swapPath(v)).delete();
+        await db.doc(`${nsOf(v)}b-deleted/${v.id}`).set({ id: v.id, at: new Date().toISOString() });
+      }
+    } catch (e) { storeNote = "Some database records could not be deleted."; }
+  }
+  for (const e of gone) delete store.runs[e.id];
+  for (const v of goneVisits) delete store.swaps[v.id];
+  saveStore();
+}
+
+// ----------------------------------------------------------------- the wall behind everything
+// The workshop wall is generated: salvaged hull plates with rivets and stains, a parts shelf,
+// cables, and a porthole. Through the porthole: two suns over dunes and a hypercube turning
+// slowly in the sky. The wall is drawn once; only the hypercube, the dust and the lamps move.
+function backdrop() {
+  const cv = document.getElementById("sky");
+  const ctx = cv.getContext("2d");
+  let W = 0, H = 0, dpr = 1, fixed = null, port = null, motes = [], lamps = [];
+
+  // The 16 corners and 32 edges of a hypercube.
+  const corners = Array.from({ length: 16 }, (_, i) => [i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1, i & 8 ? 1 : -1]);
+  const edges = [];
+  for (let a = 0; a < 16; a++) for (let b = a + 1; b < 16; b++) if ([1, 2, 4, 8].includes(a ^ b)) edges.push([a, b]);
+
+  function build() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    fixed = document.createElement("canvas");
+    fixed.width = cv.width; fixed.height = cv.height;
+    const c = fixed.getContext("2d");
+    c.scale(dpr, dpr);
+    const rng = mulberry32(20261208);
+    const wall = c.createLinearGradient(0, 0, 0, H);
+    wall.addColorStop(0, "#4A3826"); wall.addColorStop(0.35, "#86663F"); wall.addColorStop(0.72, "#6C5136"); wall.addColorStop(1, "#2B2118");
+    c.fillStyle = wall; c.fillRect(0, 0, W, H);
+
+    // Hull plates: uneven rows of salvaged panels, a few of them oxidised, rusted or bare steel.
+    const sand = ["#A07E53", "#93734B", "#AB8A5E", "#846843"];
+    for (let y = -12; y < H; ) {
+      const rh = 84 + rng() * 96;
+      for (let x = -30 - rng() * 80; x < W; ) {
+        const pw = 120 + rng() * 240;
+        const k = rng();
+        c.globalAlpha = 0.5 + rng() * 0.35;
+        c.fillStyle = k < 0.1 ? "#5F8F86" : k < 0.19 ? "#9B5632" : k < 0.3 ? "#7F7A70" : sand[Math.floor(rng() * sand.length)];
+        c.fillRect(x + 1, y + 1, pw - 2, rh - 2);
+        c.globalAlpha = 1;
+        if (rng() < 0.55) {
+          const sx = x + 8 + rng() * (pw - 30), sw = 5 + rng() * 16, sh = rh * (0.35 + rng() * 0.6);
+          const stain = c.createLinearGradient(0, y, 0, y + sh);
+          stain.addColorStop(0, "rgba(38,24,12,.3)"); stain.addColorStop(1, "rgba(38,24,12,0)");
+          c.fillStyle = stain; c.fillRect(sx, y + 2, sw, sh);
+        }
+        const mark = rng();
+        if (mark < 0.1 && pw > 150) { // a strip of hazard paint
+          c.save(); c.beginPath(); c.rect(x + 14, y + rh - 22, Math.min(110, pw - 28), 9); c.clip();
+          c.globalAlpha = 0.55;
+          for (let hx = x - 20; hx < x + pw; hx += 14) { c.fillStyle = "#E9A13B"; c.beginPath(); c.moveTo(hx, y + rh - 13); c.lineTo(hx + 7, y + rh - 22); c.lineTo(hx + 14, y + rh - 22); c.lineTo(hx + 7, y + rh - 13); c.fill(); }
+          c.restore();
+        } else if (mark < 0.2) { // a stencilled part code
+          c.globalAlpha = 0.4; c.fillStyle = "#2A1D12";
+          for (let i = 0, bx = x + 16; i < 3 + Math.floor(rng() * 5); i++) { const bw = 3 + rng() * 9; c.fillRect(bx, y + 16, bw, 12); bx += bw + 4; }
+          c.globalAlpha = 1;
+        }
+        c.strokeStyle = "rgba(28,18,10,.6)"; c.lineWidth = 1.5; c.strokeRect(x + 0.5, y + 0.5, pw, rh);
+        c.strokeStyle = "rgba(255,236,204,.13)"; c.lineWidth = 1; c.beginPath(); c.moveTo(x + 2, y + 2.5); c.lineTo(x + pw - 2, y + 2.5); c.stroke();
+        for (const [rx, ry] of [[x + 9, y + 9], [x + pw - 9, y + 9], [x + 9, y + rh - 9], [x + pw - 9, y + rh - 9]]) {
+          c.fillStyle = "rgba(28,18,10,.65)"; c.beginPath(); c.arc(rx, ry, 2.4, 0, 6.2832); c.fill();
+          c.fillStyle = "rgba(255,236,204,.3)"; c.beginPath(); c.arc(rx - 0.7, ry - 0.7, 0.9, 0, 6.2832); c.fill();
+        }
+        x += pw;
+      }
+      y += rh;
+    }
+
+    // The porthole and the sky outside it.
+    const r = Math.min(W, H) * (W < 720 ? 0.2 : 0.175);
+    port = { x: W * 0.86, y: H * (W < 720 ? 0.25 : 0.3), r };
+    const { x: px, y: py } = port;
+    c.save(); c.beginPath(); c.arc(px, py, r, 0, 6.2832); c.clip();
+    const sky = c.createLinearGradient(0, py - r, 0, py + r);
+    sky.addColorStop(0, "#140C33"); sky.addColorStop(0.45, "#55287A"); sky.addColorStop(0.7, "#C65A6B"); sky.addColorStop(0.86, "#F5B66E");
+    c.fillStyle = sky; c.fillRect(px - r, py - r, 2 * r, 2 * r);
+    for (let i = 0; i < 26; i++) { c.globalAlpha = 0.3 + rng() * 0.6; c.fillStyle = "#FFF4DA"; c.beginPath(); c.arc(px - r + rng() * 2 * r, py - r + rng() * r * 1.1, 0.5 + rng() * 0.9, 0, 6.2832); c.fill(); }
+    c.globalAlpha = 0.14; c.strokeStyle = "#FFE7C2"; c.lineWidth = 1; // fold lines: the sky has a grain
+    for (let i = -6; i <= 6; i++) { c.beginPath(); c.moveTo(px - r * 0.1, py + r * 0.52); c.lineTo(px + i * r * 0.42, py - r * 1.1); c.stroke(); }
+    c.globalAlpha = 1;
+    const sun = (sx, sy, sr, col) => {
+      const g = c.createRadialGradient(sx, sy, sr * 0.2, sx, sy, sr * 2.4);
+      g.addColorStop(0, col); g.addColorStop(0.4, col); g.addColorStop(0.42, "rgba(255,220,170,.3)"); g.addColorStop(1, "rgba(255,220,170,0)");
+      c.fillStyle = g; c.beginPath(); c.arc(sx, sy, sr * 2.4, 0, 6.2832); c.fill();
+    };
+    sun(px - r * 0.3, py + r * 0.4, r * 0.2, "#FFEBC8");
+    sun(px + r * 0.44, py + r * 0.22, r * 0.085, "#FF8466");
+    for (const [amp, base, col] of [[0.08, 0.6, "#7A4258"], [0.12, 0.76, "#3B2233"]]) {
+      c.fillStyle = col; c.beginPath(); c.moveTo(px - r, py + r);
+      for (let i = 0; i <= 40; i++) { const t = i / 40; c.lineTo(px - r + t * 2 * r, py + r * (base + amp * Math.sin(t * 7 + base * 9) + amp * 0.5 * Math.sin(t * 17))); }
+      c.lineTo(px + r, py + r); c.fill();
+    }
+    c.restore();
+    c.lineWidth = r * 0.17; c.strokeStyle = "#2B2F33"; c.beginPath(); c.arc(px, py, r * 1.07, 0, 6.2832); c.stroke();
+    c.lineWidth = 2; c.strokeStyle = "rgba(255,255,255,.2)"; c.beginPath(); c.arc(px, py, r * 1.15, 3.6, 5.6); c.stroke();
+    c.strokeStyle = "rgba(0,0,0,.6)"; c.beginPath(); c.arc(px, py, r * 0.99, 0, 6.2832); c.stroke();
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.2832; c.fillStyle = "#737A83"; c.beginPath(); c.arc(px + Math.cos(a) * r * 1.07, py + Math.sin(a) * r * 1.07, r * 0.03, 0, 6.2832); c.fill(); }
+
+    // Light from the porthole falls across the room.
+    c.save(); c.globalCompositeOperation = "screen";
+    const shaft = c.createLinearGradient(px - r, py, px - r * 5, py + r * 3.2);
+    shaft.addColorStop(0, "rgba(255,206,140,.2)"); shaft.addColorStop(1, "rgba(255,206,140,0)");
+    c.fillStyle = shaft; c.beginPath();
+    c.moveTo(px - r * 0.85, py - r * 0.55); c.lineTo(px - r * 0.3, py + r * 0.95); c.lineTo(px - r * 4.2, H); c.lineTo(px - r * 7.5, H); c.closePath(); c.fill();
+    c.restore();
+
+    // A shelf of parts on the left, and cables with work lamps along the top.
+    const sy = H * 0.34, sw = Math.min(W * 0.26, 330);
+    c.fillStyle = "#231A11"; c.fillRect(0, sy, sw, 9);
+    c.fillStyle = "rgba(0,0,0,.35)"; c.fillRect(0, sy + 9, sw, 7);
+    for (let x = 12; x < sw - 40; ) {
+      const w = 22 + rng() * 44, h = 18 + rng() * 56, kind = Math.floor(rng() * 4);
+      c.fillStyle = ["#2A2017", "#33271B", "#3A3F45", "#4E3320"][Math.floor(rng() * 4)];
+      c.beginPath();
+      if (kind === 0) c.rect(x, sy - h, w, h);
+      else if (kind === 1) { c.rect(x + w * 0.2, sy - h, w * 0.6, h); c.ellipse(x + w / 2, sy - h, w * 0.3, 5, 0, 0, 6.2832); }
+      else if (kind === 2) { for (let i = 0; i < 4; i++) c.ellipse(x + w / 2, sy - 5 - i * 7, w * 0.45, 5, 0, 0, 6.2832); }
+      else { c.rect(x + w * 0.45, sy - h, 3, h); c.arc(x + w * 0.45 + 1.5, sy - h, 6, 0, 6.2832); c.rect(x, sy - 10, w, 10); }
+      c.fill();
+      x += w + 6 + rng() * 14;
+    }
+    // A slate under the shelf with the builder's chalk sketch: a machine, its measurements, a tally.
+    if (W >= 720) {
+      const bx = Math.max(14, W * 0.02), by = sy + 44, bw = Math.min(176, W * 0.13), bh = bw * 0.92;
+      c.fillStyle = "#1F2623"; c.fillRect(bx, by, bw, bh);
+      c.strokeStyle = "#4A3320"; c.lineWidth = 5; c.strokeRect(bx, by, bw, bh);
+      c.strokeStyle = "rgba(236,232,220,.62)"; c.lineWidth = 1.4; c.lineCap = "round";
+      const chalk = (pts) => { c.beginPath(); pts.forEach(([u, v], i) => { const X = bx + (u + (rng() - 0.5) * 0.012) * bw, Y = by + (v + (rng() - 0.5) * 0.012) * bh; i ? c.lineTo(X, Y) : c.moveTo(X, Y); }); c.stroke(); };
+      const ring = (u, v, ru, rv) => chalk(Array.from({ length: 19 }, (_, i) => [u + Math.cos((i / 18) * 6.2832) * ru, v + Math.sin((i / 18) * 6.2832) * rv]));
+      ring(0.33, 0.4, 0.16, 0.15); ring(0.33, 0.72, 0.12, 0.1); ring(0.27, 0.4, 0.035, 0.04); ring(0.39, 0.4, 0.035, 0.04);
+      chalk([[0.33, 0.25], [0.33, 0.12]]); ring(0.33, 0.1, 0.02, 0.022); chalk([[0.29, 0.47], [0.33, 0.5], [0.37, 0.47]]);
+      chalk([[0.56, 0.25], [0.56, 0.55]]); chalk([[0.53, 0.25], [0.59, 0.25]]); chalk([[0.53, 0.55], [0.59, 0.55]]);
+      chalk([[0.66, 0.34], [0.8, 0.34]]); chalk([[0.66, 0.42], [0.86, 0.42]]); chalk([[0.66, 0.5], [0.76, 0.5]]);
+      for (let i = 0; i < 4; i++) chalk([[0.62 + i * 0.05, 0.68], [0.62 + i * 0.05, 0.86]]);
+      chalk([[0.59, 0.84], [0.81, 0.7]]);
+    }
+    lamps = [];
+    for (let i = 0; i < 3; i++) {
+      const y0 = 30 + i * 16 + rng() * 14, sag = 40 + rng() * 60;
+      c.strokeStyle = "#15110D"; c.lineWidth = 2.2 - i * 0.5;
+      c.beginPath(); c.moveTo(-10, y0); c.quadraticCurveTo(W * (0.3 + rng() * 0.3), y0 + sag, W + 10, y0 + rng() * 30); c.stroke();
+    }
+    for (const lx of [W * 0.18, W * 0.52]) {
+      const ly = 64 + rng() * 26;
+      c.strokeStyle = "#15110D"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(lx, 0); c.lineTo(lx, ly); c.stroke();
+      c.fillStyle = "#2B2F33"; c.beginPath(); c.moveTo(lx - 13, ly + 9); c.lineTo(lx - 6, ly); c.lineTo(lx + 6, ly); c.lineTo(lx + 13, ly + 9); c.fill();
+      lamps.push({ x: lx, y: ly + 11, p: rng() * 6.28 });
+    }
+    const dim = c.createRadialGradient(W / 2, H * 0.5, Math.min(W, H) * 0.25, W / 2, H * 0.5, Math.max(W, H) * 0.75);
+    dim.addColorStop(0, "rgba(16,11,7,.2)"); dim.addColorStop(1, "rgba(16,11,7,.62)");
+    c.fillStyle = dim; c.fillRect(0, 0, W, H);
+
+    const mrng = mulberry32(11);
+    motes = Array.from({ length: 34 }, () => ({ u: mrng(), v: mrng(), r: 0.6 + mrng() * 1.2, p: mrng() * 6.28, s: 0.02 + mrng() * 0.03 }));
+    draw(0);
+  }
+
+  function draw(ms) {
+    const t = ms / 1000;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(fixed, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const { x: px, y: py, r } = port;
+
+    // The hypercube: rotate in two planes of four-dimensional space, then project twice.
+    const a = t * 0.21, b = t * 0.13;
+    const pts = corners.map(([x, y, z, w]) => {
+      const x1 = x * Math.cos(a) - w * Math.sin(a), w1 = x * Math.sin(a) + w * Math.cos(a);
+      const y1 = y * Math.cos(b) - z * Math.sin(b), z1 = y * Math.sin(b) + z * Math.cos(b);
+      const k4 = 1 / (3 - w1);
+      const X = x1 * k4, Y = y1 * k4, Z = z1 * k4;
+      const k3 = 1 / (2.2 - Z);
+      return [px - r * 0.02 + X * k3 * r * 1.25, py - r * 0.3 + Y * k3 * r * 1.25];
+    });
+    ctx.save(); ctx.beginPath(); ctx.arc(px, py, r * 0.98, 0, 6.2832); ctx.clip();
+    for (const [width, col] of [[5, "rgba(157,243,228,.12)"], [1.2, "rgba(255,246,222,.85)"]]) {
+      ctx.lineWidth = width; ctx.strokeStyle = col; ctx.beginPath();
+      for (const [i, j] of edges) { ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(pts[j][0], pts[j][1]); }
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Dust in the light, and the work lamps.
+    for (const m of motes) {
+      const u = (m.u + t * m.s) % 1;
+      const mx = px - r * (0.8 + u * 5.6) + Math.sin(m.p + t * 0.4) * 14;
+      const my = py + r * (-0.2 + m.v * 1.2) + u * (H - py) * 0.8;
+      ctx.globalAlpha = 0.5 * Math.sin(u * Math.PI) * (0.6 + 0.4 * Math.sin(m.p + t));
+      ctx.fillStyle = "#FFE7C2"; ctx.beginPath(); ctx.arc(mx, my, m.r, 0, 6.2832); ctx.fill();
+    }
+    for (const l of lamps) {
+      const k = 0.85 + 0.15 * Math.sin(l.p + t * 2.3);
+      const g = ctx.createRadialGradient(l.x, l.y, 1, l.x, l.y, 90);
+      g.addColorStop(0, `rgba(255,205,140,${0.5 * k})`); g.addColorStop(1, "rgba(255,205,140,0)");
+      ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(l.x, l.y, 90, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = "#FFE7C2"; ctx.beginPath(); ctx.arc(l.x, l.y - 1, 3.2, 0, 6.2832); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  let last = 0;
+  function loop(ms) {
+    if (ms - last > 45 && !document.hidden) { last = ms; draw(ms); }
+    requestAnimationFrame(loop);
+  }
+  let resizeTimer = 0;
+  window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(build, 150); });
+  build();
+  if (!still) requestAnimationFrame(loop);
+}
+
+// ----------------------------------------------------------------- start
+try { backdrop(); } catch (e) { /* the CSS gradient on the body stands in */ }
+if (PUBLIC_DEMO) document.getElementById("toControl").hidden = true;
+document.getElementById("toControl").addEventListener("click", () => { location.hash = "control-room"; });
+const route = () => { if (location.hash === "#control-room") showControl(); else if (view === "control") showDoor(); };
+window.addEventListener("hashchange", route);
+if (location.hash === "#control-room") showControl(); else showDoor();
+})();
+</script>
+</body>
+</html>

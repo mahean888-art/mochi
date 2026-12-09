@@ -4,4 +4,3 @@ __pycache__/
 .pytest_cache/
 scratch/
 .DS_Store
-public/
