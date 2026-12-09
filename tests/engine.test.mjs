@@ -26,8 +26,8 @@ function play(run, rng, answer = () => true) {
 }
 
 // ---------------------------------------------------------------- genome and drawing
-test("genome has 20 genes with valid ranges", () => {
-  assert.equal(D, 20);
+test("genome has 28 genes with valid ranges", () => {
+  assert.equal(D, 28);
   for (const g of GENES) assert.ok(g.max > g.min, g.key);
   assert.equal(new Set(GENES.map((g) => g.key)).size, D);
 });
@@ -134,8 +134,8 @@ test("each generation is built from shelf elites, with smaller mutation every ti
     }
     assert.ok(shelfBefore.size > 0);
   }
-  assert.deepEqual(events.map((e) => e.gen), [1, 2]);
-  assert.ok(events[0].sigma > events[1].sigma);
+  assert.deepEqual(events.map((e) => e.gen), [1, 2, 3]);
+  assert.ok(events[0].sigma > events[1].sigma && events[1].sigma > events[2].sigma);
   assert.ok(CONFIG.sigma[CONFIG.sigma.length - 1] > CONFIG.finalSigma);
   assert.equal(run.picks.length, CONFIG.exploreDuels + CONFIG.refineGenerations * CONFIG.generationDuels);
 });
@@ -294,7 +294,7 @@ test("a machine's name, serial, traits and family tree are fixed by the run", ()
   assert.match(creatureName(g), /^[A-Z][a-z]{3,8}$/);
   assert.match(serialOf(g), /^MK-[0-9A-F]{4}$/);
   const traits = traitWords(g);
-  assert.ok(traits.length >= 3 && traits.length <= 5);
+  assert.ok(traits.length >= 3 && traits.length <= 6);
   const tree = ancestry(run, run.final);
   assert.equal(tree[tree.length - 1], run.final);
   for (let i = 1; i < tree.length; i++) assert.ok(run.creatures[tree[i - 1]].gen <= run.creatures[tree[i]].gen);
@@ -327,27 +327,27 @@ test("normal draws have mean near 0 and sd near 1", () => {
 });
 
 // ---------------------------------------------------------------- golden tests
-// These pin the frozen study design (engine 2.0.0). Any change to a gene's range, the drawing,
+// These pin the frozen study design (engine 2.1.0). Any change to a gene's range, the drawing,
 // the loop settings or the scheduler changes one of these values and fails here.
-test("golden: the 20 gene ranges are frozen", () => {
-  const frozen = [["headWidth",0.72,1.15],["headHeight",0.72,1.08],["headRoundness",0.15,1],["earShape",0,1],["earSize",0.45,1.2],["earSpread",-0.15,0.35],["eyeSize",5,17],["eyeSpacing",17,33],["eyeHeight",-14,12],["eyeShine",0,1],["mouth",0,1],["mouthWidth",6,22],["blush",0,1],["bodySize",0.62,1.18],["limbLength",0,1],["antenna",0,1],["facePlate",0,1],["hue",14,214],["saturation",0.14,0.6],["lightness",0.36,0.7]];
+test("golden: the 28 gene ranges are frozen", () => {
+  const frozen = [["headWidth",0.72,1.15],["headHeight",0.72,1.08],["headRoundness",0.15,1],["earShape",0,1],["earSize",0.45,1.2],["earSpread",-0.15,0.35],["eyeSize",5,17],["eyeSpacing",17,33],["eyeHeight",-14,12],["eyeShine",0,1],["mouth",0,1],["mouthWidth",6,22],["blush",0,1],["bodySize",0.62,1.18],["limbLength",0,1],["antenna",0,1],["facePlate",0,1],["hue",8,318],["saturation",0.14,0.6],["lightness",0.36,0.7],["pupilSize",0,1],["eyelid",0,1],["armLength",0,1],["chestPanel",0,1],["chestLight",0,1],["gloss",0,1],["screenFace",0,1],["seams",0,1]];
   assert.deepEqual(GENES.map((g) => [g.key, g.min, g.max]), frozen);
 });
 
 test("golden: the loop settings are frozen", () => {
   assert.deepEqual(CONFIG, {
-    founders: 20, exploreDuels: 10, generationDuels: 5, refineGenerations: 2, sigma: [0.16, 0.1],
-    finalBuildEvery: 2, finalCross: 0.3, finalSigma: 0.07, mutationRate: 0.35, selectionTemperature: 0.25, holdToSettle: 3, maxDuels: 36,
+    founders: 20, exploreDuels: 10, generationDuels: 4, refineGenerations: 3, sigma: [0.16, 0.11, 0.07],
+    finalBuildEvery: 2, finalCross: 0.3, finalSigma: 0.05, mutationRate: 0.35, selectionTemperature: 0.25, holdToSettle: 3, maxDuels: 36,
   });
 });
 
 test("golden: the renderer draws the same pictures as when the design was frozen", () => {
-  assert.equal(sha(renderSVG(new Array(D).fill(0.5))), "29d9f4674814cb3a3687dd0e7afbedbfa7a563a9f8ee8fbc30e3a0bfeba2d9ba");
-  assert.equal(sha(renderSVG(randomGenome(rngFor(7)))), "296d2012d11db5dc0738dc9948e1ff02f676c6cfcdd1d6599922c84458831fb5");
+  assert.equal(sha(renderSVG(new Array(D).fill(0.5))), "35c1e9b504d0402dfa009042384fb28d0e3495433ed16483213e206ffec59c64");
+  assert.equal(sha(renderSVG(randomGenome(rngFor(7)))), "e89b8682fd2711551998713984cb18399f7ed88452ac6b59a9a6627ec0bedc65");
 });
 
 test("golden: a fixed seed and a fixed player always give the same run", () => {
   const run = playRun(newRun({ seed: 20261101, question: "home", id: "golden" }), linearUtility(weightVector(TRUE_WEIGHTS.home)), { noise: 0 });
-  assert.equal(runFingerprint(run), 3006142469);
-  assert.equal(sha(picksCSV([run])), "4051236957e0170a36261c30b376b7b8e1852306e479d10b848c262bb9677910");
+  assert.equal(runFingerprint(run), 2407970290);
+  assert.equal(sha(picksCSV([run])), "f21302635029fb9046b2af9cb184627f0ec933b15a1e7ecd492694bb1c842a21");
 });

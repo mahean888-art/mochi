@@ -4,95 +4,105 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mochi</title>
-<meta name="claude:search" content="Mochi Workshop is a short browser game for a preference study of machine creatures. A player picks one of two small cartoon machines under a single question, the workshop builds new machines from those picks, and the run ends when the player settles on one. It looks like a quiet workbench with a shelf of cubbies, two display stands and a lamp. Also a two-choice breeding game, interactive evolution, MAP-Elites demo.">
+<meta name="claude:search" content="Mochi Bazaar is a short browser game for a preference study of machine creatures. At a stall in a night market between worlds, a player picks one of two small machines under a single question, the forge builds new machines from those picks, and the run ends when the player settles on one. Dark space-market scene with a ringed planet, a neon sign, two glass display pods and a parts vault. Also a two-choice breeding game, interactive evolution, MAP-Elites demo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=Figtree:wght@400..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400..800&family=Figtree:wght@400..700&display=swap" rel="stylesheet">
 <style>
-/* Mochi Workshop. One visual world: a plaster wall, a birch bench, one lamp. The shelf sits
-   between two identical stands, and everything else stays quiet so the two machines carry the screen. */
+/* Mochi Bazaar. One visual world: a night market drifting between worlds. The sky, skyline and
+   lanterns carry the colour; the two display pods stay neutral and identical so the machines read true. */
 :root{
-  color-scheme: light;
-  --wall:#E3E0D4; --wall-deep:#CDC9B8; --paper:#FBF9F2; --wood:#D9B685; --wood-edge:#B0864F;
-  --ink:#1D2925; --ink-soft:#56615B; --enamel:#1F5F5B; --enamel-deep:#174643; --brass:#B8862B; --line:rgba(29,41,37,.16);
-  --display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  color-scheme: dark;
+  --night:#0E0B26; --plum:#241247; --panel:#17103A; --metal:#3A2F6B; --cream:#F6EFE0; --pod:#F7F1E3;
+  --text:#F3ECDD; --soft:#BDB4DA; --coral:#FF5C7A; --saffron:#FFB648; --cyan:#4CE0D2; --ink:#1B1233; --line:rgba(243,236,221,.2);
+  --display:"Unbounded","Avenir Next","Trebuchet MS",system-ui,sans-serif;
   --body:"Figtree","Avenir Next","Segoe UI",system-ui,sans-serif;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
-body{background:var(--wall);color:var(--ink);font:400 17px/1.5 var(--body);-webkit-font-smoothing:antialiased}
-h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.08;margin:0;text-wrap:balance;letter-spacing:-.01em}
+body{background:linear-gradient(#0E0B26,#241247 45%,#5A1A55 82%,#B8463F);background-attachment:fixed;color:var(--text);font:400 17px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.14;margin:0;text-wrap:balance;letter-spacing:-.01em}
 p{margin:0}
 button{font:inherit;color:inherit}
-:focus-visible{outline:3px solid var(--brass);outline-offset:3px;border-radius:6px}
+:focus-visible{outline:3px solid var(--saffron);outline-offset:3px;border-radius:8px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-.room{min-height:100%;display:flex;flex-direction:column;overflow-x:clip;background:
-  radial-gradient(120% 80% at 50% 0%, rgba(255,250,235,.75), rgba(255,250,235,0) 60%),
-  linear-gradient(var(--wall), var(--wall-deep))}
-.bar{display:flex;align-items:center;gap:16px;padding:14px clamp(16px,4vw,40px);border-bottom:1px solid var(--line)}
-.brand{font:600 20px/1 var(--display);letter-spacing:-.01em;white-space:nowrap}
-.bar .where{margin-left:auto;font-size:15px;color:var(--ink-soft)}
-.quiet{background:none;border:0;padding:6px 2px;white-space:nowrap;font-size:15px;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.quiet:hover{color:var(--ink)}
-.preview{margin:0;padding:7px clamp(16px,4vw,40px);background:var(--ink);color:var(--paper);font-size:14px}
-main{flex:1;display:flex;flex-direction:column;width:100%;max-width:1080px;margin:0 auto;padding:clamp(18px,3.5vh,36px) clamp(16px,4vw,40px) 28px}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;border:2px solid var(--enamel);background:var(--enamel);color:var(--paper);font:700 16px/1 var(--body);cursor:pointer;transition:background .15s, transform .15s}
-.btn:hover{background:var(--enamel-deep);border-color:var(--enamel-deep)}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block}
+.room{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:column;overflow-x:clip}
+.bar{display:flex;align-items:center;gap:16px;padding:12px clamp(16px,4vw,40px);background:rgba(14,11,38,.72);backdrop-filter:blur(6px)}
+.brand{display:flex;align-items:center;gap:10px;font:600 17px/1 var(--display);white-space:nowrap}
+.brand svg{width:26px;height:26px}
+.bar .where{margin-left:auto;font-size:15px;color:var(--soft)}
+.quiet{background:none;border:0;padding:6px 2px;white-space:nowrap;font-size:15px;color:var(--soft);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.quiet:hover{color:var(--text)}
+/* the stall awning: striped canvas with a scalloped edge */
+.awning{--r:17px;height:40px;flex:none;background:repeating-linear-gradient(90deg,var(--coral) 0 34px,#FFE0B0 34px 68px);
+  -webkit-mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - var(--r)) no-repeat, radial-gradient(var(--r) at 50% 0,#000 97%,#0000) 0 100%/calc(2*var(--r)) var(--r) repeat-x;
+  mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - var(--r)) no-repeat, radial-gradient(var(--r) at 50% 0,#000 97%,#0000) 0 100%/calc(2*var(--r)) var(--r) repeat-x;
+  filter:drop-shadow(0 8px 10px rgba(0,0,0,.45))}
+.note{margin:0;padding:7px clamp(16px,4vw,40px);background:var(--saffron);color:var(--ink);font-size:14px;font-weight:600}
+main{flex:1;display:flex;flex-direction:column;width:100%;max-width:1100px;margin:0 auto;padding:clamp(14px,3vh,30px) clamp(16px,4vw,40px) 26px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:999px;border:2px solid var(--saffron);background:var(--saffron);color:var(--ink);font:700 16px/1 var(--body);cursor:pointer;box-shadow:0 0 22px -4px rgba(255,182,72,.75);transition:transform .15s, box-shadow .15s, background .15s}
+.btn:hover{background:#FFC870;box-shadow:0 0 30px -2px rgba(255,182,72,.95)}
 .btn:active{transform:translateY(1px)}
-.btn[disabled]{opacity:.4;cursor:not-allowed}
-.btn.plain{background:var(--paper);color:var(--enamel)}
-.btn.plain:hover{background:#fff}
+.btn[disabled]{opacity:.4;cursor:not-allowed;box-shadow:none}
+.btn.plain{background:rgba(23,16,58,.7);color:var(--text);border-color:var(--text);box-shadow:none}
+.btn.plain:hover{background:rgba(243,236,221,.14)}
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.soft{color:var(--ink-soft)}
+.soft{color:var(--soft)}
+.glasspanel{background:rgba(23,16,58,.82);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(8px);box-shadow:0 24px 50px -30px #000}
 </style>
+<canvas id="sky" aria-hidden="true"></canvas>
 <div class="room">
   <header class="bar">
-    <div class="brand">Mochi Workshop</div>
+    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="16" rx="15" ry="5.5" fill="none" stroke="#FFB648" stroke-width="2" transform="rotate(-22 16 16)"/><circle cx="16" cy="16" r="8" fill="#4CE0D2"/><circle cx="13" cy="14.5" r="1.6" fill="#1B1233"/><circle cx="19" cy="14.5" r="1.6" fill="#1B1233"/><path d="M13.5 18.5q2.5 2 5 0" stroke="#1B1233" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>Mochi Bazaar</div>
     <div class="where" id="where"></div>
     <button class="quiet" id="toControl" type="button">Control room</button>
   </header>
-  <p class="preview" id="preview" hidden>Preview. Picks made here are stored apart and are not used in the study.</p>
+  <div class="awning" aria-hidden="true"></div>
+  <p class="note" id="note" hidden></p>
 
   <style>
-  /* ---------- the door: welcome and consent */
-  .door{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,5vw,64px);align-items:start}
-  .door h1{font-size:clamp(34px,5.2vw,58px)}
-  .door .lede{font-size:19px;margin-top:16px;max-width:30ch}
-  .door .who{margin-top:14px;font-size:15px;color:var(--ink-soft);max-width:44ch}
-  .enter{margin-top:28px;display:grid;gap:16px;max-width:380px}
+  /* ---------- the gate: welcome and consent */
+  .door{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,5vw,60px);align-items:start}
+  .door h1{font-size:clamp(30px,4.3vw,50px);font-weight:700;text-shadow:0 0 34px rgba(255,92,122,.55)}
+  .door .lede{font-size:18px;margin-top:14px;max-width:38ch;text-shadow:0 1px 10px #0E0B26}
+  .door .who{font-size:14px;color:var(--soft)}
+  .enter{margin-top:20px;display:grid;gap:14px;max-width:420px;padding:20px}
   .field{display:grid;gap:6px;font-weight:700;font-size:15px}
-  .field input{height:48px;border-radius:10px;border:2px solid var(--ink);background:var(--paper);padding:0 14px;font:400 18px var(--body);color:var(--ink);letter-spacing:.04em}
+  .field input{height:48px;border-radius:12px;border:2px solid var(--cyan);background:rgba(14,11,38,.8);padding:0 14px;font:500 18px var(--body);color:var(--text);letter-spacing:.06em}
+  .field small{font-weight:400;color:var(--soft)}
   .check{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:start;font-size:16px;cursor:pointer}
-  .check input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--enamel)}
-  .notice{background:var(--paper);border-radius:6px;padding:26px 28px;box-shadow:0 1px 0 rgba(255,255,255,.8) inset, 0 18px 30px -22px rgba(29,41,37,.55);position:relative}
-  .notice::before{content:"";position:absolute;top:-7px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--brass);box-shadow:0 2px 3px rgba(0,0,0,.25)}
-  .notice h2{font-size:20px;margin-bottom:12px}
-  .notice dl{margin:0;display:grid;gap:12px;font-size:15.5px;line-height:1.45}
-  .notice dt{font-weight:700}
-  .notice dd{margin:0;color:var(--ink-soft)}
+  .check input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--saffron)}
+  .permit{background:var(--cream);color:var(--ink);border-radius:8px;padding:24px 26px;box-shadow:0 30px 50px -30px #000;position:relative}
+  .permit::before{content:"";position:absolute;inset:7px;border:1.5px dashed rgba(27,18,51,.3);border-radius:4px;pointer-events:none}
+  .permit h2{font-size:18px;margin-bottom:12px}
+  .permit dl{margin:0;display:grid;gap:11px;font-size:15.5px;line-height:1.45}
+  .permit dt{font-weight:700}
+  .permit dd{margin:0;color:#4A4263}
   @media (max-width:820px){.door{grid-template-columns:1fr}}
   </style>
   <main id="app">
     <section class="door" id="door">
       <div>
-        <h1>Find the machine you would keep.</h1>
-        <p class="lede">You pick between two machines. The workshop builds new ones from your picks until you settle on one.</p>
-        <p class="who">A Capstone study at Minerva University by Mohammad Mahean Hasan, supervised by Prof. Engin Volkan.</p>
-        <form class="enter" id="enter" novalidate>
+        <h1>A night market between worlds.</h1>
+        <p class="lede">At this stall, machines are built to order. You pick between two, the forge builds new ones from your picks, and you leave with the one you would keep.</p>
+        <form class="enter glasspanel" id="enter" novalidate>
           <label class="field" for="pcode">Participant code, from the researcher
             <input id="pcode" name="pcode" autocomplete="off" maxlength="12" placeholder="P01" spellcheck="false">
+            <small>A code that starts with DEMO plays a demo. Demo picks are stored apart and never used in the study.</small>
           </label>
           <label class="check" for="agree"><input type="checkbox" id="agree" name="agree"> <span>I am 18 or older, I have read the notice, and I agree to take part.</span></label>
-          <div class="row"><button class="btn" id="start" type="submit" disabled>Enter the workshop</button></div>
+          <div class="row"><button class="btn" id="start" type="submit" disabled>Enter the bazaar</button></div>
+          <p class="who">A Capstone study at Minerva University by Mohammad Mahean Hasan, supervised by Prof. Engin Volkan.</p>
         </form>
       </div>
-      <aside class="notice" aria-labelledby="noticeTitle">
-        <h2 id="noticeTitle">Before you take part</h2>
+      <aside class="permit" aria-labelledby="permitTitle">
+        <h2 id="permitTitle">Before you take part</h2>
         <dl>
           <div><dt>What you will do</dt><dd>See two small machines at a time and pick the one that fits a single question. A run has at most 36 picks and takes about 5 minutes. You may be invited to play up to four runs, and later to rate up to 16 machines on short scales, which takes up to 20 minutes.</dd></div>
           <div><dt>What we record</dt><dd>Your picks, how long each pick took, the time of each pick, your answer when the game asks whether a machine is the one, and a participant code. No name, email or other detail about you.</dd></div>
@@ -108,139 +118,161 @@ main{flex:1;display:flex;flex-direction:column;width:100%;max-width:1080px;margi
 </div>
 
 <style>
-/* ---------- the brief before a run */
-.brief{margin:auto;max-width:640px;text-align:left;display:grid;gap:18px;padding:24px 0}
-.brief .q{font-size:clamp(32px,5.4vw,56px)}
-.brief ol{margin:0;padding-left:22px;display:grid;gap:6px;color:var(--ink-soft)}
+/* ---------- the order slip before a run */
+.brief{margin:auto;max-width:660px;display:grid;gap:18px;padding:28px}
+.brief .q{font-size:clamp(28px,4.8vw,48px);color:var(--cream)}
+.brief ol{margin:0;padding-left:22px;display:grid;gap:6px;color:var(--soft)}
 
-/* ---------- the bench */
-.scene{flex:1;display:flex;flex-direction:column;gap:clamp(10px,2vh,20px)}
-.sign{display:grid;gap:12px;justify-items:center;text-align:center}
-.question{font-size:clamp(26px,4.4vw,46px)}
-.steps{list-style:none;margin:0;padding:0;display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink-soft)}
-.steps li{display:flex;align-items:center;gap:10px}
-.steps li::before{content:"";width:11px;height:11px;border-radius:50%;border:2px solid var(--ink-soft)}
-.steps li + li{padding-left:0}
-.steps li:not(:last-child)::after{content:"";width:clamp(16px,5vw,44px);height:2px;background:var(--line)}
-.steps li.on{color:var(--ink);font-weight:700}
-.steps li.on::before{background:var(--enamel);border-color:var(--enamel)}
-.steps li.past::before{background:var(--ink-soft)}
-.status{min-height:26px;font-size:16px;color:var(--ink-soft);text-align:center}
-.status strong{color:var(--ink)}
+/* ---------- the stall */
+.scene{flex:1;display:flex;flex-direction:column;gap:clamp(8px,1.6vh,16px)}
+.signwrap{display:grid;justify-items:center;gap:12px}
+.sign{position:relative;padding:14px 28px;border-radius:16px;background:rgba(14,11,38,.86);border:2px solid var(--cyan);box-shadow:0 0 26px rgba(76,224,210,.4), inset 0 0 22px rgba(76,224,210,.14);text-align:center}
+.sign::before,.sign::after{content:"";position:absolute;top:-30px;width:2px;height:30px;background:linear-gradient(#0000,#8E86B5)}
+.sign::before{left:16%}.sign::after{right:16%}
+.question{font-size:clamp(21px,3.5vw,36px);color:var(--cream)}
+.steps{list-style:none;margin:0;padding:6px 14px;display:flex;gap:10px;align-items:center;font-size:15px;color:var(--soft);border-radius:999px;background:rgba(14,11,38,.66)}
+.steps li{display:flex;align-items:center;gap:8px}
+.steps li::before{content:"";width:11px;height:11px;border-radius:50%;border:2px solid var(--soft)}
+.steps li:not(:last-child)::after{content:"";width:clamp(12px,4vw,36px);height:2px;background:var(--line)}
+.steps li.on{color:var(--cream);font-weight:700}
+.steps li.on::before{background:var(--saffron);border-color:var(--saffron);box-shadow:0 0 12px var(--saffron)}
+.steps li.past::before{background:var(--soft)}
+.pips{display:inline-flex;gap:4px}
+.pips i{width:7px;height:7px;border-radius:2px;background:rgba(243,236,221,.28)}
+.pips i.lit{background:var(--coral);box-shadow:0 0 8px var(--coral)}
+.status{min-height:26px;font-size:16px;color:var(--text);text-align:center;text-shadow:0 1px 8px #000}
 
-.floor{position:relative;flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"left shelf right";gap:clamp(12px,3vw,36px);align-items:end;padding-bottom:22px;min-height:340px}
-.floor::after{content:"";position:absolute;left:50%;width:100vw;transform:translateX(-50%);bottom:0;height:96px;z-index:0;border-top:3px solid var(--wood-edge);
-  background:repeating-linear-gradient(92deg, rgba(120,84,40,.10) 0 2px, rgba(120,84,40,0) 2px 46px), linear-gradient(var(--wood), #CFA873);box-shadow:0 -14px 26px -18px rgba(29,41,37,.5)}
-.lamp{position:absolute;left:50%;top:-8px;width:2px;height:28px;background:var(--ink);z-index:1}
-.lamp::after{content:"";position:absolute;left:-23px;top:26px;width:48px;height:20px;border-radius:26px 26px 4px 4px;background:var(--enamel);box-shadow:0 3px 0 var(--brass)}
+.floor{position:relative;flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"left vault right";gap:clamp(12px,3vw,34px);align-items:end;padding-bottom:20px;min-height:330px}
+/* the counter */
+.floor::after{content:"";position:absolute;left:50%;width:100vw;transform:translateX(-50%);bottom:0;height:98px;z-index:0;border-top:3px solid var(--coral);
+  background:repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 2px, #0000 2px 64px), linear-gradient(#34205F,#130C30);box-shadow:0 -4px 26px rgba(255,92,122,.55), 0 120px 0 #130C30}
 .slot{position:relative;z-index:2;display:flex;justify-content:center}
 .slot.left{grid-area:left}.slot.right{grid-area:right}
-.stand{display:grid;gap:14px;justify-items:center;width:min(100%,330px);padding:0;border:0;background:none;cursor:pointer;transition:transform .32s cubic-bezier(.2,.8,.2,1), opacity .28s}
-.plate{display:block;width:100%;aspect-ratio:1/1.04;border-radius:18px 18px 10px 10px;background:var(--paper);box-shadow:0 0 0 1px var(--line), 0 26px 30px -24px rgba(29,41,37,.7);padding:4%;transition:box-shadow .2s}
-.plate svg{display:block;width:100%;height:100%}
-.chip{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;background:var(--enamel);color:var(--paper);font:700 16px/1 var(--body)}
-.stand:hover .plate{box-shadow:0 0 0 2px var(--enamel), 0 26px 30px -24px rgba(29,41,37,.7)}
-.stand:hover .chip{background:var(--enamel-deep)}
-.stand.in{animation:rise .34s cubic-bezier(.2,.8,.2,1) both}
+/* a display pod: cap, glass, lit base. Both pods are always identical. */
+.stand{position:relative;display:grid;justify-items:center;width:min(100%,318px);padding:0;border:0;background:none;cursor:pointer;transition:transform .34s cubic-bezier(.2,.8,.2,1), opacity .3s}
+.pod{display:grid;width:100%;--ring:var(--cyan)}
+.cap{height:13px;margin:0 24%;border-radius:10px 10px 0 0;background:linear-gradient(#5A4E90,#2A2152)}
+.glass{position:relative;display:block;aspect-ratio:1/1.03;border-radius:26px;overflow:hidden;padding:4%;
+  background:radial-gradient(95% 75% at 50% 32%, #FFFCF2, var(--pod) 62%, #E6DCC8);
+  box-shadow:0 0 0 3px #2A2152, 0 0 0 4.5px rgba(255,255,255,.22), 0 22px 44px -20px #000, inset 0 -20px 26px -20px rgba(60,40,90,.4);transition:box-shadow .2s, filter .35s}
+.glass svg{display:block;width:100%;height:100%}
+.glass::after{content:"";position:absolute;inset:0;background:linear-gradient(118deg, rgba(255,255,255,.5) 0 5%, #0000 13%);pointer-events:none}
+.base{height:20px;margin:-5px 12% 0;border-radius:4px 4px 36px 36px / 4px 4px 18px 18px;background:linear-gradient(#5A4E90,#1B1440);box-shadow:inset 0 -3px 0 var(--ring), 0 10px 22px -4px var(--ring);transition:box-shadow .2s}
+.chip{display:inline-flex;align-items:center;min-height:44px;margin-top:16px;padding:0 22px;border-radius:999px;background:var(--saffron);color:var(--ink);font:700 16px/1 var(--body);box-shadow:0 0 20px -4px rgba(255,182,72,.8)}
+.stand:hover .glass{box-shadow:0 0 0 3px var(--cyan), 0 0 26px rgba(76,224,210,.6), 0 22px 44px -20px #000, inset 0 -20px 26px -20px rgba(60,40,90,.4)}
+.stand:hover .chip{background:#FFC870}
+.stand.in{animation:rise .36s cubic-bezier(.2,.8,.2,1) both}
 .stand.won{transform:translateY(-12px)}
-.stand.won .plate{box-shadow:0 0 0 3px var(--enamel), 0 30px 34px -24px rgba(29,41,37,.7)}
-.stand.lost{transform:translateY(26px);opacity:0}
-.stand.out{transform:translateY(18px);opacity:0}
+.stand.won .pod{--ring:var(--saffron)}
+.stand.won .glass{box-shadow:0 0 0 3px var(--saffron), 0 0 34px rgba(255,182,72,.8), 0 22px 44px -20px #000}
+.stand.lost{transform:translateY(22px);opacity:0}
+.stand.lost .glass{filter:brightness(.45)}
+.stand.out{transform:translateY(16px);opacity:0}
 .stand[disabled]{cursor:default}
-@keyframes rise{from{transform:translateY(22px);opacity:0}to{transform:none;opacity:1}}
+@keyframes rise{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+.spark{position:absolute;left:50%;top:42%;width:8px;height:8px;border-radius:50%;background:var(--saffron);pointer-events:none;z-index:5;animation:spark .6s ease-out forwards}
+@keyframes spark{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
 
-/* the shelf: a 5 by 5 grid of cubbies, the MAP-Elites archive */
-.shelfwrap{grid-area:shelf;position:relative;z-index:2;align-self:center;display:grid;gap:8px;justify-items:center;padding-bottom:60px}
-.shelf{--c:clamp(34px,4.4vw,46px);display:grid;grid-template-columns:repeat(5,var(--c));grid-auto-rows:var(--c);gap:5px;padding:9px;border-radius:10px;background:#BFA06F;box-shadow:0 0 0 2px var(--wood-edge), 0 22px 28px -22px rgba(29,41,37,.6)}
-.cubby{position:relative;border-radius:5px;background:#8E7550;box-shadow:inset 0 5px 8px rgba(29,25,15,.45);display:grid;place-items:center;transition:box-shadow .2s}
-.cubby svg{width:88%;height:88%;filter:brightness(0);opacity:.42}
-.cubby.now{box-shadow:inset 0 5px 8px rgba(29,25,15,.45), 0 0 0 3px var(--paper)}
-.cubby.fresh{animation:fresh 1s ease-out}
-@keyframes fresh{0%{background:#F1DFA9}100%{background:#8E7550}}
-.shelfnote{font-size:14px;color:var(--ink-soft)}
+/* the parts vault: a 5 by 5 grid of lockers, the MAP-Elites archive */
+.vaultwrap{grid-area:vault;position:relative;z-index:2;align-self:center;display:grid;gap:8px;justify-items:center;padding-bottom:62px}
+.vault{--c:clamp(32px,4.2vw,44px);display:grid;grid-template-columns:repeat(5,var(--c));grid-auto-rows:var(--c);gap:5px;padding:10px;border-radius:14px;background:linear-gradient(#2E2460,#17103A);box-shadow:0 0 0 2px #4A3F7A, 0 0 28px -6px rgba(76,224,210,.5), 0 24px 34px -22px #000}
+.locker{border-radius:7px;background:#0D0926;box-shadow:inset 0 0 0 1px rgba(76,224,210,.22), inset 0 6px 10px rgba(0,0,0,.6);display:grid;place-items:center;transition:box-shadow .2s}
+.locker svg{width:86%;height:86%;filter:brightness(0) invert(1);opacity:.42}
+.locker.now{box-shadow:inset 0 0 0 2px var(--saffron), 0 0 14px rgba(255,182,72,.7)}
+.locker.fresh{animation:fresh 1.1s ease-out}
+@keyframes fresh{0%{background:#4CE0D2}100%{background:#0D0926}}
+.vaultnote{font-size:14px;color:var(--soft);text-shadow:0 1px 6px #000}
 
-/* the assembly: parents on the left, new machines on the right */
-.heap{display:grid;gap:10px;justify-items:center;width:min(100%,330px);padding-bottom:58px}
-.heap h3{font-size:18px}
-.heap .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(100%,250px)}
-.heap.new .tiles{grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,280px)}
-.tile{aspect-ratio:1;border-radius:12px;background:var(--paper);box-shadow:0 0 0 1px var(--line);padding:6%}
+/* the forge: each new machine and the two it was built from */
+.forge{grid-column:1/-1;position:relative;z-index:2;align-self:center;justify-self:center;width:min(100%,760px);padding:20px 22px;display:grid;gap:14px;margin-bottom:26px;border-color:rgba(255,92,122,.55);box-shadow:0 0 40px -8px rgba(255,92,122,.6), 0 24px 50px -30px #000}
+.forge h2{font-size:22px;color:var(--cream)}
+.recipes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 22px}
+.recipe{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:6px;align-items:center;font:700 20px/1 var(--display);color:var(--coral);animation:rise .4s cubic-bezier(.2,.8,.2,1) both}
+.tile{aspect-ratio:1;border-radius:12px;background:var(--pod);padding:5%;box-shadow:0 0 0 2px #2A2152}
 .tile svg{width:100%;height:100%;display:block}
-.heap.new .tile{background:#EFEBDD;animation:pop .36s cubic-bezier(.2,.9,.3,1.3) both}
-.heap.new .tile svg{filter:brightness(0);opacity:.3}
-@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
-.center{display:flex;justify-content:center;position:relative;z-index:2}
+.tile.wrap{background:#0D0926;box-shadow:inset 0 0 0 1px rgba(255,182,72,.5), 0 0 16px -4px rgba(255,182,72,.7)}
+.tile.wrap svg{filter:brightness(0) invert(1);opacity:.5}
+@media (max-width:720px){.recipes{grid-template-columns:1fr;gap:8px}.recipe{grid-template-columns:54px auto 54px auto 54px;justify-content:center}}
 
 /* the spotlight */
-.room.spot{background:radial-gradient(34% 40% at 50% 50%, rgba(255,244,214,.9), rgba(255,244,214,0) 100%), linear-gradient(#27342F,#1A2421)}
-.room.spot .bar{border-color:rgba(251,249,242,.18)}
-.room.spot .brand,.room.spot .where,.room.spot .quiet{color:var(--paper)}
-.spotlight{margin:auto;display:grid;gap:20px;justify-items:center;text-align:center;padding:10px 0 24px}
-.spotlight h1{font-size:clamp(34px,6vw,60px);color:var(--paper)}
-.spotlight p{color:var(--paper);max-width:34ch}
-.spotlight .plate{width:min(74vw,360px);animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.room.spot::before{content:"";position:fixed;inset:0;z-index:-1;background:
+  conic-gradient(from 168deg at 50% -8%, #0000 0deg, rgba(255,214,150,.26) 8deg, rgba(255,214,150,.34) 12deg, rgba(255,214,150,.26) 16deg, #0000 24deg),
+  radial-gradient(60% 60% at 50% 55%, rgba(8,6,24,.45), rgba(8,6,24,.9))}
+.spotlight{margin:auto;display:grid;gap:18px;justify-items:center;text-align:center;padding:6px 0 22px}
+.spotlight h1{font-size:clamp(30px,5.6vw,54px);font-weight:700;color:var(--cream);text-shadow:0 0 30px rgba(255,182,72,.7)}
+.spotlight .pod{width:min(72vw,340px);--ring:var(--saffron);animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.spotlight p{max-width:36ch}
 .spotlight .row{justify-content:center}
-.spotlight .btn{min-width:210px;border-color:var(--paper)}
+.spotlight .btn{min-width:210px}
 
-/* ---------- the card */
-.cardview{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,48px);align-items:start;margin:auto 0}
-.card{background:var(--paper);border-radius:14px;padding:18px 18px 20px;box-shadow:0 0 0 1px var(--line), 0 30px 40px -30px rgba(29,41,37,.7);display:grid;gap:12px}
-.card .face{border-radius:10px;background:#F1EEE2;aspect-ratio:1/1;padding:5%}
+/* ---------- the registry card */
+.cardview{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,44px);align-items:start;margin:auto 0}
+.card{position:relative;border-radius:22px;padding:3px;background:conic-gradient(from 210deg,var(--cyan),var(--saffron),var(--coral),#9B7BFF,var(--cyan));box-shadow:0 0 46px -10px rgba(76,224,210,.6), 0 30px 50px -30px #000}
+.card .in{border-radius:19px;background:var(--panel);padding:14px 14px 16px;display:grid;gap:12px}
+.card .face{border-radius:14px;aspect-ratio:1/1;padding:4%;background:radial-gradient(95% 75% at 50% 32%, #FFFCF2, var(--pod) 62%, #E6DCC8)}
 .card .face svg{width:100%;height:100%;display:block}
-.card .plateline{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-.card .name{font:700 34px/1 var(--display);letter-spacing:-.02em}
-.card .serial{font:700 14px/1 var(--body);letter-spacing:.08em;color:var(--brass);border:2px solid var(--brass);border-radius:4px;padding:5px 7px}
-.about{display:grid;gap:18px}
-.about h1{font-size:clamp(26px,3.6vw,38px)}
+.card .plateline{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.card .name{font:700 28px/1 var(--display);color:var(--cream)}
+.card .serial{font:700 13px/1 var(--body);letter-spacing:.1em;color:var(--saffron);border:1.5px solid var(--saffron);border-radius:6px;padding:6px 8px;white-space:nowrap}
+.card .stage{font-size:14px;color:var(--soft);min-height:20px}
+.about{display:grid;gap:16px;padding:22px}
+.about h1{font-size:clamp(22px,3.2vw,32px);color:var(--cream)}
 .traits{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-.traits li{padding:6px 12px;border-radius:999px;background:var(--paper);box-shadow:0 0 0 1px var(--line);font-size:15px}
-.tree{background:var(--paper);border-radius:10px;box-shadow:0 0 0 1px var(--line);padding:12px 12px 6px}
-.tree h3{font-size:16px;margin-bottom:6px}
+.traits li{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(243,236,221,.08);font-size:15px}
+.tree{background:var(--cream);border-radius:12px;padding:12px 12px 6px;color:var(--ink)}
+.tree h3{font:700 15px/1.2 var(--body);margin-bottom:6px}
 .tree svg{display:block;width:100%;height:auto}
-@media (max-width:820px){.cardview{grid-template-columns:1fr}.card{max-width:380px}}
+@media (max-width:820px){.cardview{grid-template-columns:1fr}.card{max-width:380px;justify-self:center;width:100%}}
 
-/* ---------- the collection */
-.collection{display:grid;gap:22px}
-.collection h1{font-size:clamp(28px,4.4vw,46px)}
+/* ---------- your stall, and the hall */
+.collection{display:grid;gap:22px;padding:24px}
+.collection h1{font-size:clamp(24px,3.8vw,40px);color:var(--cream)}
 .slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.mini{background:var(--paper);border-radius:12px;box-shadow:0 0 0 1px var(--line);padding:10px;display:grid;gap:6px}
-.mini .face{aspect-ratio:1;border-radius:8px;background:#F1EEE2;padding:5%}
+.mini{border-radius:14px;background:var(--panel);box-shadow:0 0 0 1px var(--line);padding:9px;display:grid;gap:6px}
+.mini .face{aspect-ratio:1;border-radius:10px;padding:4%;background:radial-gradient(95% 75% at 50% 32%, #FFFCF2, var(--pod) 62%, #E6DCC8)}
 .mini .face svg{width:100%;height:100%;display:block}
-.mini .name{font:700 19px/1.1 var(--display)}
-.mini .for{font-size:14px;color:var(--ink-soft)}
-.mini.empty{background:transparent;box-shadow:0 0 0 2px var(--line) inset;min-height:150px;place-items:center;color:var(--ink-soft);font-size:14px;text-align:center}
-.versus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:620px}
+.mini .name{font:600 15px/1.2 var(--display);color:var(--cream)}
+.mini .for{font-size:14px;color:var(--soft)}
+.mini.empty{background:transparent;box-shadow:0 0 0 2px var(--line) inset;min-height:150px;place-items:center;color:var(--soft);font-size:14px;text-align:center}
+.versus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:560px}
+.hall{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:12px}
 @media (max-width:720px){.slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* ---------- the control room */
-.control{display:grid;gap:20px}
-.control h1{font-size:clamp(26px,4vw,40px)}
+.control{display:grid;gap:18px;padding:24px;background:var(--cream);color:var(--ink);border-radius:16px;box-shadow:0 30px 50px -30px #000}
+.control h1{font-size:clamp(22px,3.4vw,34px)}
+.control .soft{color:#5A5275}
+.control .quiet{color:#5A5275}.control .quiet:hover{color:var(--ink)}
+.control .btn.plain{background:#fff;color:var(--ink);border-color:var(--ink)}
+.control .btn.sel{background:var(--ink);color:var(--cream);border-color:var(--ink);box-shadow:none}
 .figures{display:flex;flex-wrap:wrap;gap:10px 28px;font-size:16px}
-.figures b{font:700 24px/1 var(--display);font-variant-numeric:tabular-nums;margin-right:6px}
-.tablewrap{overflow-x:auto;background:var(--paper);border-radius:10px;box-shadow:0 0 0 1px var(--line)}
+.figures b{font:700 22px/1 var(--display);font-variant-numeric:tabular-nums;margin-right:6px}
+.tablewrap{overflow-x:auto;background:#fff;border-radius:10px;box-shadow:0 0 0 1px rgba(27,18,51,.16)}
 table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
-th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
-th{font-weight:700}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid rgba(27,18,51,.14);white-space:nowrap}
 td .thumb{width:38px;height:38px;display:inline-block;vertical-align:middle}
 td .thumb svg{width:100%;height:100%}
-textarea{width:100%;min-height:130px;border-radius:10px;border:1px solid var(--line);background:var(--paper);padding:10px;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
-.warn{color:#8A3A1E}
-.bigshelf{--c:clamp(40px,9vw,74px);display:grid;justify-content:start;grid-template-columns:92px repeat(5,var(--c));grid-auto-rows:var(--c);gap:5px;align-items:center;font-size:13px;color:var(--ink-soft)}
-.bigshelf .cell{height:100%;border-radius:6px;background:var(--paper);box-shadow:0 0 0 1px var(--line)}
+textarea{width:100%;min-height:130px;border-radius:10px;border:1px solid rgba(27,18,51,.25);background:#fff;padding:10px;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.warn{color:#A3301C!important}
+.bigshelf{--c:clamp(40px,9vw,72px);display:grid;justify-content:start;grid-template-columns:92px repeat(5,var(--c));grid-auto-rows:var(--c);gap:5px;align-items:center;font-size:13px;color:#5A5275}
+.bigshelf .cell{height:100%;border-radius:8px;background:var(--pod);box-shadow:0 0 0 1px rgba(27,18,51,.16)}
 .bigshelf .cell svg{width:100%;height:100%;display:block}
 .bigshelf .cell.none{background:transparent}
 
 @media (max-width:720px){
-  .floor{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"shelf shelf" "left right";align-items:end;gap:14px 12px}
-  .shelfwrap{padding-bottom:0;align-self:start}
-  .shelf{--c:26px;gap:4px;padding:7px}
-  .shelfnote,.lamp{display:none}
+  .floor{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"vault vault" "left right";gap:12px 12px}
+  .vaultwrap{padding-bottom:0;align-self:start}
+  .vault{--c:25px;gap:4px;padding:7px}
+  .vaultnote{display:none}
+  .floor::after{height:86px}
+  .glass{border-radius:20px}
+  .chip{min-height:42px;padding:0 16px;font-size:15px;margin-top:14px}
   .bar{gap:10px}
   .bar .where,.bar .quiet{font-size:14px}
-  .brand{font-size:18px}
-  .floor::after{height:84px}
-  .chip{min-height:42px;padding:0 16px;font-size:15px}
-  .heap{padding-bottom:50px}
+  .brand{font-size:14px}
+  .awning{--r:13px;height:30px;background:repeating-linear-gradient(90deg,var(--coral) 0 26px,#FFE0B0 26px 52px)}
+  .sign{padding:12px 16px}
+  .forge{margin-bottom:8px;padding:16px}
 }
 </style>
 
@@ -250,17 +282,19 @@ textarea{width:100%;min-height:130px;border-radius:10px;border:1px solid var(--l
 // ======================================================================= the game
 (() => {
 // Storage. Every run is rebuilt from its seed, question, picks and answers with replayRun(),
-// so those are all that is stored: one document per run in "w-runs" and one per pick in
-// "w-picks" (artifact capability "db"), with a copy in this browser.
-// STUDY_OPEN stays false until the Minerva IRB has approved the protocol. While it is false the
-// game is a preview: records go to separate "preview-" collections and a banner says so.
-const STUDY_OPEN = false;
-const NS = STUDY_OPEN ? "" : "preview-";
-const STORE_KEY = `mochi-${NS}workshop-v2`;
+// so those are all that is stored: one document per run in "b-runs" and one per pick in
+// "b-picks" (artifact capability "db"), with a copy in this browser.
+// The study is open: the Minerva IRB approved the protocol in December 2026. A participant code
+// that starts with DEMO or TEST plays a demo. Demo records go to separate "preview-" collections
+// and are never part of the study data.
+const STUDY_OPEN = true;
+const isDemo = (code) => !STUDY_OPEN || /^(DEMO|TEST)/i.test(code);
+const STORE_KEY = "mochi-bazaar-v3";
 const RUNS_PER_PERSON = 4;
 const app = document.getElementById("app");
 const room = document.querySelector(".room");
 const where = document.getElementById("where");
+const note = document.getElementById("note");
 const doorHTML = app.innerHTML;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -278,6 +312,7 @@ let busy = false;
 let shownAt = 0;
 let lastShelf = {};
 let view = "door";
+let morphTimer = 0;
 
 // ----------------------------------------------------------------- storage
 function loadStore() {
@@ -308,22 +343,24 @@ function queueWrite(path, data) {
   });
 }
 
-const runDoc = (e) => ({ id: e.id, participant: e.participant, question: e.question, seed: e.seed, engine: ENGINE_VERSION, startedAt: e.startedAt, endedAt: e.endedAt ?? null, ended: e.ended ?? null, final: e.final ?? null, picks: e.picks.length, answers: e.answers });
+const nsOf = (e) => (e.preview ? "preview-" : "");
+const runPath = (e) => `${nsOf(e)}b-runs/${e.id}`;
 const pickKey = (id, n) => `${id}-${String(n).padStart(2, "0")}`;
-const pickPath = (id, n) => `${NS}w-picks/${pickKey(id, n)}`;
+const pickPath = (e, n) => `${nsOf(e)}b-picks/${pickKey(e.id, n)}`;
+const runDoc = (e) => ({ id: e.id, participant: e.participant, question: e.question, seed: e.seed, engine: ENGINE_VERSION, startedAt: e.startedAt, endedAt: e.endedAt ?? null, ended: e.ended ?? null, final: e.final ?? null, picks: e.picks.length, answers: e.answers });
 const pickDoc = (e, p) => ({ key: pickKey(e.id, p.n), run: e.id, participant: e.participant, question: e.question, ...p });
 
 // Keep the stored entry of the live run in step with the engine and write what changed.
 function persist(writePick) {
-  const e = store.runs[run.id] || (store.runs[run.id] = { id: run.id, participant: run.participant, question: run.question, seed: run.seed, startedAt: run.startedAt, picks: [], answers: [] });
+  const e = store.runs[run.id] || (store.runs[run.id] = { id: run.id, participant: run.participant, question: run.question, seed: run.seed, startedAt: run.startedAt, preview: !!run.preview, picks: [], answers: [] });
   e.picks = run.picks.map((p) => ({ ...p }));
   e.answers = run.answers.map((a) => ({ ...a }));
   e.ended = run.ended;
   e.final = run.final;
   if (run.ended && !e.endedAt) e.endedAt = new Date().toISOString();
   saveStore();
-  if (writePick) queueWrite(pickPath(run.id, writePick.n), pickDoc(run, writePick));
-  queueWrite(`${NS}w-runs/${run.id}`, runDoc(e));
+  if (writePick) queueWrite(pickPath(e, writePick.n), pickDoc(e, writePick));
+  queueWrite(runPath(e), runDoc(e));
 }
 
 async function fetchAll(collection, field) {
@@ -345,14 +382,16 @@ async function fetchAll(collection, field) {
 async function sync() {
   if (!db) return;
   try {
-    const metas = await fetchAll(`${NS}w-runs`, "id");
-    const picks = await fetchAll(`${NS}w-picks`, "key");
     const remote = {};
-    for (const m of metas) {
-      if (!m || typeof m.id !== "string" || !QUESTIONS[m.question]) continue;
-      remote[m.id] = { id: m.id, participant: String(m.participant ?? ""), question: m.question, seed: Number(m.seed) >>> 0, startedAt: m.startedAt ?? null, endedAt: m.endedAt ?? null, ended: m.ended ?? null, final: m.final ?? null, picks: [], answers: Array.isArray(m.answers) ? m.answers.map((a) => ({ after: Number(a.after), yes: !!a.yes, at: a.at ?? null })) : [] };
+    for (const ns of ["", "preview-"]) {
+      const metas = await fetchAll(`${ns}b-runs`, "id");
+      const picks = await fetchAll(`${ns}b-picks`, "key");
+      for (const m of metas) {
+        if (!m || typeof m.id !== "string" || !QUESTIONS[m.question]) continue;
+        remote[m.id] = { id: m.id, participant: String(m.participant ?? ""), question: m.question, seed: Number(m.seed) >>> 0, startedAt: m.startedAt ?? null, endedAt: m.endedAt ?? null, ended: m.ended ?? null, final: m.final ?? null, preview: ns !== "", picks: [], answers: Array.isArray(m.answers) ? m.answers.map((a) => ({ after: Number(a.after), yes: !!a.yes, at: a.at ?? null })) : [] };
+      }
+      for (const p of picks) if (remote[p.run]) remote[p.run].picks.push({ n: Number(p.n), phase: p.phase, gen: Number(p.gen), left: String(p.left), right: String(p.right), chosen: String(p.chosen), side: p.side, ms: p.ms ?? null, at: p.at ?? null, check: p.check ?? null });
     }
-    for (const p of picks) if (remote[p.run]) remote[p.run].picks.push({ n: Number(p.n), phase: p.phase, gen: Number(p.gen), left: String(p.left), right: String(p.right), chosen: String(p.chosen), side: p.side, ms: p.ms ?? null, at: p.at ?? null, check: p.check ?? null });
     for (const r of Object.values(remote)) r.picks.sort((a, b) => a.n - b.n);
     for (const [id, r] of Object.entries(remote)) {
       const local = store.runs[id];
@@ -360,8 +399,8 @@ async function sync() {
     }
     for (const [id, local] of Object.entries(store.runs)) {
       const have = remote[id] ? remote[id].picks.length : 0;
-      for (const p of local.picks.slice(have)) queueWrite(pickPath(id, p.n), pickDoc(local, p));
-      if (!remote[id] || have < local.picks.length || remote[id].answers.length < local.answers.length) queueWrite(`${NS}w-runs/${id}`, runDoc(local));
+      for (const p of local.picks.slice(have)) queueWrite(pickPath(local, p.n), pickDoc(local, p));
+      if (!remote[id] || have < local.picks.length || remote[id].answers.length < local.answers.length) queueWrite(runPath(local), runDoc(local));
     }
     storeMode = "database";
     storeNote = "";
@@ -380,12 +419,14 @@ function rebuild(entries) {
     try {
       const r = replayRun(e, e.picks, e.answers);
       r.startedAt = e.startedAt;
+      r.preview = !!e.preview;
       good.push(r);
     } catch (err) { bad.push({ id: e.id, why: err.message }); }
   }
   return { good, bad };
 }
-const entriesOf = (code) => Object.values(store.runs).filter((e) => e.participant === code).sort((a, b) => String(a.startedAt).localeCompare(String(b.startedAt)));
+const finished = (e) => e.ended === "confirmed" || e.ended === "cap";
+const entriesOf = (code) => Object.values(store.runs).filter((e) => e.participant === code && !!e.preview === isDemo(code)).sort((a, b) => String(a.startedAt).localeCompare(String(b.startedAt)));
 
 (async () => {
   try {
@@ -400,11 +441,20 @@ const entriesOf = (code) => Object.values(store.runs).filter((e) => e.participan
   }
 })();
 
-// ----------------------------------------------------------------- the door
+function setScene(name) {
+  view = name;
+  cancelAnimationFrame(morphTimer);
+  room.classList.toggle("spot", name === "spotlight");
+  const demo = me && isDemo(me) && name !== "door" && name !== "control";
+  note.hidden = !demo;
+  note.textContent = demo ? "Demo run. Nothing you pick here is used in the study." : "";
+}
+
+// ----------------------------------------------------------------- the gate
 function showDoor() {
-  view = "door";
   run = null;
-  room.classList.remove("spot");
+  me = null;
+  setScene("door");
   where.textContent = "";
   app.innerHTML = doorHTML;
   const agree = document.getElementById("agree");
@@ -442,32 +492,32 @@ function nextStep() {
     try {
       run = replayRun(open, open.picks, open.answers);
       run.startedAt = open.startedAt;
+      run.preview = !!open.preview;
       lastShelf = {};
       if (run.phase === "spotlight") showSpotlight(); else showBench();
       return;
     } catch (e) { open.ended = "broken"; saveStore(); }
   }
-  const done = mine.filter((e) => e.ended === "confirmed" || e.ended === "cap").length;
+  const done = mine.filter(finished).length;
   if (done >= RUNS_PER_PERSON) showCollection();
   else showBrief(done);
 }
 
-// ----------------------------------------------------------------- the brief
+// ----------------------------------------------------------------- the order slip
 function showBrief(index) {
-  view = "brief";
-  room.classList.remove("spot");
+  setScene("brief");
   const q = questionFor(me, index);
-  where.textContent = `Run ${index + 1} of ${RUNS_PER_PERSON}`;
+  where.textContent = `Order ${index + 1} of ${RUNS_PER_PERSON}`;
   app.innerHTML = `
-  <section class="brief">
-    <p class="soft">Run ${index + 1} of ${RUNS_PER_PERSON}. One question for the whole run:</p>
+  <section class="brief glasspanel">
+    <p class="soft">Order ${index + 1} of ${RUNS_PER_PERSON}. One question for the whole run:</p>
     <h1 class="q">${esc(QUESTIONS[q].text)}</h1>
     <ol>
-      <li>Pick one of two machines. There is no right answer.</li>
-      <li>Every few picks, the workshop builds new machines from the ones you chose.</li>
-      <li>The run ends when you have found the one. It takes about 25 picks.</li>
+      <li>Browse. Pick one of two machines from the market. There is no right answer.</li>
+      <li>Forge. Three times, the forge builds new machines from the ones you chose.</li>
+      <li>Showcase. One machine holds the stand until another beats it. It ends when you have found the one.</li>
     </ol>
-    <div class="row"><button class="btn" id="go" type="button">Start</button></div>
+    <div class="row"><button class="btn" id="go" type="button">Open the stall</button></div>
   </section>`;
   document.getElementById("go").addEventListener("click", () => startRun(q));
 }
@@ -478,73 +528,85 @@ function startRun(question) {
   const id = `r${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36).padStart(2, "0")}`;
   run = newRun({ seed: seedBox[0], question, id, participant: me });
   run.startedAt = new Date().toISOString();
+  run.preview = isDemo(me);
   lastShelf = {};
   persist(null);
   showBench();
 }
 
-// ----------------------------------------------------------------- the bench
-const STEP_OF = { explore: 0, refine: 1, final: 2, spotlight: 2, done: 2 };
-function stepsHTML(phase) {
-  const at = STEP_OF[phase];
-  return ["Explore", "Refine", "Final"].map((s, i) => `<li class="${i === at ? "on" : i < at ? "past" : ""}"${i === at ? ' aria-current="step"' : ""}>${s}</li>`).join("");
+// ----------------------------------------------------------------- the stall
+function stepsHTML(phase, gen) {
+  const at = { explore: 0, refine: 1, final: 2, spotlight: 2, done: 2 }[phase];
+  const n = run.config.refineGenerations;
+  const pips = `<span class="pips" aria-label="Forge round ${Math.min(gen, n)} of ${n}">${Array.from({ length: n }, (_, i) => `<i class="${i < gen ? "lit" : ""}"></i>`).join("")}</span>`;
+  return ["Browse", `Forge ${pips}`, "Showcase"].map((s, i) => `<li class="${i === at ? "on" : i < at ? "past" : ""}"${i === at ? ' aria-current="step"' : ""}>${s}</li>`).join("");
 }
 
-function shelfHTML(now = []) {
+function vaultHTML(now = []) {
   let h = "";
-  const fresh = [];
+  const seen = [];
+  const hadAny = Object.keys(lastShelf).length > 0;
   for (let row = GRID - 1; row >= 0; row--) {
     for (let col = 0; col < GRID; col++) {
       const cell = `${col},${row}`;
       const id = run.archive[cell];
-      const isNew = id && lastShelf[cell] !== undefined && lastShelf[cell] !== id;
-      const cls = ["cubby", now.includes(cell) ? "now" : "", isNew || (id && lastShelf[cell] === undefined && Object.keys(lastShelf).length) ? "fresh" : ""].join(" ");
-      h += `<div class="${cls}">${id ? renderSVG(run.creatures[id].genes, { size: 40 }) : ""}</div>`;
-      if (id) fresh.push([cell, id]);
+      const fresh = id && hadAny && lastShelf[cell] !== id;
+      h += `<div class="locker${now.includes(cell) ? " now" : ""}${fresh ? " fresh" : ""}">${id ? renderSVG(run.creatures[id].genes, { size: 40 }) : ""}</div>`;
+      if (id) seen.push([cell, id]);
     }
   }
-  lastShelf = Object.fromEntries(fresh);
+  lastShelf = Object.fromEntries(seen);
   return h;
 }
 
 function showBench() {
-  view = "bench";
-  room.classList.remove("spot");
-  const done = entriesOf(me).filter((e) => e.ended === "confirmed" || e.ended === "cap").length;
-  where.textContent = `Run ${Math.min(done + 1, RUNS_PER_PERSON)} of ${RUNS_PER_PERSON}`;
+  setScene("bench");
+  const done = entriesOf(me).filter(finished).length;
+  where.textContent = `Order ${Math.min(done + 1, RUNS_PER_PERSON)} of ${RUNS_PER_PERSON}`;
   app.innerHTML = `
   <section class="scene">
-    <div class="sign">
-      <h1 class="question">${esc(QUESTIONS[run.question].text)}</h1>
+    <div class="signwrap">
+      <div class="sign"><h1 class="question">${esc(QUESTIONS[run.question].text)}</h1></div>
       <ol class="steps" id="steps" aria-label="Stage of the run"></ol>
     </div>
     <p class="status" id="status" aria-live="polite"></p>
-    <div class="floor">
-      <span class="lamp" aria-hidden="true"></span>
-      <div class="slot left" id="slotL"></div>
-      <div class="shelfwrap" aria-hidden="true"><div class="shelf" id="shelf"></div><p class="shelfnote">The shelf</p></div>
-      <div class="slot right" id="slotR"></div>
-    </div>
+    <div class="floor" id="floor"></div>
   </section>`;
   renderPair();
 }
 
+const podHTML = (genes, size, title = "") => `<span class="pod"><span class="cap"></span><span class="glass">${renderSVG(genes, { size, title })}</span><span class="base"></span></span>`;
 function standHTML(id, side) {
-  return `<button class="stand in" type="button" data-side="${side}" aria-label="Choose the machine on the ${side}">
-    <span class="plate">${renderSVG(run.creatures[id].genes, { size: 300 })}</span><span class="chip">Choose</span></button>`;
+  return `<button class="stand in" type="button" data-side="${side}" aria-label="Choose the machine on the ${side}">${podHTML(run.creatures[id].genes, 300)}<span class="chip">Choose</span></button>`;
 }
 
 function renderPair() {
   const d = nextDuel(run);
   if (!d) return;
-  document.getElementById("steps").innerHTML = stepsHTML(run.phase);
+  document.getElementById("steps").innerHTML = stepsHTML(run.phase, run.gen);
   document.getElementById("status").textContent = run.picks.length === 0 ? "Tap a machine, or press the left or right arrow key." : "";
-  document.getElementById("shelf").innerHTML = shelfHTML([run.creatures[d.left].cell, run.creatures[d.right].cell]);
-  document.getElementById("slotL").innerHTML = standHTML(d.left, "left");
-  document.getElementById("slotR").innerHTML = standHTML(d.right, "right");
+  document.getElementById("floor").innerHTML = `
+    <div class="slot left">${standHTML(d.left, "left")}</div>
+    <div class="vaultwrap" aria-hidden="true"><div class="vault">${vaultHTML([run.creatures[d.left].cell, run.creatures[d.right].cell])}</div><p class="vaultnote">Parts vault</p></div>
+    <div class="slot right">${standHTML(d.right, "right")}</div>`;
   for (const b of app.querySelectorAll(".stand")) b.addEventListener("click", () => choose(b.dataset.side));
   busy = false;
   shownAt = performance.now();
+}
+
+function sparks(stand) {
+  if (still) return;
+  for (let i = 0; i < 14; i++) {
+    const s = document.createElement("span");
+    const a = (i / 14) * Math.PI * 2;
+    const r = 90 + Math.random() * 70;
+    s.className = "spark";
+    s.style.setProperty("--dx", `${Math.cos(a) * r}px`);
+    s.style.setProperty("--dy", `${Math.sin(a) * r}px`);
+    s.style.background = ["#FFB648", "#FF5C7A", "#4CE0D2"][i % 3];
+    stand.appendChild(s);
+    setTimeout(() => s.remove(), 650);
+  }
 }
 
 async function choose(side) {
@@ -557,14 +619,19 @@ async function choose(side) {
   persist(pick);
   // Animation starts only after the pick is recorded.
   const stands = [...app.querySelectorAll(".stand")];
-  stands.forEach((b) => { b.disabled = true; b.classList.remove("in"); b.classList.add(b.dataset.side === side ? "won" : "lost"); });
-  await wait(420);
+  stands.forEach((b) => {
+    b.disabled = true;
+    b.classList.remove("in");
+    b.classList.add(b.dataset.side === side ? "won" : "lost");
+    if (b.dataset.side === side) sparks(b);
+  });
+  await wait(460);
   stands.forEach((b) => b.classList.add("out"));
   await wait(200);
   if (view !== "bench") return;
   if (!event) renderPair();
-  else if (event.type === "generation") showAssembly(event);
-  else if (event.type === "final") showFinalNote();
+  else if (event.type === "generation") showForge(event);
+  else if (event.type === "final") showShowcaseNote();
   else if (event.type === "spotlight") showSpotlight();
   else showCard(run.id);
 }
@@ -575,28 +642,40 @@ document.addEventListener("keydown", (ev) => {
   if (ev.key === "ArrowRight") { ev.preventDefault(); choose("right"); }
 });
 
-// Between generations: the machines that were used as parents, and the new machines under wraps.
-function showAssembly(event) {
-  document.getElementById("steps").innerHTML = stepsHTML("refine");
-  document.getElementById("shelf").innerHTML = shelfHTML([]);
-  const parents = event.parents.slice(0, 4);
-  document.getElementById("slotL").innerHTML = `<div class="heap"><h3>From your picks</h3><div class="tiles">${parents.map((id) => `<div class="tile">${renderSVG(run.creatures[id].genes, { size: 110 })}</div>`).join("")}</div></div>`;
-  document.getElementById("slotR").innerHTML = `<div class="heap new"><h3>New machines</h3><div class="tiles">${event.children.map((id, i) => `<div class="tile" style="animation-delay:${0.25 + i * 0.16}s">${renderSVG(run.creatures[id].genes, { size: 90 })}</div>`).join("")}</div></div>`;
-  interlude(`<strong>Building generation ${event.gen}.</strong> ${event.gen === 1 ? "Parts from the machines you chose become new machines." : "The changes are smaller this time."}`, 3000);
+// The forge: every new machine with the two it was built from. New machines stay under wraps
+// until they reach the stand, so each is first seen in a fair pair.
+function showForge(event) {
+  const n = run.config.refineGenerations;
+  document.getElementById("steps").innerHTML = stepsHTML("refine", event.gen);
+  document.getElementById("status").textContent = "";
+  const tile = (id, wrap) => `<div class="tile${wrap ? " wrap" : ""}">${renderSVG(run.creatures[id].genes, { size: 96 })}</div>`;
+  const line = event.gen === 1 ? "Each new machine takes parts from two machines on the vault." : event.gen < n ? "Built again from your strongest picks. The changes are smaller this time." : "The last forge round. The changes are finer still.";
+  document.getElementById("floor").innerHTML = `
+  <div class="forge glasspanel">
+    <div><h2>The forge, round ${event.gen} of ${n}</h2><p class="soft">${line}</p></div>
+    <div class="recipes">${event.children.map((id, i) => {
+      const [a, b] = run.creatures[id].parents;
+      return `<div class="recipe" style="animation-delay:${(0.15 + i * 0.3).toFixed(2)}s">${tile(a)}<span>+</span>${tile(b)}<span>=</span>${tile(id, true)}</div>`;
+    }).join("")}</div>
+    <div class="row"><button class="btn" id="onward" type="button">Back to the stand</button></div>
+  </div>`;
+  lastShelf = Object.fromEntries(Object.entries(run.archive));
+  interlude(4600);
 }
 
-function showFinalNote() {
-  document.getElementById("steps").innerHTML = stepsHTML("final");
-  document.getElementById("shelf").innerHTML = shelfHTML([]);
-  document.getElementById("slotL").innerHTML = "";
-  document.getElementById("slotR").innerHTML = "";
-  interlude("<strong>The final.</strong> One machine now stays on the bench until another beats it. Three wins in a row settles it.", 3200);
+function showShowcaseNote() {
+  document.getElementById("steps").innerHTML = stepsHTML("final", run.config.refineGenerations);
+  document.getElementById("status").textContent = "";
+  document.getElementById("floor").innerHTML = `
+  <div class="forge glasspanel">
+    <div><h2>The showcase</h2><p class="soft">One machine now holds the stand until another beats it. Three wins in a row settles it.</p></div>
+    <div class="row"><button class="btn" id="onward" type="button">Begin</button></div>
+  </div>`;
+  interlude(3600);
 }
 
-// A short pause with a line of text. It moves on by itself, or at once on Continue.
-function interlude(html, ms) {
-  const status = document.getElementById("status");
-  status.innerHTML = `${html} <button class="quiet" id="onward" type="button">Continue</button>`;
+// A short pause. It moves on by itself, or at once on the button.
+function interlude(ms) {
   let gone = false;
   const go = () => {
     if (gone || view !== "bench") return;
@@ -609,13 +688,12 @@ function interlude(html, ms) {
 
 // ----------------------------------------------------------------- the spotlight
 function showSpotlight() {
-  view = "spotlight";
-  room.classList.add("spot");
+  setScene("spotlight");
   const c = run.creatures[run.champion];
   app.innerHTML = `
   <section class="spotlight">
     <h1>Is this the one?</h1>
-    <span class="plate">${renderSVG(c.genes, { size: 360, title: "The machine that won three in a row" })}</span>
+    ${podHTML(c.genes, 360, "The machine that won three in a row")}
     <p>It has won three in a row. ${esc(QUESTIONS[run.question].text)}</p>
     <div class="row">
       <button class="btn plain" id="no" type="button"${run.picks.length >= run.config.maxDuels ? " hidden" : ""}>Keep looking</button>
@@ -633,69 +711,108 @@ function showSpotlight() {
   document.getElementById("no").addEventListener("click", () => answer(false));
 }
 
-// ----------------------------------------------------------------- the card
+// ----------------------------------------------------------------- the registry card
 const inner = (svg) => svg.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
+const genName = (r, g) => (g === 0 ? "Market" : g > r.config.refineGenerations ? "Showcase" : `Forge ${g}`);
 
 // The family tree as one SVG: a row per generation, oldest at the top.
 function treeSVG(r, id) {
   const ids = ancestry(r, id);
   const gens = [...new Set(ids.map((x) => r.creatures[x].gen))].sort((a, b) => a - b);
-  const W = 560, rowH = 92, size = 62;
+  const W = 560, rowH = 88, size = 60;
   const pos = {};
   gens.forEach((g, row) => {
     const inRow = ids.filter((x) => r.creatures[x].gen === g);
-    inRow.forEach((x, i) => (pos[x] = { x: 118 + ((W - 118) * (i + 0.5)) / inRow.length, y: 12 + row * rowH + size / 2 }));
+    inRow.forEach((x, i) => (pos[x] = { x: 112 + ((W - 112) * (i + 0.5)) / inRow.length, y: 10 + row * rowH + size / 2 }));
   });
   let lines = "", nodes = "", labels = "";
   for (const x of ids) for (const p of r.creatures[x].parents || []) {
-    if (pos[p]) lines += `<line x1="${pos[p].x.toFixed(1)}" y1="${(pos[p].y + size / 2 - 4).toFixed(1)}" x2="${pos[x].x.toFixed(1)}" y2="${(pos[x].y - size / 2 + 4).toFixed(1)}" stroke="#1D2925" stroke-opacity=".35" stroke-width="1.5"/>`;
+    if (pos[p]) lines += `<line x1="${pos[p].x.toFixed(1)}" y1="${(pos[p].y + size / 2 - 4).toFixed(1)}" x2="${pos[x].x.toFixed(1)}" y2="${(pos[x].y - size / 2 + 4).toFixed(1)}" stroke="#1B1233" stroke-opacity=".4" stroke-width="1.5"/>`;
   }
   for (const x of ids) {
     const p = pos[x];
-    nodes += `<g transform="translate(${(p.x - size / 2).toFixed(1)} ${(p.y - size / 2).toFixed(1)}) scale(${size / 200})">${x === id ? '<circle cx="100" cy="100" r="104" fill="none" stroke="#1F5F5B" stroke-width="7"/>' : ""}${inner(renderSVG(r.creatures[x].genes))}</g>`;
+    nodes += `<g transform="translate(${(p.x - size / 2).toFixed(1)} ${(p.y - size / 2).toFixed(1)}) scale(${size / 200})">${x === id ? '<circle cx="100" cy="100" r="106" fill="none" stroke="#FF5C7A" stroke-width="8"/>' : ""}${inner(renderSVG(r.creatures[x].genes))}</g>`;
   }
   gens.forEach((g, row) => {
-    const name = g === 0 ? "Founders" : g > r.config.refineGenerations ? "Final builds" : `Generation ${g}`;
-    labels += `<text x="0" y="${12 + row * rowH + size / 2 + 5}" font-family="Figtree, Avenir Next, sans-serif" font-size="17" fill="#56615B">${name}</text>`;
+    labels += `<text x="0" y="${10 + row * rowH + size / 2 + 5}" font-family="Figtree, Avenir Next, sans-serif" font-size="17" fill="#4A4263">${genName(r, g)}</text>`;
   });
-  const H = 12 + gens.length * rowH - (rowH - size) + 10;
+  const H = 10 + gens.length * rowH - (rowH - size) + 10;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Family tree of this machine">${lines}${nodes}${labels}</svg>`;
 }
 
+// One line of descent from a market machine to the final one, for the "watch it evolve" film.
+function descent(r, id) {
+  const path = [id];
+  for (let x = id; r.creatures[x].parents && r.creatures[x].parents.length; ) {
+    x = [...r.creatures[x].parents].sort((a, b) => r.creatures[b].gen - r.creatures[a].gen || r.strength[b] - r.strength[a])[0];
+    path.unshift(x);
+  }
+  return path;
+}
+
+function playMorph(r, face, stage, done) {
+  const path = descent(r, r.final);
+  const frames = path.map((x) => r.creatures[x]);
+  const HOLD = 650, MOVE = 900;
+  const total = frames.length * HOLD + (frames.length - 1) * MOVE;
+  const t0 = performance.now();
+  const tick = (now) => {
+    const t = Math.min(now - t0, total);
+    const seg = Math.min(frames.length - 1, Math.floor(t / (HOLD + MOVE)));
+    const local = t - seg * (HOLD + MOVE);
+    const a = frames[seg];
+    const b = frames[Math.min(seg + 1, frames.length - 1)];
+    const k = local <= HOLD ? 0 : Math.min(1, (local - HOLD) / MOVE);
+    const e = k * k * (3 - 2 * k);
+    face.innerHTML = renderSVG(a.genes.map((v, i) => v + (b.genes[i] - v) * e), { size: 420 });
+    stage.textContent = k === 0 || seg === frames.length - 1 ? `${genName(r, a.gen)}${seg === frames.length - 1 ? ": yours" : ""}` : `${genName(r, a.gen)} to ${genName(r, b.gen)}`;
+    if (t < total && view === "card") morphTimer = requestAnimationFrame(tick);
+    else done();
+  };
+  morphTimer = requestAnimationFrame(tick);
+}
+
 function showCard(runId) {
-  view = "card";
-  room.classList.remove("spot");
+  setScene("card");
   const { good } = rebuild([store.runs[runId]]);
   const r = good[0];
   if (!r || !r.final) return nextStep();
   const g = r.creatures[r.final].genes;
   const name = creatureName(g);
-  const generations = new Set(ancestry(r, r.final).map((x) => r.creatures[x].gen)).size;
-  const mineDone = entriesOf(me).filter((e) => e.ended === "confirmed" || e.ended === "cap").length;
+  const steps = descent(r, r.final).length;
+  const mineDone = entriesOf(me).filter(finished).length;
   const forLine = r.question === "home" ? "The machine you would have at home" : "The machine you would trust";
   const endLine = r.ended === "confirmed"
     ? `You settled on it after ${r.picks.length} picks.`
-    : `The run reached its limit of ${r.config.maxDuels} picks. This machine was holding the bench.`;
-  where.textContent = `Run ${Math.min(mineDone, RUNS_PER_PERSON)} of ${RUNS_PER_PERSON} done`;
+    : `The run reached its limit of ${r.config.maxDuels} picks. This machine was holding the stand.`;
+  where.textContent = `${Math.min(mineDone, RUNS_PER_PERSON)} of ${RUNS_PER_PERSON} orders done`;
   app.innerHTML = `
   <section class="cardview">
-    <div class="card" id="card">
-      <div class="face">${renderSVG(g, { size: 420, title: name })}</div>
+    <div class="card"><div class="in">
+      <div class="face" id="face">${renderSVG(g, { size: 420, title: name })}</div>
       <div class="plateline"><span class="name">${esc(name)}</span><span class="serial">${esc(serialOf(g))}</span></div>
-    </div>
-    <div class="about">
+      <div class="stage" id="stage" role="status"></div>
+    </div></div>
+    <div class="about glasspanel">
       <h1>${forLine}</h1>
-      <p>${endLine} Its family spans ${generations} ${generations === 1 ? "generation" : "generations"}.</p>
-      <ul class="traits">${traitWords(g).map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
-      <div class="tree"><h3>Family tree</h3>${treeSVG(r, r.final)}</div>
+      <p>${endLine}</p>
+      <ul class="traits">${traitWords(g, 6).map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+      <div class="tree"><h3>Where it came from</h3>${treeSVG(r, r.final)}</div>
       <div class="row">
-        <button class="btn" id="onward" type="button">${mineDone >= RUNS_PER_PERSON ? "See your collection" : "Next run"}</button>
+        <button class="btn" id="onward" type="button">${mineDone >= RUNS_PER_PERSON ? "See your stall" : "Next order"}</button>
+        <button class="btn plain" id="film" type="button"${steps < 2 ? " hidden" : ""}>Watch it evolve</button>
         <button class="btn plain" id="save" type="button" hidden>Save the card</button>
         <span class="soft" id="saveMsg" role="status"></span>
       </div>
     </div>
   </section>`;
   document.getElementById("onward").addEventListener("click", nextStep);
+  const film = document.getElementById("film");
+  film.addEventListener("click", () => {
+    film.disabled = true;
+    cancelAnimationFrame(morphTimer);
+    playMorph(r, document.getElementById("face"), document.getElementById("stage"), () => { film.disabled = false; });
+  });
   const save = document.getElementById("save");
   if (downloads || window.self === window.top) {
     save.hidden = false;
@@ -708,24 +825,29 @@ async function saveCard(r, name) {
   const msg = document.getElementById("saveMsg");
   try {
     const g = r.creatures[r.final].genes;
-    const W = 900, H = 1180;
+    const W = 900, H = 1200;
     const cv = document.createElement("canvas");
     cv.width = W; cv.height = H;
     const ctx = cv.getContext("2d");
-    ctx.fillStyle = "#FBF9F2"; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "#F1EEE2"; ctx.beginPath(); ctx.roundRect(50, 50, 800, 800, 26); ctx.fill();
+    const edge = ctx.createLinearGradient(0, 0, W, H);
+    edge.addColorStop(0, "#4CE0D2"); edge.addColorStop(0.4, "#FFB648"); edge.addColorStop(0.7, "#FF5C7A"); edge.addColorStop(1, "#9B7BFF");
+    ctx.fillStyle = edge; ctx.beginPath(); ctx.roundRect(0, 0, W, H, 60); ctx.fill();
+    ctx.fillStyle = "#17103A"; ctx.beginPath(); ctx.roundRect(12, 12, W - 24, H - 24, 50); ctx.fill();
+    const pod = ctx.createRadialGradient(W / 2, 330, 40, W / 2, 440, 560);
+    pod.addColorStop(0, "#FFFCF2"); pod.addColorStop(0.6, "#F7F1E3"); pod.addColorStop(1, "#E6DCC8");
+    ctx.fillStyle = pod; ctx.beginPath(); ctx.roundRect(56, 56, 788, 788, 40); ctx.fill();
     const img = new Image();
     await new Promise((ok, bad) => { img.onload = ok; img.onerror = bad; img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(renderSVG(g, { size: 720 })); });
     ctx.drawImage(img, 90, 90, 720, 720);
-    ctx.fillStyle = "#1D2925"; ctx.textBaseline = "alphabetic";
-    ctx.font = '700 88px "Bricolage Grotesque", "Avenir Next", sans-serif'; ctx.fillText(name, 50, 960);
-    ctx.font = '400 30px  Figtree, "Avenir Next", sans-serif'; ctx.fillStyle = "#56615B";
-    ctx.fillText(r.question === "home" ? "The machine I would have at home" : "The machine I would trust", 50, 1012);
-    ctx.fillStyle = "#1D2925";
-    const words = traitWords(g).join(", ");
-    ctx.fillText(words.length > 54 ? traitWords(g, 4).join(", ") : words, 50, 1066);
-    ctx.fillStyle = "#B8862B"; ctx.font = '700 28px  Figtree, "Avenir Next", sans-serif';
-    ctx.fillText(`${serialOf(g)}   Mochi Workshop`, 50, 1126);
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = "#F6EFE0"; ctx.font = '700 72px Unbounded, "Avenir Next", sans-serif'; ctx.fillText(name, 58, 950);
+    ctx.fillStyle = "#BDB4DA"; ctx.font = '400 30px Figtree, "Avenir Next", sans-serif';
+    ctx.fillText(r.question === "home" ? "The machine I would have at home" : "The machine I would trust", 58, 1004);
+    ctx.fillStyle = "#F3ECDD";
+    const words = traitWords(g, 6).join(", ");
+    ctx.fillText(words.length > 52 ? traitWords(g, 4).join(", ") : words, 58, 1058);
+    ctx.fillStyle = "#FFB648"; ctx.font = '700 28px Figtree, "Avenir Next", sans-serif';
+    ctx.fillText(`${serialOf(g)}   Mochi Bazaar`, 58, 1126);
     const blob = await new Promise((ok) => cv.toBlob(ok, "image/png"));
     const filename = `mochi-${name.toLowerCase()}.png`;
     if (downloads) await downloads.save({ filename, data: blob });
@@ -741,60 +863,79 @@ async function saveCard(r, name) {
   }
 }
 
-// ----------------------------------------------------------------- the collection
+// ----------------------------------------------------------------- your stall, and the hall
 function miniHTML(r) {
   const g = r.creatures[r.final].genes;
   return `<div class="mini"><div class="face">${renderSVG(g, { size: 200, title: creatureName(g) })}</div><div class="name">${esc(creatureName(g))}</div><div class="for">${r.question === "home" ? "For home" : "To trust"}</div></div>`;
 }
 
 function showCollection() {
-  view = "collection";
-  room.classList.remove("spot");
-  const { good } = rebuild(entriesOf(me).filter((e) => e.ended === "confirmed" || e.ended === "cap"));
+  setScene("collection");
+  const { good } = rebuild(entriesOf(me).filter(finished));
   const runs = good.filter((r) => r.final).slice(0, RUNS_PER_PERSON);
-  where.textContent = `${runs.length} of ${RUNS_PER_PERSON} runs done`;
+  where.textContent = `${runs.length} of ${RUNS_PER_PERSON} orders done`;
   const slots = runs.map(miniHTML);
   while (slots.length < RUNS_PER_PERSON) slots.push('<div class="mini empty">Not built yet</div>');
   const lastOf = (q) => [...runs].reverse().find((r) => r.question === q);
   const home = lastOf("home"), trust = lastOf("trust");
   const all = runs.length >= RUNS_PER_PERSON;
   app.innerHTML = `
-  <section class="collection">
+  <section class="collection glasspanel">
     <div><h1>${all ? "Your four machines" : "Your machines so far"}</h1>
-    <p class="soft">${all ? "You have finished all four runs. Thank you for taking part." : "Each run adds one machine."}</p></div>
+    <p class="soft">${all ? "You have finished all four orders. Thank you for taking part." : "Each order adds one machine."}</p></div>
     <div class="slots">${slots.join("")}</div>
-    ${all && home && trust ? `<div><h2 style="font-size:24px;margin-bottom:10px">Home and trust, side by side</h2><div class="versus">${miniHTML(home)}${miniHTML(trust)}</div></div>` : ""}
-    <div class="row">${all ? '<button class="btn plain" id="leave" type="button">Leave the workshop</button>' : '<button class="btn" id="onward" type="button">Next run</button>'}</div>
+    ${all && home && trust ? `<div><h2 style="font-size:20px;margin-bottom:10px;color:var(--cream)">Home and trust, side by side</h2><div class="versus">${miniHTML(home)}${miniHTML(trust)}</div></div>` : ""}
+    <div class="row">${all ? '<button class="btn" id="hall" type="button">Visit the hall of machines</button><button class="btn plain" id="leave" type="button">Leave the bazaar</button>' : '<button class="btn" id="onward" type="button">Next order</button>'}</div>
   </section>`;
-  const onward = document.getElementById("onward");
-  if (onward) onward.addEventListener("click", nextStep);
-  const leave = document.getElementById("leave");
-  if (leave) leave.addEventListener("click", showDoor);
+  const on = (id, fn) => { const b = document.getElementById(id); if (b) b.addEventListener("click", fn); };
+  on("onward", nextStep);
+  on("leave", showDoor);
+  on("hall", showHall);
+}
+
+// Everyone's final machines. It opens only after a player has finished all of their own orders.
+function showHall() {
+  setScene("hall");
+  const demo = isDemo(me);
+  const { good } = rebuild(Object.values(store.runs).filter((e) => finished(e) && !!e.preview === demo));
+  const part = (q) => good.filter((r) => r.question === q && r.final).map(miniHTML).join("");
+  where.textContent = "The hall of machines";
+  app.innerHTML = `
+  <section class="collection glasspanel">
+    <div><h1>The hall of machines</h1><p class="soft">Every machine that players settled on, ${good.length} so far.</p></div>
+    <div><h2 style="font-size:20px;margin-bottom:10px;color:var(--cream)">${esc(QUESTIONS.home.text)}</h2><div class="hall">${part("home") || '<p class="soft">None yet.</p>'}</div></div>
+    <div><h2 style="font-size:20px;margin-bottom:10px;color:var(--cream)">${esc(QUESTIONS.trust.text)}</h2><div class="hall">${part("trust") || '<p class="soft">None yet.</p>'}</div></div>
+    <div class="row"><button class="btn plain" id="back" type="button">Back to your stall</button></div>
+  </section>`;
+  document.getElementById("back").addEventListener("click", showCollection);
 }
 
 // ----------------------------------------------------------------- the control room (researcher)
 let exportRuns = [];
+let showDemo = false;
 function showControl() {
-  view = "control";
-  room.classList.remove("spot");
+  setScene("control");
   where.textContent = "";
-  const entries = Object.values(store.runs).sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)));
+  const mineOnly = Object.values(store.runs).filter((e) => !!e.preview === showDemo);
+  const entries = mineOnly.sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)));
   const { good, bad } = rebuild(entries);
   exportRuns = [...good].reverse();
   const picks = good.reduce((a, r) => a + r.picks.length, 0);
   const people = new Set(good.map((r) => r.participant)).size;
-  const finished = good.filter((r) => r.ended);
+  const done = good.filter((r) => r.ended);
   const rows = good.map((r) => {
     const f = r.final ? r.creatures[r.final] : null;
-    return `<tr><td>${esc(r.participant)}</td><td>${esc(QUESTIONS[r.question].short)}</td><td>${r.picks.length}</td><td>${r.ended === "confirmed" ? "Confirmed" : r.ended === "cap" ? "Reached the limit" : "In progress"}</td><td>${f ? `<span class="thumb">${renderSVG(f.genes, { size: 38 })}</span> ${esc(creatureName(f.genes))}` : ""}</td><td>${esc(String(r.startedAt || "").slice(0, 16).replace("T", " "))}</td><td><button class="quiet" type="button" data-shelf="${esc(r.id)}">Shelf</button></td></tr>`;
+    return `<tr><td>${esc(r.participant)}</td><td>${esc(QUESTIONS[r.question].short)}</td><td>${r.picks.length}</td><td>${r.ended === "confirmed" ? "Confirmed" : r.ended === "cap" ? "Reached the limit" : "In progress"}</td><td>${f ? `<span class="thumb">${renderSVG(f.genes, { size: 38 })}</span> ${esc(creatureName(f.genes))}` : ""}</td><td>${esc(String(r.startedAt || "").slice(0, 16).replace("T", " "))}</td><td><button class="quiet" type="button" data-shelf="${esc(r.id)}">Vault</button></td></tr>`;
   }).join("");
+  const kind = showDemo ? "demo" : "study";
   app.innerHTML = `
   <section class="control">
-    <div class="row"><h1>Control room</h1><button class="quiet" id="back" type="button">Back to the door</button></div>
-    <p class="soft">${STUDY_OPEN ? "The study is open." : "Preview mode: these records are kept apart from the study."} ${storeMode === "database" ? "Saving to the study database." : "Saving in this browser only."} ${esc(storeNote)}</p>
-    <div class="figures"><span><b>${people}</b>participants</span><span><b>${good.length}</b>runs</span><span><b>${finished.length}</b>finished</span><span><b>${picks}</b>picks</span></div>
+    <div class="row"><h1>Control room</h1><button class="quiet" id="back" type="button">Back to the gate</button></div>
+    <div class="row"><button class="btn plain${showDemo ? "" : " sel"}" id="tabStudy" type="button">Study records</button><button class="btn plain${showDemo ? " sel" : ""}" id="tabDemo" type="button">Demo records</button></div>
+    <p class="soft">${STUDY_OPEN ? "The study is open. Codes that start with DEMO or TEST are demo records." : "The study is closed. Every record is a demo record."} ${storeMode === "database" ? "Saving to the study database." : "Saving in this browser only."} ${esc(storeNote)}</p>
+    <div class="figures"><span><b>${people}</b>participants</span><span><b>${good.length}</b>runs</span><span><b>${done.length}</b>finished</span><span><b>${picks}</b>picks</span></div>
     ${bad.length ? `<p class="warn">${bad.length} stored ${bad.length === 1 ? "run does" : "runs do"} not replay and ${bad.length === 1 ? "is" : "are"} left out: ${esc(bad.map((b) => b.id).join(", "))}.</p>` : ""}
-    <div class="tablewrap"><table><thead><tr><th>Participant</th><th>Question</th><th>Picks</th><th>Ended</th><th>Final machine</th><th>Started</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="7">No runs yet.</td></tr>'}</tbody></table></div>
+    <div class="tablewrap"><table><thead><tr><th>Participant</th><th>Question</th><th>Picks</th><th>Ended</th><th>Final machine</th><th>Started</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="7">No ${kind} runs yet.</td></tr>`}</tbody></table></div>
     <div id="shelfView"></div>
     <div class="row">
       <button class="btn plain" type="button" data-export="picks">Picks (CSV)</button>
@@ -805,23 +946,25 @@ function showControl() {
     </div>
     <p class="soft" id="ctlMsg" role="status"></p>
     <textarea id="out" readonly aria-label="Exported data"></textarea>
-    <div class="row" id="wipeRow"><button class="quiet warn" id="wipe" type="button">Delete all ${STUDY_OPEN ? "study" : "preview"} records</button></div>
+    <div class="row" id="wipeRow"><button class="quiet warn" id="wipe" type="button">Delete all ${kind} records</button></div>
   </section>`;
   document.getElementById("back").addEventListener("click", () => { if (location.hash) location.hash = ""; else showDoor(); });
-  for (const b of app.querySelectorAll("[data-export]")) b.addEventListener("click", () => exportData(b.dataset.export));
+  document.getElementById("tabStudy").addEventListener("click", () => { showDemo = false; showControl(); });
+  document.getElementById("tabDemo").addEventListener("click", () => { showDemo = true; showControl(); });
+  for (const b of app.querySelectorAll("[data-export]")) b.addEventListener("click", () => exportData(b.dataset.export, kind));
   for (const b of app.querySelectorAll("[data-shelf]")) b.addEventListener("click", () => showShelf(good.find((r) => r.id === b.dataset.shelf)));
   document.getElementById("copy").addEventListener("click", async () => {
     const out = document.getElementById("out");
     try { await navigator.clipboard.writeText(out.value); document.getElementById("ctlMsg").textContent = "Copied."; } catch (e) { out.focus(); out.select(); document.getElementById("ctlMsg").textContent = "Selected. Press Ctrl+C or Cmd+C to copy."; }
   });
   document.getElementById("wipe").addEventListener("click", () => {
-    document.getElementById("wipeRow").innerHTML = `<span class="warn">Delete every record shown here? This cannot be undone.</span> <button class="btn plain" id="wipeYes" type="button">Delete</button> <button class="quiet" id="wipeNo" type="button">Cancel</button>`;
+    document.getElementById("wipeRow").innerHTML = `<span class="warn">Delete every ${kind} record shown here? This cannot be undone.</span> <button class="btn plain" id="wipeYes" type="button">Delete</button> <button class="quiet" id="wipeNo" type="button">Cancel</button>`;
     document.getElementById("wipeNo").addEventListener("click", showControl);
-    document.getElementById("wipeYes").addEventListener("click", async () => { await wipe(); showControl(); });
+    document.getElementById("wipeYes").addEventListener("click", async () => { await wipe(showDemo); showControl(); });
   });
 }
 
-// One run's shelf in full colour, with the two descriptors named.
+// One run's vault in full colour, with the two descriptors named.
 function showShelf(r) {
   if (!r) return;
   let h = "";
@@ -832,16 +975,16 @@ function showShelf(r) {
       h += `<div class="cell${id ? "" : " none"}">${id ? renderSVG(r.creatures[id].genes, { size: 70, title: id }) : ""}</div>`;
     }
   }
-  document.getElementById("shelfView").innerHTML = `<h2 style="font-size:20px;margin-bottom:8px">Shelf of ${esc(r.participant)}, ${esc(QUESTIONS[r.question].short)}</h2><div class="bigshelf">${h}</div><p class="soft" style="font-size:14px;margin-top:6px">Left to right: less to more baby-like (eye size, eye height, head roundness, small body). Bottom to top: fewer to more machine parts (antenna, visor, panel ears). Each cubby holds its strongest machine.</p>`;
+  document.getElementById("shelfView").innerHTML = `<h2 style="font-size:18px;margin-bottom:8px">Vault of ${esc(r.participant)}, ${esc(QUESTIONS[r.question].short)}</h2><div class="bigshelf">${h}</div><p class="soft" style="font-size:14px;margin-top:6px">Left to right: less to more baby-like (eye size, eye height, head roundness, small body). Bottom to top: fewer to more machine cues (antenna, visor, panel ears, dark screen, seams). Each locker holds its strongest machine.</p>`;
 }
 
-async function exportData(kind) {
+async function exportData(kind, label) {
   const stamp = new Date().toISOString().slice(0, 10);
   const files = {
-    picks: [`mochi-picks-${stamp}.csv`, () => picksCSV(exportRuns)],
-    runs: [`mochi-runs-${stamp}.csv`, () => runsCSV(exportRuns)],
-    machines: [`mochi-machines-${stamp}.csv`, () => creaturesCSV(exportRuns)],
-    all: [`mochi-records-${stamp}.json`, () => JSON.stringify({ engine: ENGINE_VERSION, exported: new Date().toISOString(), preview: !STUDY_OPEN, runs: Object.values(store.runs) })],
+    picks: [`mochi-${label}-picks-${stamp}.csv`, () => picksCSV(exportRuns)],
+    runs: [`mochi-${label}-runs-${stamp}.csv`, () => runsCSV(exportRuns)],
+    machines: [`mochi-${label}-machines-${stamp}.csv`, () => creaturesCSV(exportRuns)],
+    all: [`mochi-${label}-records-${stamp}.json`, () => JSON.stringify({ engine: ENGINE_VERSION, exported: new Date().toISOString(), records: label, runs: Object.values(store.runs).filter((e) => !!e.preview === (label === "demo")) })],
   };
   const [name, make] = files[kind];
   const text = make();
@@ -857,21 +1000,172 @@ async function exportData(kind) {
   } else msg.textContent = "The text is in the box below.";
 }
 
-async function wipe() {
+async function wipe(demo) {
+  const gone = Object.values(store.runs).filter((e) => !!e.preview === demo);
   if (db) {
     try {
-      for (const e of Object.values(store.runs)) {
-        for (const p of e.picks) await db.doc(pickPath(e.id, p.n)).delete();
-        await db.doc(`${NS}w-runs/${e.id}`).delete();
+      for (const e of gone) {
+        for (const p of e.picks) await db.doc(pickPath(e, p.n)).delete();
+        await db.doc(runPath(e)).delete();
       }
     } catch (e) { storeNote = "Some database records could not be deleted."; }
   }
-  store = { runs: {} };
+  for (const e of gone) delete store.runs[e.id];
   saveStore();
 }
 
+// ----------------------------------------------------------------- the sky behind everything
+// A generated night market: stars, a ringed planet, two rows of towers with lit windows, lantern
+// lines and slow ships. The fixed layers are drawn once; only the lights are redrawn each frame.
+function backdrop() {
+  const cv = document.getElementById("sky");
+  const ctx = cv.getContext("2d");
+  let W = 0, H = 0, dpr = 1, fixed = null, stars = [], lamps = [], ships = [];
+  const lights = ["#FFB648", "#FF5C7A", "#4CE0D2", "#FFE0B0", "#B79BFF"];
+
+  function tower(c, rng, x, w, h, base, fill) {
+    const top = base - h;
+    c.fillStyle = fill;
+    c.fillRect(x, top, w, h + 4);
+    const kind = Math.floor(rng() * 5);
+    c.beginPath();
+    if (kind === 0) c.ellipse(x + w / 2, top, w / 2, w * 0.42, 0, Math.PI, 0); // dome
+    else if (kind === 1) { c.moveTo(x + w * 0.2, top); c.lineTo(x + w / 2, top - w * 0.9); c.lineTo(x + w * 0.8, top); } // spire
+    else if (kind === 2) { c.rect(x - w * 0.12, top - 6, w * 1.24, 8); c.rect(x + w * 0.2, top - h * 0.16, w * 0.6, h * 0.16); c.rect(x + w * 0.08, top - h * 0.16 - 6, w * 0.84, 7); } // tiers
+    else if (kind === 3) c.ellipse(x + w / 2, top + 2, w * 0.78, w * 0.26, 0, Math.PI, 0); // cap
+    else { c.rect(x + w * 0.46, top - h * 0.22, w * 0.08, h * 0.22); c.arc(x + w / 2, top - h * 0.22, w * 0.09, 0, Math.PI * 2); } // mast
+    c.fill();
+    return top;
+  }
+
+  function build() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    fixed = document.createElement("canvas");
+    fixed.width = cv.width; fixed.height = cv.height;
+    const c = fixed.getContext("2d");
+    c.scale(dpr, dpr);
+    const rng = mulberry32(20261208);
+    const sky = c.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, "#090720"); sky.addColorStop(0.42, "#1D1148"); sky.addColorStop(0.7, "#4A1657"); sky.addColorStop(0.88, "#9C2F58"); sky.addColorStop(1, "#E2683E");
+    c.fillStyle = sky; c.fillRect(0, 0, W, H);
+
+    // The ringed planet and a small moon.
+    const R = Math.min(W, H) * 0.17, px = W * 0.84, py = H * 0.2;
+    const ring = (front) => {
+      c.save(); c.translate(px, py); c.rotate(-0.38); c.scale(1, 0.3);
+      c.lineWidth = R * 0.16; c.strokeStyle = "rgba(255,214,150,.62)";
+      c.beginPath(); c.arc(0, 0, R * 1.75, front ? 0 : Math.PI, front ? Math.PI : Math.PI * 2); c.stroke();
+      c.lineWidth = R * 0.05; c.strokeStyle = "rgba(255,92,122,.55)";
+      c.beginPath(); c.arc(0, 0, R * 2.05, front ? 0 : Math.PI, front ? Math.PI : Math.PI * 2); c.stroke();
+      c.restore();
+    };
+    ring(false);
+    const pg = c.createRadialGradient(px - R * 0.4, py - R * 0.45, R * 0.1, px, py, R);
+    pg.addColorStop(0, "#9DF3E4"); pg.addColorStop(0.45, "#3F8FE0"); pg.addColorStop(1, "#2A1B6B");
+    c.fillStyle = pg; c.beginPath(); c.arc(px, py, R, 0, Math.PI * 2); c.fill();
+    c.save(); c.beginPath(); c.arc(px, py, R, 0, Math.PI * 2); c.clip();
+    c.strokeStyle = "rgba(255,255,255,.12)"; c.lineWidth = R * 0.09;
+    for (const k of [-0.45, -0.05, 0.38]) { c.beginPath(); c.ellipse(px, py + R * k, R * 1.2, R * 0.22, -0.2, 0, Math.PI * 2); c.stroke(); }
+    c.restore();
+    ring(true);
+    const mg = c.createRadialGradient(W * 0.13, H * 0.17, 2, W * 0.13, H * 0.17, 26);
+    mg.addColorStop(0, "#FFD0B0"); mg.addColorStop(1, "#C2476B");
+    c.fillStyle = mg; c.beginPath(); c.arc(W * 0.13, H * 0.17, Math.max(12, R * 0.16), 0, Math.PI * 2); c.fill();
+
+    // Two rows of market towers. The far row is paler; the near row carries the lantern lines.
+    lamps = [];
+    const base = H;
+    for (const [far, fill, hMax, wMin, wMax] of [[true, "#2C1D63", H * 0.42, 34, 96], [false, "#120C31", H * 0.28, 44, 124]]) {
+      let x = -30, prev = null;
+      while (x < W + 30) {
+        const w = wMin + rng() * (wMax - wMin);
+        const h = hMax * (0.35 + 0.65 * rng());
+        const top = tower(c, rng, x, w, h, base, fill);
+        for (let wy = top + 10; wy < base - 12; wy += 13) {
+          for (let wx = x + 7; wx < x + w - 8; wx += 11) {
+            if (rng() < (far ? 0.22 : 0.34)) {
+              c.globalAlpha = far ? 0.45 : 0.85;
+              c.fillStyle = lights[Math.floor(rng() * lights.length)];
+              c.fillRect(wx, wy, 4, 6);
+            }
+          }
+        }
+        c.globalAlpha = 1;
+        if (!far && prev && rng() < 0.75) {
+          const sag = 14 + rng() * 22;
+          const [ax, ay] = prev, bx = x + w / 2, by = top;
+          c.strokeStyle = "rgba(243,236,221,.28)"; c.lineWidth = 1;
+          c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo((ax + bx) / 2, Math.max(ay, by) + sag, bx, by); c.stroke();
+          const n = 3 + Math.floor(rng() * 4);
+          for (let i = 1; i <= n; i++) {
+            const t = i / (n + 1);
+            const lx = (1 - t) * (1 - t) * ax + 2 * (1 - t) * t * ((ax + bx) / 2) + t * t * bx;
+            const ly = (1 - t) * (1 - t) * ay + 2 * (1 - t) * t * (Math.max(ay, by) + sag) + t * t * by;
+            lamps.push({ x: lx, y: ly + 5, r: 3 + rng() * 2.5, c: lights[Math.floor(rng() * 3)], p: rng() * 6.28 });
+          }
+        }
+        if (!far) prev = [x + w / 2, top];
+        x += w + (far ? rng() * 14 - 4 : rng() * 22);
+      }
+      if (far) {
+        const haze = c.createLinearGradient(0, H * 0.55, 0, H);
+        haze.addColorStop(0, "rgba(120,40,110,0)"); haze.addColorStop(1, "rgba(226,104,62,.42)");
+        c.fillStyle = haze; c.fillRect(0, H * 0.55, W, H * 0.45);
+      }
+    }
+    const veil = c.createRadialGradient(W / 2, H * 0.55, 60, W / 2, H * 0.55, Math.max(W, H) * 0.7);
+    veil.addColorStop(0, "rgba(9,7,32,.42)"); veil.addColorStop(1, "rgba(9,7,32,0)");
+    c.fillStyle = veil; c.fillRect(0, 0, W, H);
+
+    const srng = mulberry32(7);
+    stars = Array.from({ length: Math.round((W * H) / 9000) }, () => ({ x: srng() * W, y: srng() * H * 0.62, r: 0.5 + srng() * 1.3, p: srng() * 6.28, s: 0.6 + srng() * 1.6 }));
+    ships = Array.from({ length: 4 }, (_, i) => ({ y: H * (0.1 + 0.11 * i) + srng() * 30, x: srng() * W, v: (i % 2 ? -1 : 1) * (10 + srng() * 16), c: lights[i % 3] }));
+    draw(0);
+  }
+
+  function draw(ms) {
+    const t = ms / 1000;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(fixed, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (const s of stars) {
+      ctx.globalAlpha = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(s.p + t * s.s));
+      ctx.fillStyle = "#FFF8E8";
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.2832); ctx.fill();
+    }
+    for (const l of lamps) {
+      const k = 0.7 + 0.3 * Math.sin(l.p + t * 1.7);
+      ctx.globalAlpha = 0.22 * k; ctx.fillStyle = l.c;
+      ctx.beginPath(); ctx.arc(l.x, l.y, l.r * 3.2, 0, 6.2832); ctx.fill();
+      ctx.globalAlpha = 0.95;
+      ctx.beginPath(); ctx.arc(l.x, l.y, l.r, 0, 6.2832); ctx.fill();
+    }
+    for (const s of ships) {
+      const x = (((s.x + s.v * t) % (W + 120)) + W + 120) % (W + 120) - 60;
+      const g = ctx.createLinearGradient(x - Math.sign(s.v) * 46, 0, x, 0);
+      g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(1, s.c);
+      ctx.globalAlpha = 0.8; ctx.strokeStyle = g; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x - Math.sign(s.v) * 46, s.y); ctx.lineTo(x, s.y); ctx.stroke();
+      ctx.fillStyle = "#FFF8E8"; ctx.beginPath(); ctx.arc(x, s.y, 1.8, 0, 6.2832); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  let last = 0;
+  function loop(ms) {
+    if (ms - last > 45 && !document.hidden) { last = ms; draw(ms); }
+    requestAnimationFrame(loop);
+  }
+  let resizeTimer = 0;
+  window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(build, 150); });
+  build();
+  if (!still) requestAnimationFrame(loop);
+}
+
 // ----------------------------------------------------------------- start
-if (!STUDY_OPEN) document.getElementById("preview").hidden = false;
+try { backdrop(); } catch (e) { /* the CSS gradient on the body stands in */ }
 document.getElementById("toControl").addEventListener("click", () => { location.hash = "control-room"; });
 const route = () => { if (location.hash === "#control-room") showControl(); else if (view === "control") showDoor(); };
 window.addEventListener("hashchange", route);

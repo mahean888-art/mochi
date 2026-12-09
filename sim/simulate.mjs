@@ -15,8 +15,8 @@ import {
 // Stated preference weights per question, on genes centred at 0.5. Genes not listed have weight 0.
 // These are assumptions for testing only, chosen to resemble the baby-schema literature.
 export const TRUE_WEIGHTS = {
-  home: { eyeSize: 2.4, eyeHeight: 1.6, headRoundness: 2.0, blush: 1.2, mouth: 1.4, bodySize: -1.0, lightness: 0.8, saturation: 0.6 },
-  trust: { mouth: 2.2, eyeSize: 0.8, facePlate: 1.2, headRoundness: 0.8, lightness: 1.0, saturation: -1.0, antenna: -0.8, eyeHeight: 0.6 },
+  home: { eyeSize: 2.4, eyeHeight: 1.6, headRoundness: 2.0, blush: 1.2, mouth: 1.4, bodySize: -1.0, lightness: 0.8, saturation: 0.6, pupilSize: 1.0, eyelid: -0.8 },
+  trust: { mouth: 2.2, eyeSize: 0.8, facePlate: 1.2, headRoundness: 0.8, lightness: 1.0, saturation: -1.0, antenna: -0.8, eyeHeight: 0.6, eyelid: -1.0, screenFace: -1.0 },
 };
 export const PLAYER_SPREAD = 0.4; // standard deviation of each player's deviation from the shared weights
 export const SIDE_BIAS = 0.15; // small preference for the left machine, in logits

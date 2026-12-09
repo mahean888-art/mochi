@@ -10,7 +10,7 @@
 // Pure functions over a plain JSON state, so the same code runs in the browser game and in
 // Node (tests and sim/simulate.mjs). No DOM access in this file.
 
-export const ENGINE_VERSION = "2.0.0";
+export const ENGINE_VERSION = "2.1.0";
 
 // ---------------------------------------------------------------- random numbers
 // mulberry32: small, fast, deterministic 32-bit generator.
@@ -71,11 +71,19 @@ export const GENES = [
   { key: "limbLength", label: "Leg length", group: "body", min: 0, max: 1, desc: "Stubby feet (0) to visible legs (1)" },
   { key: "antenna", label: "Antenna", group: "machine", min: 0, max: 1, desc: "No antenna below 0.3, then a longer antenna" },
   { key: "facePlate", label: "Face plate", group: "machine", min: 0, max: 1, desc: "Size of the light visor around the face" },
-  { key: "hue", label: "Hue", group: "colour", min: 14, max: 214, desc: "Body hue in degrees, from warm orange (0) to cool blue (1)" },
+  { key: "hue", label: "Hue", group: "colour", min: 8, max: 318, desc: "Body hue in degrees: red-orange (0) through yellow, green and blue to magenta (1)" },
   { key: "saturation", label: "Saturation", group: "colour", min: 0.14, max: 0.6, desc: "Colour intensity" },
   { key: "lightness", label: "Lightness", group: "colour", min: 0.36, max: 0.7, desc: "Colour lightness" },
+  { key: "pupilSize", label: "Pupil size", group: "eyes", min: 0, max: 1, desc: "A wide coloured iris with a small pupil (0) to an almost fully dark eye (1)" },
+  { key: "eyelid", label: "Eyelids", group: "eyes", min: 0, max: 1, desc: "No lids below 0.12, then lids that close further over the eyes" },
+  { key: "armLength", label: "Arm length", group: "body", min: 0, max: 1, desc: "No arms below 0.2, then longer arms" },
+  { key: "chestPanel", label: "Chest panel", group: "body", min: 0, max: 1, desc: "Size of the light panel on the body" },
+  { key: "chestLight", label: "Chest light", group: "machine", min: 0, max: 1, desc: "No light below 0.25, then a larger and brighter indicator light" },
+  { key: "gloss", label: "Gloss", group: "machine", min: 0, max: 1, desc: "Matte shell (0) to glossy shell with strong highlights (1)" },
+  { key: "screenFace", label: "Screen face", group: "machine", min: 0, max: 1, desc: "Light visor below 0.5, dark screen with lit eyes from 0.5" },
+  { key: "seams", label: "Panel seams", group: "machine", min: 0, max: 1, desc: "No seams below 0.25, then more visible seams and bolts" },
 ];
-export const D = GENES.length; // 20
+export const D = GENES.length; // 28
 export const GENE_INDEX = Object.fromEntries(GENES.map((g, i) => [g.key, i]));
 
 export function decode(genes) {
@@ -91,19 +99,38 @@ export function randomGenome(rng) {
 
 // ---------------------------------------------------------------- rendering
 function hsl(h, s, l) {
-  return `hsl(${h.toFixed(1)} ${(s * 100).toFixed(1)}% ${(l * 100).toFixed(1)}%)`;
+  return `hsl(${(((h % 360) + 360) % 360).toFixed(1)} ${(s * 100).toFixed(1)}% ${(l * 100).toFixed(1)}%)`;
 }
+const f1 = (x) => Math.round(x * 10) / 10;
 
-// Draw a creature as an SVG string from its genome alone. Same genome, same picture.
+// Draw a machine as an SVG string from its genome alone. Same genome, same picture.
+// Every colour comes from the three colour genes; the accent (antenna tip, irises, chest light)
+// is a fixed 165 degrees around the colour wheel from the body, so it adds no free parameter.
 export function renderSVG(genes, { size = 200, title = "" } = {}) {
   const p = decode(genes);
   const g = genes;
+  const G = GENE_INDEX;
+  const uid = "m" + hashSeed(genes.join(",")).toString(36);
+  const gloss = g[G.gloss];
+  const spread = 0.05 + 0.1 * gloss;
   const body = hsl(p.hue, p.saturation, p.lightness);
-  const bodyDark = hsl(p.hue, p.saturation, Math.max(0.2, p.lightness - 0.14));
-  const plate = hsl(p.hue, Math.min(0.35, p.saturation * 0.5), 0.93);
-  const blushCol = `rgba(231,140,120,${(0.15 + 0.7 * g[GENE_INDEX.blush]).toFixed(3)})`;
-  const ink = "#2A231E";
+  const bodyHi = hsl(p.hue, p.saturation * 0.92, Math.min(0.9, p.lightness + spread + 0.03));
+  const bodyLo = hsl(p.hue, p.saturation, Math.max(0.16, p.lightness - spread - 0.06));
+  const bodyDark = hsl(p.hue, p.saturation, Math.max(0.14, p.lightness - 0.2));
+  const accent = hsl(p.hue + 165, 0.74, 0.6);
+  const accentHi = hsl(p.hue + 165, 0.92, 0.82);
+  const fp = g[G.facePlate];
+  const hasPlate = fp > 0.08;
+  const screen = g[G.screenFace];
+  const dark = hasPlate && screen >= 0.5; // a dark screen with lit eyes instead of a light visor
+  const plateHi = dark ? hsl(p.hue + 20, 0.22, lerp(0.3, 0.2, (screen - 0.5) * 2)) : hsl(p.hue, Math.min(0.35, p.saturation * 0.5), lerp(0.96, 0.9, screen * 2));
+  const plateLo = dark ? hsl(p.hue + 20, 0.26, lerp(0.2, 0.1, (screen - 0.5) * 2)) : hsl(p.hue, Math.min(0.35, p.saturation * 0.5), lerp(0.9, 0.8, screen * 2));
+  const panel = hsl(p.hue, Math.min(0.35, p.saturation * 0.5), 0.93);
+  const ink = dark ? "#0B1418" : "#231C1A";
+  const line = dark ? accentHi : "#231C1A";
+  const blushCol = `rgba(236,128,116,${(0.12 + 0.62 * g[G.blush]).toFixed(3)})`;
   const cx = 100;
+  const fill = `url(#${uid}b)`;
 
   // Head geometry.
   const hw = 62 * p.headWidth;
@@ -116,94 +143,150 @@ export function renderSVG(genes, { size = 200, title = "" } = {}) {
   const bw = 48 * p.bodySize;
   const bh = 31 * p.bodySize;
   const legLen = 4 + 18 * p.limbLength;
-  const footY = Math.min(186, hcy + hh + 2 + bh * 1.2 + legLen);
+  const footY = Math.min(184, hcy + hh + 2 + bh * 1.2 + legLen);
   const bcy = footY - legLen - bh * 0.55;
 
   const parts = [];
   if (title) parts.push(`<title>${title}</title>`);
+  parts.push(
+    `<defs><linearGradient id="${uid}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bodyHi}"/><stop offset=".55" stop-color="${body}"/><stop offset="1" stop-color="${bodyLo}"/></linearGradient>` +
+      `<linearGradient id="${uid}p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${plateHi}"/><stop offset="1" stop-color="${plateLo}"/></linearGradient></defs>`,
+  );
+
+  // Ground shadow.
+  parts.push(`<ellipse cx="${cx}" cy="${f1(footY + 8)}" rx="${f1(Math.max(bw, 30) + 10)}" ry="5" fill="#1B1330" opacity=".13"/>`);
 
   // Antenna.
-  if (g[GENE_INDEX.antenna] >= 0.3) {
-    const len = Math.min(headTop - 14, 8 + 30 * ((g[GENE_INDEX.antenna] - 0.3) / 0.7));
-    parts.push(`<path d="M${cx} ${headTop + 4} L${cx} ${headTop - len}" stroke="${bodyDark}" stroke-width="5" stroke-linecap="round"/>`);
-    parts.push(`<circle cx="${cx}" cy="${headTop - len - 3}" r="6.5" fill="#E7967F"/>`);
+  if (g[G.antenna] >= 0.3) {
+    const len = Math.min(headTop - 14, 8 + 30 * ((g[G.antenna] - 0.3) / 0.7));
+    const ty = headTop - len - 3;
+    parts.push(`<path d="M${cx} ${f1(headTop + 4)} L${cx} ${f1(headTop - len)}" stroke="${bodyDark}" stroke-width="5" stroke-linecap="round"/>`);
+    parts.push(`<circle cx="${cx}" cy="${f1(ty)}" r="10" fill="${accent}" opacity=".22"/><circle cx="${cx}" cy="${f1(ty)}" r="6.5" fill="${accent}"/><circle cx="${cx - 2}" cy="${f1(ty - 2)}" r="2" fill="#fff" opacity=".75"/>`);
   }
 
   // Ears: blend from a pointed triangle to a rounded panel.
   const es = p.earSize;
-  const spread = p.earSpread;
-  const earShape = g[GENE_INDEX.earShape];
+  const tilt = p.earSpread;
+  const earShape = g[G.earShape];
   for (const side of [-1, 1]) {
     const baseX = cx + side * hw * 0.62;
     const baseY = headTop + hh * 0.45;
     if (earShape < 0.5) {
-      const tipX = baseX + side * (spread * 40 + 4);
+      const tipX = baseX + side * (tilt * 40 + 4);
       const tipY = headTop - 30 * es;
       const innerX = cx + side * hw * 0.12;
       const t = earShape * 2; // 0..1 softening of the tip
-      const ctrl = `${lerp(tipX, (baseX + innerX) / 2, t * 0.35)} ${lerp(tipY, (baseY + tipY) / 2, t * 0.35)}`;
-      parts.push(`<path d="M${baseX + side * 6} ${baseY} Q${ctrl} ${tipX} ${tipY} Q${ctrl} ${innerX} ${headTop + 6} Z" fill="${body}" stroke="${body}" stroke-width="${2 + 10 * t}" stroke-linejoin="round"/>`);
-      parts.push(`<path d="M${lerp(baseX, innerX, 0.2)} ${baseY - 8} L${lerp(tipX, innerX, 0.18)} ${lerp(tipY, baseY, 0.25)} L${lerp(innerX, baseX, 0.15)} ${headTop + 10} Z" fill="${plate}" opacity="${(0.8 - t * 0.5).toFixed(2)}"/>`);
+      const ctrl = `${f1(lerp(tipX, (baseX + innerX) / 2, t * 0.35))} ${f1(lerp(tipY, (baseY + tipY) / 2, t * 0.35))}`;
+      parts.push(`<path d="M${f1(baseX + side * 6)} ${f1(baseY)} Q${ctrl} ${f1(tipX)} ${f1(tipY)} Q${ctrl} ${f1(innerX)} ${f1(headTop + 6)} Z" fill="${body}" stroke="${body}" stroke-width="${f1(2 + 10 * t)}" stroke-linejoin="round"/>`);
+      parts.push(`<path d="M${f1(lerp(baseX, innerX, 0.2))} ${f1(baseY - 8)} L${f1(lerp(tipX, innerX, 0.18))} ${f1(lerp(tipY, baseY, 0.25))} L${f1(lerp(innerX, baseX, 0.15))} ${f1(headTop + 10)} Z" fill="${panel}" opacity="${(0.8 - t * 0.5).toFixed(2)}"/>`);
     } else {
       const pw = 22 * es + 6;
       const ph = 46 * es + 10;
-      const px = cx + side * (hw + 2 + spread * 18) - pw / 2;
+      const px = cx + side * (hw + 2 + tilt * 18) - pw / 2;
       const py = hcy - ph / 2 - 6;
       const r = lerp(4, pw / 2, (earShape - 0.5) * 2);
-      parts.push(`<rect x="${px}" y="${py}" width="${pw}" height="${ph}" rx="${r}" fill="${body}"/>`);
+      parts.push(`<rect x="${f1(px)}" y="${f1(py)}" width="${f1(pw)}" height="${f1(ph)}" rx="${f1(r)}" fill="${fill}"/>`);
+      parts.push(`<rect x="${f1(px + pw * 0.3)}" y="${f1(py + ph * 0.2)}" width="${f1(pw * 0.4)}" height="${f1(ph * 0.6)}" rx="${f1(Math.min(r, pw * 0.2))}" fill="${bodyDark}" opacity=".28"/>`);
+    }
+  }
+
+  // Arms: none below 0.2, then longer.
+  const arm = g[G.armLength];
+  if (arm >= 0.2) {
+    const len = 8 + 26 * ((arm - 0.2) / 0.8);
+    for (const side of [-1, 1]) {
+      const sx = cx + side * bw * 0.8;
+      const sy = bcy - bh * 0.3;
+      const hx = sx + side * (7 + len * 0.5);
+      const hy = Math.min(footY - 2, sy + len * 0.8);
+      parts.push(`<path d="M${f1(sx)} ${f1(sy)} Q${f1(sx + side * (len * 0.55 + 6))} ${f1(sy + 2)} ${f1(hx)} ${f1(hy)}" stroke="${bodyLo}" stroke-width="9" fill="none" stroke-linecap="round"/>`);
+      parts.push(`<circle cx="${f1(hx)}" cy="${f1(hy)}" r="6.8" fill="${fill}"/>`);
     }
   }
 
   // Legs and feet.
   for (const side of [-1, 1]) {
     const fx = cx + side * bw * 0.5;
-    if (legLen > 7) parts.push(`<rect x="${fx - 6}" y="${footY - legLen}" width="12" height="${legLen}" rx="6" fill="${bodyDark}"/>`);
-    parts.push(`<ellipse cx="${fx}" cy="${footY}" rx="15" ry="8" fill="${body}"/>`);
+    if (legLen > 7) parts.push(`<rect x="${f1(fx - 6)}" y="${f1(footY - legLen)}" width="12" height="${f1(legLen)}" rx="6" fill="${bodyDark}"/>`);
+    parts.push(`<ellipse cx="${f1(fx)}" cy="${f1(footY)}" rx="15" ry="8" fill="${fill}"/>`);
   }
 
-  // Body with a belly panel.
-  parts.push(`<ellipse cx="${cx}" cy="${bcy}" rx="${bw}" ry="${bh}" fill="${body}"/>`);
-  parts.push(`<ellipse cx="${cx}" cy="${bcy + bh * 0.22}" rx="${bw * 0.55}" ry="${bh * 0.5}" fill="${plate}" opacity="0.85"/>`);
+  // Body, chest panel and chest light.
+  parts.push(`<ellipse cx="${cx}" cy="${f1(bcy)}" rx="${f1(bw)}" ry="${f1(bh)}" fill="${fill}"/>`);
+  const cp = g[G.chestPanel];
+  parts.push(`<ellipse cx="${cx}" cy="${f1(bcy + bh * 0.2)}" rx="${f1(bw * lerp(0.3, 0.72, cp))}" ry="${f1(bh * lerp(0.28, 0.62, cp))}" fill="${panel}" opacity=".88"/>`);
+  const seams = g[G.seams];
+  const seamOp = seams >= 0.25 ? (0.14 + 0.5 * ((seams - 0.25) / 0.75)).toFixed(2) : null;
+  if (seamOp) {
+    parts.push(`<path d="M${f1(cx - bw * 0.93)} ${f1(bcy - bh * 0.28)} Q${cx} ${f1(bcy - bh * 0.02)} ${f1(cx + bw * 0.93)} ${f1(bcy - bh * 0.28)}" stroke="${bodyDark}" stroke-width="1.6" fill="none" opacity="${seamOp}"/>`);
+    for (const side of [-1, 1]) parts.push(`<circle cx="${f1(cx + side * bw * 0.72)}" cy="${f1(bcy + bh * 0.3)}" r="2.2" fill="${bodyDark}" opacity="${seamOp}"/>`);
+  }
+  const cl = g[G.chestLight];
+  if (cl >= 0.25) {
+    const t = (cl - 0.25) / 0.75;
+    const r = 2 + 2.6 * t;
+    const y = bcy - bh * 0.42;
+    parts.push(`<circle cx="${cx}" cy="${f1(y)}" r="${f1(r * 2.2)}" fill="${accent}" opacity="${(0.14 + 0.2 * t).toFixed(2)}"/><circle cx="${cx}" cy="${f1(y)}" r="${f1(r)}" fill="${accentHi}"/>`);
+  }
+  parts.push(`<ellipse cx="${f1(cx - bw * 0.42)}" cy="${f1(bcy - bh * 0.45)}" rx="${f1(bw * 0.28)}" ry="${f1(bh * 0.16)}" fill="#fff" opacity="${(0.04 + 0.26 * gloss).toFixed(2)}" transform="rotate(-20 ${f1(cx - bw * 0.42)} ${f1(bcy - bh * 0.45)})"/>`);
 
   // Head.
-  parts.push(`<rect x="${cx - hw}" y="${hcy - hh}" width="${hw * 2}" height="${hh * 2}" rx="${rx}" fill="${body}"/>`);
+  parts.push(`<rect x="${f1(cx - hw)}" y="${f1(hcy - hh)}" width="${f1(hw * 2)}" height="${f1(hh * 2)}" rx="${f1(rx)}" fill="${fill}"/>`);
+  if (seamOp) {
+    parts.push(`<path d="M${f1(cx - hw + 3)} ${f1(hcy + hh * 0.62)} H${f1(cx + hw - 3)}" stroke="${bodyDark}" stroke-width="1.6" opacity="${seamOp}"/>`);
+    for (const side of [-1, 1]) parts.push(`<circle cx="${f1(cx + side * (hw - Math.max(7, rx * 0.35)))}" cy="${f1(hcy + hh * 0.8)}" r="2.2" fill="${bodyDark}" opacity="${seamOp}"/>`);
+  }
+  parts.push(`<ellipse cx="${f1(cx - hw * 0.4)}" cy="${f1(headTop + hh * 0.3)}" rx="${f1(hw * 0.4)}" ry="${f1(hh * 0.16)}" fill="#fff" opacity="${(0.05 + 0.33 * gloss).toFixed(2)}" transform="rotate(-16 ${f1(cx - hw * 0.4)} ${f1(headTop + hh * 0.3)})"/>`);
 
-  // Face plate (visor).
-  const fp = g[GENE_INDEX.facePlate];
-  if (fp > 0.08) {
+  // Face plate: a light visor, or a dark screen when the screen gene is 0.5 or more.
+  if (hasPlate) {
     const fw = hw * lerp(0.45, 0.82, fp);
     const fh = hh * lerp(0.4, 0.78, fp);
     const frx = Math.min(fw, fh) * lerp(0.4, 1, p.headRoundness);
-    parts.push(`<rect x="${cx - fw}" y="${hcy + 4 - fh}" width="${fw * 2}" height="${fh * 2}" rx="${frx}" fill="${plate}"/>`);
+    parts.push(`<rect x="${f1(cx - fw)}" y="${f1(hcy + 4 - fh)}" width="${f1(fw * 2)}" height="${f1(fh * 2)}" rx="${f1(frx)}" fill="url(#${uid}p)"/>`);
+    if (dark) parts.push(`<rect x="${f1(cx - fw + 3)}" y="${f1(hcy + 7 - fh)}" width="${f1(fw * 2 - 6)}" height="${f1(fh * 2 - 6)}" rx="${f1(Math.max(2, frx - 3))}" fill="none" stroke="${accent}" stroke-width="1.2" opacity=".35"/>`);
   }
 
-  // Eyes.
+  // Eyes: an iris in the accent colour, a pupil that grows with the pupil gene, and lids.
   const er = p.eyeSize;
+  const ery = er * 1.08;
   const ex = Math.min(p.eyeSpacing, hw - er - 4);
   const ey = hcy + p.eyeHeight;
-  const shine = g[GENE_INDEX.eyeShine];
+  const shine = g[G.eyeShine];
+  const pupil = dark ? 0.24 + 0.44 * g[G.pupilSize] : 0.42 + 0.56 * g[G.pupilSize];
+  const lid = g[G.eyelid];
+  const iris = dark ? accentHi : hsl(p.hue + 165, 0.46, 0.4);
+  const lidFill = dark ? plateLo : hasPlate ? plateLo : bodyLo;
   for (const side of [-1, 1]) {
     const x = cx + side * ex;
-    parts.push(`<ellipse cx="${x}" cy="${ey}" rx="${er}" ry="${er * 1.08}" fill="${ink}"/>`);
+    if (dark) parts.push(`<ellipse cx="${f1(x)}" cy="${f1(ey)}" rx="${f1(er * 1.45)}" ry="${f1(ery * 1.45)}" fill="${accent}" opacity=".2"/>`);
+    parts.push(`<ellipse cx="${f1(x)}" cy="${f1(ey)}" rx="${f1(er)}" ry="${f1(ery)}" fill="${iris}"${dark ? "" : ` stroke="${ink}" stroke-width="2"`}/>`);
+    parts.push(`<ellipse cx="${f1(x)}" cy="${f1(ey)}" rx="${f1(er * pupil)}" ry="${f1(ery * pupil)}" fill="${ink}"/>`);
     if (shine > 0.05) {
-      parts.push(`<circle cx="${x + er * 0.35}" cy="${ey - er * 0.4}" r="${(0.12 + 0.28 * shine) * er + 0.6}" fill="#FFFDFA"/>`);
-      parts.push(`<circle cx="${x - er * 0.3}" cy="${ey + er * 0.35}" r="${(0.05 + 0.1 * shine) * er}" fill="#FFFDFA" opacity="0.8"/>`);
+      parts.push(`<circle cx="${f1(x + er * 0.35)}" cy="${f1(ey - er * 0.4)}" r="${f1((0.12 + 0.28 * shine) * er + 0.6)}" fill="#FFFDFA"/>`);
+      parts.push(`<circle cx="${f1(x - er * 0.3)}" cy="${f1(ey + er * 0.35)}" r="${f1((0.05 + 0.1 * shine) * er)}" fill="#FFFDFA" opacity=".8"/>`);
+    }
+    if (lid > 0.12) {
+      const y0 = ey - ery + 2 * ery * (lid * 0.52);
+      const dx = (er + 1.5) * Math.sqrt(Math.max(0, 1 - ((y0 - ey) / (ery + 1.5)) ** 2));
+      parts.push(`<path d="M${f1(x - dx)} ${f1(y0)} A${f1(er + 1.5)} ${f1(ery + 1.5)} 0 0 1 ${f1(x + dx)} ${f1(y0)} Z" fill="${lidFill}"/>`);
+      parts.push(`<path d="M${f1(x - dx)} ${f1(y0)} H${f1(x + dx)}" stroke="${line}" stroke-width="2" stroke-linecap="round"/>`);
     }
   }
 
   // Cheeks.
   const cheekY = ey + er + 6;
   for (const side of [-1, 1]) {
-    parts.push(`<ellipse cx="${cx + side * (ex + er * 0.6 + 4)}" cy="${cheekY}" rx="10" ry="6" fill="${blushCol}"/>`);
+    parts.push(`<ellipse cx="${f1(cx + side * (ex + er * 0.6 + 4))}" cy="${f1(cheekY)}" rx="10" ry="6" fill="${blushCol}"/>`);
   }
 
   // Mouth.
-  const m = g[GENE_INDEX.mouth];
+  const m = g[G.mouth];
   if (m >= 0.2) {
     const curve = 1 + 9 * ((m - 0.2) / 0.8);
     const mw = p.mouthWidth / 2;
     const my = Math.min(hcy + hh - 8, ey + er + 9);
-    parts.push(`<path d="M${cx - mw} ${my} Q${cx} ${my + curve} ${cx + mw} ${my}" stroke="${ink}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`);
+    parts.push(`<path d="M${f1(cx - mw)} ${f1(my)} Q${cx} ${f1(my + curve)} ${f1(cx + mw)} ${f1(my)}" stroke="${line}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`);
   }
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="${size}" height="${size}" role="img"${title ? ` aria-label="${title}"` : ""}>${parts.join("")}</svg>`;
@@ -212,21 +295,21 @@ export function renderSVG(genes, { size = 200, title = "" } = {}) {
 // ---------------------------------------------------------------- descriptors for MAP-Elites
 // Two behaviour descriptors on [0, 1]. They define the shelf: a 5 by 5 grid of cubbies.
 //   babyness: large low eyes, a round head and a small body (Lorenz's baby schema)
-//   machineness: antenna, face plate and panel ears
+//   machineness: antenna, face plate, panel ears, a dark screen face and panel seams
 export function descriptors(genes) {
   const G = GENE_INDEX;
   const babyness = (genes[G.eyeSize] + genes[G.eyeHeight] + genes[G.headRoundness] + (1 - genes[G.bodySize])) / 4;
-  const machineness = (genes[G.antenna] + genes[G.facePlate] + genes[G.earShape]) / 3;
+  const machineness = (genes[G.antenna] + genes[G.facePlate] + genes[G.earShape] + genes[G.screenFace] + genes[G.seams]) / 5;
   return [babyness, machineness];
 }
 
 // Cubby edges are the 20th, 40th, 60th and 80th percentiles of each descriptor for a uniformly
-// random genome (the mean of four and of three uniform genes), so a random machine is equally
+// random genome (the mean of four and of five uniform genes), so a random machine is equally
 // likely to land in any of the 25 cubbies.
 export const GRID = 5;
 export const CELL_EDGES = [
   [0.3747, 0.4621, 0.5379, 0.6253],
-  [0.3543, 0.4552, 0.5448, 0.6457],
+  [0.3887, 0.4663, 0.5337, 0.6113],
 ];
 export function cellOf(genes) {
   const d = descriptors(genes);
@@ -373,12 +456,12 @@ export const QUESTIONS = {
 export const CONFIG = {
   founders: 20, // machines on the shelf at the start, one per cubby
   exploreDuels: 10, // every founder is shown exactly once
-  generationDuels: 5, // new machines built and tested in each generation
-  refineGenerations: 2, // generations built before the final
-  sigma: [0.16, 0.1], // mutation standard deviation in each of those generations
+  generationDuels: 4, // new machines built and tested in each generation
+  refineGenerations: 3, // generations built before the final
+  sigma: [0.16, 0.11, 0.07], // mutation standard deviation in each of those generations
   finalBuildEvery: 2, // in the final, every second challenger is newly built from the champion
   finalCross: 0.3, // share of that challenger's genes taken from the champion's strongest rival
-  finalSigma: 0.07, // mutation standard deviation for challengers built during the final
+  finalSigma: 0.05, // mutation standard deviation for challengers built during the final
   mutationRate: 0.35, // chance that each gene mutates
   selectionTemperature: 0.25, // lower = parents are drawn more strictly from the strongest elites
   holdToSettle: 3, // wins in a row before the Spotlight asks "Is this the one?"
@@ -711,7 +794,7 @@ export function serialOf(genes) {
 function colourWord(genes) {
   const d = decode(genes);
   const h = d.hue;
-  const base = h < 38 ? "orange" : h < 62 ? "amber" : h < 95 ? "olive" : h < 150 ? "green" : h < 185 ? "teal" : "blue";
+  const base = h < 22 ? "red" : h < 42 ? "orange" : h < 66 ? "amber" : h < 95 ? "lime" : h < 150 ? "green" : h < 190 ? "teal" : h < 255 ? "blue" : h < 290 ? "violet" : "pink";
   const tone = d.saturation < 0.27 ? "muted " : d.saturation > 0.47 ? "vivid " : "";
   const light = d.lightness < 0.45 ? "dark " : d.lightness > 0.61 ? "light " : "";
   return `${light}${tone}${base}`.trim();
@@ -731,6 +814,11 @@ export function traitWords(genes, max = 5) {
     ["limbLength", "stubby feet", "long legs"],
     ["blush", null, "rosy cheeks"],
     ["facePlate", "bare face", "large visor"],
+    ["pupilSize", "bright irises", null],
+    ["eyelid", null, "sleepy eyelids"],
+    ["gloss", "matte shell", "glossy shell"],
+    ["chestLight", null, "bright chest light"],
+    ["seams", null, "visible seams"],
   ];
   const out = [];
   for (const [key, low, high] of lowHigh) {
@@ -742,6 +830,9 @@ export function traitWords(genes, max = 5) {
   out.push([Math.abs(m - 0.5), m < 0.2 ? "no mouth" : m > 2 / 3 ? "wide smile" : "slight smile"]);
   const a = genes[G.antenna];
   out.push([Math.abs(a - 0.5), a < 0.3 ? "no antenna" : a > 2 / 3 ? "tall antenna" : "short antenna"]);
+  const arm = genes[G.armLength];
+  out.push([Math.abs(arm - 0.5), arm < 0.2 ? "no arms" : arm > 2 / 3 ? "long arms" : "short arms"]);
+  if (genes[G.facePlate] > 0.08 && genes[G.screenFace] >= 0.5) out.push([0.3, "dark screen face"]);
   out.sort((x, y) => y[0] - x[0]);
   return [colourWord(genes), ...out.slice(0, max - 1).map((x) => x[1])];
 }

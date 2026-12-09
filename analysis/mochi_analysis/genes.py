@@ -1,4 +1,4 @@
-"""The Mochi genome: 20 genes on [0, 1], in the order used by web/engine.js.
+"""The Mochi genome: 28 genes on [0, 1], in the order used by web/engine.js.
 
 This list mirrors ``GENES`` in ``web/engine.js`` (key and human label only). The
 test ``tests/test_genes.py`` checks that the two stay in sync, so the Python
@@ -36,6 +36,14 @@ GENES: tuple[Gene, ...] = (
     Gene("hue", "Hue"),
     Gene("saturation", "Saturation"),
     Gene("lightness", "Lightness"),
+    Gene("pupilSize", "Pupil size"),
+    Gene("eyelid", "Eyelids"),
+    Gene("armLength", "Arm length"),
+    Gene("chestPanel", "Chest panel"),
+    Gene("chestLight", "Chest light"),
+    Gene("gloss", "Gloss"),
+    Gene("screenFace", "Screen face"),
+    Gene("seams", "Panel seams"),
 )
 
 GENE_KEYS: tuple[str, ...] = tuple(g.key for g in GENES)
