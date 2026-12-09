@@ -1,128 +1,264 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mochi</title>
+<meta name="claude:search" content="Mochi Workshop is a short browser game for a preference study of machine creatures. A player picks one of two small cartoon machines under a single question, the workshop builds new machines from those picks, and the run ends when the player settles on one. It looks like a quiet workbench with a shelf of cubbies, two display stands and a lamp. Also a two-choice breeding game, interactive evolution, MAP-Elites demo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=Figtree:wght@400..700&display=swap" rel="stylesheet">
 <style>
-:root {
-  --bg: #FAF6F0;
-  --bg2: #F3EADF;
-  --card: #FFFDFA;
-  --line: #E4D8C8;
-  --ink: #2A231E;
-  --muted: #6E6157;
-  --accent: #B8501F;
-  --accent-soft: #FBEDE4;
-  --sage: #5E7363;
-  --sage-soft: #EAEFEA;
-  --focus: #1F5FB8;
+/* Mochi Workshop. One visual world: a plaster wall, a birch bench, one lamp. The shelf sits
+   between two identical stands, and everything else stays quiet so the two machines carry the screen. */
+:root{
+  color-scheme: light;
+  --wall:#E3E0D4; --wall-deep:#CDC9B8; --paper:#FBF9F2; --wood:#D9B685; --wood-edge:#B0864F;
+  --ink:#1D2925; --ink-soft:#56615B; --enamel:#1F5F5B; --enamel-deep:#174643; --brass:#B8862B; --line:rgba(29,41,37,.16);
+  --display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --body:"Figtree","Avenir Next","Segoe UI",system-ui,sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #1F1A16; --bg2: #2A231E; --card: #2E2722; --line: #463B33; --ink: #F3EADF;
-    --muted: #BFAE9F; --accent: #E07A45; --accent-soft: #3A2A20; --sage: #9BB3A0; --sage-soft: #26302A; --focus: #8FB4F0;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #1F1A16; --bg2: #2A231E; --card: #2E2722; --line: #463B33; --ink: #F3EADF;
-  --muted: #BFAE9F; --accent: #E07A45; --accent-soft: #3A2A20; --sage: #9BB3A0; --sage-soft: #26302A; --focus: #8FB4F0;
-}
-* { box-sizing: border-box; }
-html, body { margin: 0; }
-body {
-  background: var(--bg); color: var(--ink);
-  font: 16px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
-  min-height: 100vh;
-}
-h1, h2, h3 { font-family: Fraunces, Georgia, serif; font-weight: 400; margin: 0; line-height: 1.15; }
-button { font: inherit; cursor: pointer; }
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.wrap { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; }
-.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 28px; }
-.brand { font-family: Fraunces, Georgia, serif; font-size: 26px; letter-spacing: 0.2px; }
-.brand small { font-family: Inter, sans-serif; font-size: 13px; color: var(--muted); margin-left: 8px; }
-.link { background: none; border: none; color: var(--muted); font-size: 14px; text-decoration: underline; padding: 6px; }
-.panel { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 28px; }
-.lede { font-family: Fraunces, Georgia, serif; font-size: 28px; line-height: 1.25; margin: 0 0 14px; }
-.muted { color: var(--muted); }
-.btn { border: none; border-radius: 999px; padding: 12px 26px; font-weight: 600; font-size: 16px; }
-.btn.primary { background: var(--accent); color: #FFFDFA; }
-.btn.primary:disabled { opacity: 0.45; cursor: not-allowed; }
-.btn.ghost { background: var(--bg2); color: var(--ink); }
-.consent { display: grid; gap: 22px; }
-.consent ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
-.field { display: grid; gap: 6px; max-width: 320px; }
-.field input { font: inherit; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
-.check { display: flex; gap: 10px; align-items: flex-start; }
-.check input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); }
-.pills { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-.pill { font-size: 13px; letter-spacing: 1.2px; text-transform: uppercase; padding: 6px 14px; border-radius: 999px; }
-.pill.round { color: var(--accent); background: var(--accent-soft); }
-.pill.gen { color: var(--sage); background: var(--sage-soft); }
-.question { text-align: center; font-size: clamp(24px, 4vw, 38px); margin: 18px 0 26px; }
-.duel { display: grid; grid-template-columns: 1fr auto 1fr; gap: clamp(8px, 3vw, 36px); align-items: center; }
-.or { font-family: Fraunces, Georgia, serif; color: var(--muted); font-size: 22px; }
-.choice {
-  background: var(--bg); border: 2px solid var(--line); border-radius: 24px; padding: clamp(10px, 2vw, 22px);
-  display: grid; justify-items: center; gap: 12px; color: var(--ink); transition: transform 0.12s, border-color 0.12s, background 0.12s;
-}
-.choice:hover { border-color: var(--accent); transform: translateY(-2px); }
-.choice svg { width: 100%; max-width: 260px; height: auto; }
-.choice .tag { font-size: 15px; font-weight: 600; padding: 7px 20px; border-radius: 999px; background: var(--ink); color: var(--bg); }
-.choice.picked { border-color: var(--accent); background: var(--accent-soft); }
-.choice.faded { opacity: 0.35; }
-.hint { text-align: center; color: var(--muted); font-size: 14px; margin-top: 18px; }
-.bar { height: 6px; background: var(--bg2); border-radius: 999px; overflow: hidden; margin-top: 16px; }
-.bar > i { display: block; height: 100%; background: var(--accent); width: 0; transition: width 0.2s; }
-.done { text-align: center; display: grid; gap: 16px; justify-items: center; }
-.row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
-.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
-.stat { display: grid; gap: 2px; }
-.stat b { font-family: Fraunces, Georgia, serif; font-weight: 400; font-size: 30px; }
-.stats { display: flex; gap: 28px; flex-wrap: wrap; margin: 10px 0 4px; }
-.archive { display: grid; grid-template-columns: 22px repeat(5, 1fr); gap: 4px; align-items: center; }
-.archive .cell { aspect-ratio: 1; background: var(--bg); border: 1px dashed var(--line); border-radius: 10px; display: grid; place-items: center; overflow: hidden; }
-.archive .cell svg { width: 92%; height: auto; }
-.archive .axis { font-size: 12px; color: var(--muted); text-align: center; }
-.weights { display: grid; gap: 6px; }
-.wrow { display: grid; grid-template-columns: 130px 1fr 52px; gap: 8px; align-items: center; font-size: 14px; }
-.wtrack { position: relative; height: 12px; background: var(--bg2); border-radius: 6px; }
-.wtrack::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--muted); }
-.wtrack i { position: absolute; top: 0; bottom: 0; border-radius: 6px; }
-.small { font-size: 13px; }
-.preview { background: var(--accent-soft); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 10px 16px; font-size: 14px; margin: -12px 0 18px; }
-.note { background: var(--bg2); border-radius: 14px; padding: 12px 16px; font-size: 14px; }
-textarea { width: 100%; min-height: 120px; font: 12px/1.4 ui-monospace, Menlo, monospace; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
-@media (max-width: 560px) {
-  .brand small { display: none; }
-  .panel { padding: 18px; border-radius: 18px; }
-  .or { display: none; }
-  .duel { grid-template-columns: 1fr 1fr; }
-  .lede { font-size: 23px; }
-  .wrow { grid-template-columns: 96px 1fr 44px; }
-}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--wall);color:var(--ink);font:400 17px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.08;margin:0;text-wrap:balance;letter-spacing:-.01em}
+p{margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--brass);outline-offset:3px;border-radius:6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div class="brand">Mochi <small>A preference study of machine creatures</small></div>
-    <button class="link" id="toResearch" type="button">Researcher</button>
+<style>
+.room{min-height:100%;display:flex;flex-direction:column;overflow-x:clip;background:
+  radial-gradient(120% 80% at 50% 0%, rgba(255,250,235,.75), rgba(255,250,235,0) 60%),
+  linear-gradient(var(--wall), var(--wall-deep))}
+.bar{display:flex;align-items:center;gap:16px;padding:14px clamp(16px,4vw,40px);border-bottom:1px solid var(--line)}
+.brand{font:600 20px/1 var(--display);letter-spacing:-.01em;white-space:nowrap}
+.bar .where{margin-left:auto;font-size:15px;color:var(--ink-soft)}
+.quiet{background:none;border:0;padding:6px 2px;white-space:nowrap;font-size:15px;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.quiet:hover{color:var(--ink)}
+.preview{margin:0;padding:7px clamp(16px,4vw,40px);background:var(--ink);color:var(--paper);font-size:14px}
+main{flex:1;display:flex;flex-direction:column;width:100%;max-width:1080px;margin:0 auto;padding:clamp(18px,3.5vh,36px) clamp(16px,4vw,40px) 28px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;border:2px solid var(--enamel);background:var(--enamel);color:var(--paper);font:700 16px/1 var(--body);cursor:pointer;transition:background .15s, transform .15s}
+.btn:hover{background:var(--enamel-deep);border-color:var(--enamel-deep)}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.btn.plain{background:var(--paper);color:var(--enamel)}
+.btn.plain:hover{background:#fff}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.soft{color:var(--ink-soft)}
+</style>
+<div class="room">
+  <header class="bar">
+    <div class="brand">Mochi Workshop</div>
+    <div class="where" id="where"></div>
+    <button class="quiet" id="toControl" type="button">Control room</button>
   </header>
-  <p class="preview" id="preview" hidden>Preview for the capstone committee. Ethics approval is pending, so no pick made here will be used in the study.</p>
-  <main id="app" aria-live="polite"></main>
-</div>
-<script>
-// ---- engine.js v1.1.0 (inlined by scripts/build.mjs)
-// Mochi engine: genome, rendering, pair scheduling, preference models and MAP-Elites breeding.
-// Pure functions over a plain JSON state, so the same code runs in the browser game
-// and in the Node simulation (sim/simulate.mjs). No DOM access in this file.
+  <p class="preview" id="preview" hidden>Preview. Picks made here are stored apart and are not used in the study.</p>
 
-const ENGINE_VERSION = "1.1.0";
+  <style>
+  /* ---------- the door: welcome and consent */
+  .door{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,5vw,64px);align-items:start}
+  .door h1{font-size:clamp(34px,5.2vw,58px)}
+  .door .lede{font-size:19px;margin-top:16px;max-width:30ch}
+  .door .who{margin-top:14px;font-size:15px;color:var(--ink-soft);max-width:44ch}
+  .enter{margin-top:28px;display:grid;gap:16px;max-width:380px}
+  .field{display:grid;gap:6px;font-weight:700;font-size:15px}
+  .field input{height:48px;border-radius:10px;border:2px solid var(--ink);background:var(--paper);padding:0 14px;font:400 18px var(--body);color:var(--ink);letter-spacing:.04em}
+  .check{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:start;font-size:16px;cursor:pointer}
+  .check input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--enamel)}
+  .notice{background:var(--paper);border-radius:6px;padding:26px 28px;box-shadow:0 1px 0 rgba(255,255,255,.8) inset, 0 18px 30px -22px rgba(29,41,37,.55);position:relative}
+  .notice::before{content:"";position:absolute;top:-7px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--brass);box-shadow:0 2px 3px rgba(0,0,0,.25)}
+  .notice h2{font-size:20px;margin-bottom:12px}
+  .notice dl{margin:0;display:grid;gap:12px;font-size:15.5px;line-height:1.45}
+  .notice dt{font-weight:700}
+  .notice dd{margin:0;color:var(--ink-soft)}
+  @media (max-width:820px){.door{grid-template-columns:1fr}}
+  </style>
+  <main id="app">
+    <section class="door" id="door">
+      <div>
+        <h1>Find the machine you would keep.</h1>
+        <p class="lede">You pick between two machines. The workshop builds new ones from your picks until you settle on one.</p>
+        <p class="who">A Capstone study at Minerva University by Mohammad Mahean Hasan, supervised by Prof. Engin Volkan.</p>
+        <form class="enter" id="enter" novalidate>
+          <label class="field" for="pcode">Participant code, from the researcher
+            <input id="pcode" name="pcode" autocomplete="off" maxlength="12" placeholder="P01" spellcheck="false">
+          </label>
+          <label class="check" for="agree"><input type="checkbox" id="agree" name="agree"> <span>I am 18 or older, I have read the notice, and I agree to take part.</span></label>
+          <div class="row"><button class="btn" id="start" type="submit" disabled>Enter the workshop</button></div>
+        </form>
+      </div>
+      <aside class="notice" aria-labelledby="noticeTitle">
+        <h2 id="noticeTitle">Before you take part</h2>
+        <dl>
+          <div><dt>What you will do</dt><dd>See two small machines at a time and pick the one that fits a single question. A run has at most 36 picks and takes about 5 minutes. You may be invited to play up to four runs, and later to rate up to 16 machines on short scales, which takes up to 20 minutes.</dd></div>
+          <div><dt>What we record</dt><dd>Your picks, how long each pick took, the time of each pick, your answer when the game asks whether a machine is the one, and a participant code. No name, email or other detail about you.</dd></div>
+          <div><dt>Your code</dt><dd>The researcher keeps a private list that links codes to names, only so you can continue under the same code and can ask for your data to be deleted. The list is kept apart from the data and deleted when the study ends.</dd></div>
+          <div><dt>Taking part is voluntary</dt><dd>You can say no, and you can stop at any time by closing the page, with no reason and no consequence. You can ask for your data to be deleted by giving the researcher your code, any time before the dataset is published.</dd></div>
+          <div><dt>Risks and benefits</dt><dd>No known risks beyond ordinary use of a phone or laptop. There is no payment and no direct benefit to you.</dd></div>
+          <div><dt>Open data</dt><dd>The picks may be published as an open dataset. Before that, codes are replaced by random labels and exact times are removed.</dd></div>
+          <div><dt>Contact</dt><dd>Researcher: hasan@uni.minerva.edu. Primary Investigator: evolkan@minerva.edu. Minerva University IRB: hsr@minerva.edu.</dd></div>
+        </dl>
+      </aside>
+    </section>
+  </main>
+</div>
+
+<style>
+/* ---------- the brief before a run */
+.brief{margin:auto;max-width:640px;text-align:left;display:grid;gap:18px;padding:24px 0}
+.brief .q{font-size:clamp(32px,5.4vw,56px)}
+.brief ol{margin:0;padding-left:22px;display:grid;gap:6px;color:var(--ink-soft)}
+
+/* ---------- the bench */
+.scene{flex:1;display:flex;flex-direction:column;gap:clamp(10px,2vh,20px)}
+.sign{display:grid;gap:12px;justify-items:center;text-align:center}
+.question{font-size:clamp(26px,4.4vw,46px)}
+.steps{list-style:none;margin:0;padding:0;display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink-soft)}
+.steps li{display:flex;align-items:center;gap:10px}
+.steps li::before{content:"";width:11px;height:11px;border-radius:50%;border:2px solid var(--ink-soft)}
+.steps li + li{padding-left:0}
+.steps li:not(:last-child)::after{content:"";width:clamp(16px,5vw,44px);height:2px;background:var(--line)}
+.steps li.on{color:var(--ink);font-weight:700}
+.steps li.on::before{background:var(--enamel);border-color:var(--enamel)}
+.steps li.past::before{background:var(--ink-soft)}
+.status{min-height:26px;font-size:16px;color:var(--ink-soft);text-align:center}
+.status strong{color:var(--ink)}
+
+.floor{position:relative;flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"left shelf right";gap:clamp(12px,3vw,36px);align-items:end;padding-bottom:22px;min-height:340px}
+.floor::after{content:"";position:absolute;left:50%;width:100vw;transform:translateX(-50%);bottom:0;height:96px;z-index:0;border-top:3px solid var(--wood-edge);
+  background:repeating-linear-gradient(92deg, rgba(120,84,40,.10) 0 2px, rgba(120,84,40,0) 2px 46px), linear-gradient(var(--wood), #CFA873);box-shadow:0 -14px 26px -18px rgba(29,41,37,.5)}
+.lamp{position:absolute;left:50%;top:-8px;width:2px;height:28px;background:var(--ink);z-index:1}
+.lamp::after{content:"";position:absolute;left:-23px;top:26px;width:48px;height:20px;border-radius:26px 26px 4px 4px;background:var(--enamel);box-shadow:0 3px 0 var(--brass)}
+.slot{position:relative;z-index:2;display:flex;justify-content:center}
+.slot.left{grid-area:left}.slot.right{grid-area:right}
+.stand{display:grid;gap:14px;justify-items:center;width:min(100%,330px);padding:0;border:0;background:none;cursor:pointer;transition:transform .32s cubic-bezier(.2,.8,.2,1), opacity .28s}
+.plate{display:block;width:100%;aspect-ratio:1/1.04;border-radius:18px 18px 10px 10px;background:var(--paper);box-shadow:0 0 0 1px var(--line), 0 26px 30px -24px rgba(29,41,37,.7);padding:4%;transition:box-shadow .2s}
+.plate svg{display:block;width:100%;height:100%}
+.chip{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;background:var(--enamel);color:var(--paper);font:700 16px/1 var(--body)}
+.stand:hover .plate{box-shadow:0 0 0 2px var(--enamel), 0 26px 30px -24px rgba(29,41,37,.7)}
+.stand:hover .chip{background:var(--enamel-deep)}
+.stand.in{animation:rise .34s cubic-bezier(.2,.8,.2,1) both}
+.stand.won{transform:translateY(-12px)}
+.stand.won .plate{box-shadow:0 0 0 3px var(--enamel), 0 30px 34px -24px rgba(29,41,37,.7)}
+.stand.lost{transform:translateY(26px);opacity:0}
+.stand.out{transform:translateY(18px);opacity:0}
+.stand[disabled]{cursor:default}
+@keyframes rise{from{transform:translateY(22px);opacity:0}to{transform:none;opacity:1}}
+
+/* the shelf: a 5 by 5 grid of cubbies, the MAP-Elites archive */
+.shelfwrap{grid-area:shelf;position:relative;z-index:2;align-self:center;display:grid;gap:8px;justify-items:center;padding-bottom:60px}
+.shelf{--c:clamp(34px,4.4vw,46px);display:grid;grid-template-columns:repeat(5,var(--c));grid-auto-rows:var(--c);gap:5px;padding:9px;border-radius:10px;background:#BFA06F;box-shadow:0 0 0 2px var(--wood-edge), 0 22px 28px -22px rgba(29,41,37,.6)}
+.cubby{position:relative;border-radius:5px;background:#8E7550;box-shadow:inset 0 5px 8px rgba(29,25,15,.45);display:grid;place-items:center;transition:box-shadow .2s}
+.cubby svg{width:88%;height:88%;filter:brightness(0);opacity:.42}
+.cubby.now{box-shadow:inset 0 5px 8px rgba(29,25,15,.45), 0 0 0 3px var(--paper)}
+.cubby.fresh{animation:fresh 1s ease-out}
+@keyframes fresh{0%{background:#F1DFA9}100%{background:#8E7550}}
+.shelfnote{font-size:14px;color:var(--ink-soft)}
+
+/* the assembly: parents on the left, new machines on the right */
+.heap{display:grid;gap:10px;justify-items:center;width:min(100%,330px);padding-bottom:58px}
+.heap h3{font-size:18px}
+.heap .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(100%,250px)}
+.heap.new .tiles{grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,280px)}
+.tile{aspect-ratio:1;border-radius:12px;background:var(--paper);box-shadow:0 0 0 1px var(--line);padding:6%}
+.tile svg{width:100%;height:100%;display:block}
+.heap.new .tile{background:#EFEBDD;animation:pop .36s cubic-bezier(.2,.9,.3,1.3) both}
+.heap.new .tile svg{filter:brightness(0);opacity:.3}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+.center{display:flex;justify-content:center;position:relative;z-index:2}
+
+/* the spotlight */
+.room.spot{background:radial-gradient(34% 40% at 50% 50%, rgba(255,244,214,.9), rgba(255,244,214,0) 100%), linear-gradient(#27342F,#1A2421)}
+.room.spot .bar{border-color:rgba(251,249,242,.18)}
+.room.spot .brand,.room.spot .where,.room.spot .quiet{color:var(--paper)}
+.spotlight{margin:auto;display:grid;gap:20px;justify-items:center;text-align:center;padding:10px 0 24px}
+.spotlight h1{font-size:clamp(34px,6vw,60px);color:var(--paper)}
+.spotlight p{color:var(--paper);max-width:34ch}
+.spotlight .plate{width:min(74vw,360px);animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.spotlight .row{justify-content:center}
+.spotlight .btn{min-width:210px;border-color:var(--paper)}
+
+/* ---------- the card */
+.cardview{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,48px);align-items:start;margin:auto 0}
+.card{background:var(--paper);border-radius:14px;padding:18px 18px 20px;box-shadow:0 0 0 1px var(--line), 0 30px 40px -30px rgba(29,41,37,.7);display:grid;gap:12px}
+.card .face{border-radius:10px;background:#F1EEE2;aspect-ratio:1/1;padding:5%}
+.card .face svg{width:100%;height:100%;display:block}
+.card .plateline{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.card .name{font:700 34px/1 var(--display);letter-spacing:-.02em}
+.card .serial{font:700 14px/1 var(--body);letter-spacing:.08em;color:var(--brass);border:2px solid var(--brass);border-radius:4px;padding:5px 7px}
+.about{display:grid;gap:18px}
+.about h1{font-size:clamp(26px,3.6vw,38px)}
+.traits{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.traits li{padding:6px 12px;border-radius:999px;background:var(--paper);box-shadow:0 0 0 1px var(--line);font-size:15px}
+.tree{background:var(--paper);border-radius:10px;box-shadow:0 0 0 1px var(--line);padding:12px 12px 6px}
+.tree h3{font-size:16px;margin-bottom:6px}
+.tree svg{display:block;width:100%;height:auto}
+@media (max-width:820px){.cardview{grid-template-columns:1fr}.card{max-width:380px}}
+
+/* ---------- the collection */
+.collection{display:grid;gap:22px}
+.collection h1{font-size:clamp(28px,4.4vw,46px)}
+.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.mini{background:var(--paper);border-radius:12px;box-shadow:0 0 0 1px var(--line);padding:10px;display:grid;gap:6px}
+.mini .face{aspect-ratio:1;border-radius:8px;background:#F1EEE2;padding:5%}
+.mini .face svg{width:100%;height:100%;display:block}
+.mini .name{font:700 19px/1.1 var(--display)}
+.mini .for{font-size:14px;color:var(--ink-soft)}
+.mini.empty{background:transparent;box-shadow:0 0 0 2px var(--line) inset;min-height:150px;place-items:center;color:var(--ink-soft);font-size:14px;text-align:center}
+.versus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:620px}
+@media (max-width:720px){.slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ---------- the control room */
+.control{display:grid;gap:20px}
+.control h1{font-size:clamp(26px,4vw,40px)}
+.figures{display:flex;flex-wrap:wrap;gap:10px 28px;font-size:16px}
+.figures b{font:700 24px/1 var(--display);font-variant-numeric:tabular-nums;margin-right:6px}
+.tablewrap{overflow-x:auto;background:var(--paper);border-radius:10px;box-shadow:0 0 0 1px var(--line)}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:700}
+td .thumb{width:38px;height:38px;display:inline-block;vertical-align:middle}
+td .thumb svg{width:100%;height:100%}
+textarea{width:100%;min-height:130px;border-radius:10px;border:1px solid var(--line);background:var(--paper);padding:10px;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.warn{color:#8A3A1E}
+.bigshelf{--c:clamp(40px,9vw,74px);display:grid;justify-content:start;grid-template-columns:92px repeat(5,var(--c));grid-auto-rows:var(--c);gap:5px;align-items:center;font-size:13px;color:var(--ink-soft)}
+.bigshelf .cell{height:100%;border-radius:6px;background:var(--paper);box-shadow:0 0 0 1px var(--line)}
+.bigshelf .cell svg{width:100%;height:100%;display:block}
+.bigshelf .cell.none{background:transparent}
+
+@media (max-width:720px){
+  .floor{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"shelf shelf" "left right";align-items:end;gap:14px 12px}
+  .shelfwrap{padding-bottom:0;align-self:start}
+  .shelf{--c:26px;gap:4px;padding:7px}
+  .shelfnote,.lamp{display:none}
+  .bar{gap:10px}
+  .bar .where,.bar .quiet{font-size:14px}
+  .brand{font-size:18px}
+  .floor::after{height:84px}
+  .chip{min-height:42px;padding:0 16px;font-size:15px}
+  .heap{padding-bottom:50px}
+}
+</style>
+
+<script>
+// ---- engine.js v2.0.0 (inlined by scripts/build.mjs)
+// Mochi engine: genome, rendering, preference models and the run loop.
+// A run is one player answering one question. The loop is MAP-Elites with duels:
+//   1. Explore. The shelf starts with one random machine per cubby, and each is shown once.
+//   2. Refine.  Each generation draws parents from the shelf, builds new machines by
+//               crossover and mutation, and tests each one in a duel. The stronger machine
+//               in each cubby holds it. Mutation gets smaller every generation.
+//   3. Final.   The strongest unbeaten machine meets its rivals, and close variants built from
+//               it, until one machine wins three duels in a row.
+//   4. Spotlight. The player is asked "Is this the one?" and the run ends on yes.
+// Pure functions over a plain JSON state, so the same code runs in the browser game and in
+// Node (tests and sim/simulate.mjs). No DOM access in this file.
+
+const ENGINE_VERSION = "2.0.0";
 
 // ---------------------------------------------------------------- random numbers
 // mulberry32: small, fast, deterministic 32-bit generator.
@@ -322,7 +458,7 @@ function renderSVG(genes, { size = 200, title = "" } = {}) {
 }
 
 // ---------------------------------------------------------------- descriptors for MAP-Elites
-// Two behaviour descriptors on [0, 1]. They define the archive grid that keeps variety.
+// Two behaviour descriptors on [0, 1]. They define the shelf: a 5 by 5 grid of cubbies.
 //   babyness: large low eyes, a round head and a small body (Lorenz's baby schema)
 //   machineness: antenna, face plate and panel ears
 function descriptors(genes) {
@@ -332,12 +468,18 @@ function descriptors(genes) {
   return [babyness, machineness];
 }
 
+// Cubby edges are the 20th, 40th, 60th and 80th percentiles of each descriptor for a uniformly
+// random genome (the mean of four and of three uniform genes), so a random machine is equally
+// likely to land in any of the 25 cubbies.
 const GRID = 5;
+const CELL_EDGES = [
+  [0.3747, 0.4621, 0.5379, 0.6253],
+  [0.3543, 0.4552, 0.5448, 0.6457],
+];
 function cellOf(genes) {
-  const [a, b] = descriptors(genes);
-  const i = Math.min(GRID - 1, Math.floor(a * GRID));
-  const j = Math.min(GRID - 1, Math.floor(b * GRID));
-  return `${i},${j}`;
+  const d = descriptors(genes);
+  const bin = (v, edges) => edges.filter((e) => v >= e).length;
+  return `${bin(d[0], CELL_EDGES[0])},${bin(d[1], CELL_EDGES[1])}`;
 }
 
 // ---------------------------------------------------------------- creature-level Bradley-Terry
@@ -470,193 +612,386 @@ function predictLeft(model, xl, xr) {
 }
 
 // ---------------------------------------------------------------- study configuration
-const LINEAGES = {
-  home: { id: "home", question: "Which would you rather have at home?", short: "Home" },
-  trust: { id: "trust", question: "Which would you trust?", short: "Trust" },
+// One run = one player answering one question until they settle on one machine.
+const QUESTIONS = {
+  home: { id: "home", text: "Which would you rather have at home?", short: "Home" },
+  trust: { id: "trust", text: "Which would you trust?", short: "Trust" },
 };
+
 const CONFIG = {
-  activeSize: 16, // creatures shown in one generation
-  eliteCount: 8, // carried over from the archive each generation
-  picksPerGeneration: 40, // one ten-minute session
-  roundsPerSession: 40,
-  mutationRate: 0.3, // chance that each gene mutates
-  mutationSigma: 0.1, // standard deviation of a mutation on [0, 1]
+  founders: 20, // machines on the shelf at the start, one per cubby
+  exploreDuels: 10, // every founder is shown exactly once
+  generationDuels: 5, // new machines built and tested in each generation
+  refineGenerations: 2, // generations built before the final
+  sigma: [0.16, 0.1], // mutation standard deviation in each of those generations
+  finalBuildEvery: 2, // in the final, every second challenger is newly built from the champion
+  finalCross: 0.3, // share of that challenger's genes taken from the champion's strongest rival
+  finalSigma: 0.07, // mutation standard deviation for challengers built during the final
+  mutationRate: 0.35, // chance that each gene mutates
+  selectionTemperature: 0.25, // lower = parents are drawn more strictly from the strongest elites
+  holdToSettle: 3, // wins in a row before the Spotlight asks "Is this the one?"
+  maxDuels: 36, // hard cap on the length of a run
 };
 
-// ---------------------------------------------------------------- state
-function newState(seed = 20261101) {
-  const state = {
-    engine: ENGINE_VERSION,
-    seed,
-    created: null,
-    config: { ...CONFIG },
-    creatures: {},
-    counts: {},
-    lineages: {},
-    picks: [],
-    sessions: [],
-  };
-  for (const id of Object.keys(LINEAGES)) {
-    const rng = rngFor(seed, id, "gen", 0);
-    const active = [];
-    for (let i = 0; i < CONFIG.activeSize; i++) {
-      const c = makeCreature(state, id, 0, randomGenome(rng), null);
-      active.push(c.id);
-    }
-    state.lineages[id] = { id, gen: 0, active, archive: {}, scores: {}, history: [] };
-  }
-  return state;
-}
+// ---------------------------------------------------------------- run state
+const roundGenes = (genes) => genes.map((v) => Math.round(clamp01(v) * 1e6) / 1e6);
+const pairKey = (a, b) => (a < b ? `${a}~${b}` : `${b}~${a}`);
 
-// Creature ids are "<H|T><generation>-<index>". A counter per lineage and generation keeps
-// creation O(1); older saved states without the counter fall back to counting once.
-function makeCreature(state, lineage, gen, genes, parents) {
-  state.counts = state.counts || {};
-  const key = `${lineage}:${gen}`;
-  if (state.counts[key] === undefined) {
-    state.counts[key] = Object.values(state.creatures).filter((c) => c.lineage === lineage && c.gen === gen).length;
-  }
-  const n = state.counts[key]++;
-  const id = `${lineage === "home" ? "H" : "T"}${gen}-${String(n + 1).padStart(2, "0")}`;
-  const c = { id, lineage, gen, genes: genes.map((v) => Math.round(clamp01(v) * 1e6) / 1e6), parents, cell: null };
-  c.cell = cellOf(c.genes);
-  state.creatures[id] = c;
+function makeCreature(run, gen, genes, parents) {
+  const n = (run.counts[gen] = (run.counts[gen] || 0) + 1);
+  const id = `G${gen}-${String(n).padStart(2, "0")}`;
+  const g = roundGenes(genes);
+  const c = { id, gen, genes: g, parents, cell: cellOf(g) };
+  run.creatures[id] = c;
   return c;
 }
 
-function lineagePicks(state, lineageId) {
-  return state.picks.filter((p) => p.lineage === lineageId);
-}
-
-// Picks of the lineage's current generation, oldest first. Picks are appended in time order,
-// so the current generation is a suffix of the lineage's picks: scan backwards and stop at the
-// first earlier-generation pick. Cost O(picks since this generation began), not O(all picks).
-function currentGenerationPicks(state, lineageId) {
-  const L = state.lineages[lineageId];
-  const out = [];
-  for (let i = state.picks.length - 1; i >= 0; i--) {
-    const p = state.picks[i];
-    if (p.lineage !== lineageId) continue;
-    if (p.gen !== L.gen) break;
-    out.push(p);
+function shuffled(list, rng) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
   }
-  return out.reverse();
+  return a;
 }
 
-function picksThisGeneration(state, lineageId) {
-  return currentGenerationPicks(state, lineageId).length;
-}
-
-// ---------------------------------------------------------------- pair scheduling
-// Balanced design: show the least-compared creature next, against the least-compared
-// partner it has not yet met this generation. Ties are broken by a seeded draw, and
-// the screen side is randomised to counterbalance any left/right bias.
-// Cost O(g + n log n): g picks so far in this generation (at most 40), n = 16 creatures.
-function nextPair(state, lineageId) {
-  const L = state.lineages[lineageId];
-  const genPicks = currentGenerationPicks(state, lineageId);
-  const rng = rngFor(state.seed, lineageId, L.gen, "pair", genPicks.length);
-  const count = Object.fromEntries(L.active.map((id) => [id, 0]));
-  const met = new Set();
-  for (const p of genPicks) {
-    count[p.left] = (count[p.left] || 0) + 1;
-    count[p.right] = (count[p.right] || 0) + 1;
-    met.add([p.left, p.right].sort().join("~"));
-  }
-  const jitter = Object.fromEntries(L.active.map((id) => [id, rng()]));
-  const order = [...L.active].sort((a, b) => count[a] - count[b] || jitter[a] - jitter[b]);
-  const a = order[0];
-  let partners = order.slice(1).filter((b) => !met.has([a, b].sort().join("~")));
-  if (partners.length === 0) partners = order.slice(1);
-  const b = partners[0];
-  return rng() < 0.5 ? { left: a, right: b } : { left: b, right: a };
-}
-
-// ---------------------------------------------------------------- recording a pick
-function recordPick(state, { lineage, left, right, chosen, session, participant, round, ms, at }) {
-  const L = state.lineages[lineage];
-  const pick = {
-    n: state.picks.length + 1,
-    lineage,
-    gen: L.gen,
-    session,
+// Start a run. The shelf is filled the way MAP-Elites starts: random machines are drawn and
+// the first one to land in each empty cubby keeps it, until `founders` cubbies are filled.
+function newRun({ seed, question, id = null, participant = null }) {
+  if (!QUESTIONS[question]) throw new Error(`Unknown question "${question}"`);
+  const run = {
+    engine: ENGINE_VERSION,
+    id,
     participant,
-    round,
-    left,
-    right,
-    chosen,
-    side: chosen === left ? "left" : "right",
-    ms: ms ?? null,
-    at: at ?? null,
+    seed,
+    question,
+    config: { ...CONFIG, sigma: [...CONFIG.sigma] },
+    creatures: {},
+    counts: {},
+    archive: {}, // cubby -> id of the strongest machine in it
+    strength: {}, // id -> Bradley-Terry log strength within this run
+    lost: {}, // id -> true once a machine has lost a duel; it is never shown again
+    met: {}, // pair key -> true
+    picks: [],
+    answers: [], // answers to "Is this the one?"
+    phase: "explore", // explore -> refine -> final -> spotlight -> done
+    gen: 0,
+    exploreQueue: [],
+    pending: [], // machines of the current generation that have not been tested yet
+    uses: {}, // id -> times used as an opponent in the current generation
+    next: null, // the duel to show next: { left, right }
+    champion: null,
+    hold: 0,
+    ended: null, // "confirmed" or "cap"
+    final: null,
+    history: [],
   };
-  state.picks.push(pick);
-  let advanced = false;
-  if (picksThisGeneration(state, lineage) >= state.config.picksPerGeneration) {
-    advanceGeneration(state, lineage);
-    advanced = true;
+  const rng = rngFor(seed, "founders");
+  for (let guard = 0; Object.keys(run.archive).length < run.config.founders && guard < 20000; guard++) {
+    const genes = roundGenes(randomGenome(rng));
+    const cell = cellOf(genes);
+    if (!run.archive[cell]) run.archive[cell] = makeCreature(run, 0, genes, null).id;
   }
-  return { pick, advanced };
+  const order = shuffled(Object.values(run.archive).sort(), rngFor(seed, "explore"));
+  for (let i = 0; i < run.config.exploreDuels; i++) run.exploreQueue.push([order[2 * i], order[2 * i + 1]]);
+  scheduleNext(run);
+  return run;
 }
 
-// ---------------------------------------------------------------- MAP-Elites generation step
-// 1. Refit creature-level Bradley-Terry on every pick in the lineage so far.
-// 2. Place each scored creature in its descriptor cell, keeping the higher score.
-// 3. Next generation = up to eliteCount elites drawn from the archive + offspring
-//    from two archive parents (uniform crossover, Gaussian mutation).
-function advanceGeneration(state, lineageId) {
-  const L = state.lineages[lineageId];
-  const picks = lineagePicks(state, lineageId).map((p) => ({
-    winner: p.chosen,
-    loser: p.chosen === p.left ? p.right : p.left,
-  }));
-  const seen = new Set();
-  picks.forEach((p) => {
-    seen.add(p.winner);
-    seen.add(p.loser);
-  });
-  const scores = fitItemBT(seen, picks);
-  L.scores = scores;
-
-  // Rebuild the archive from all compared creatures with their refreshed scores.
-  const archive = {};
-  for (const id of seen) {
-    const c = state.creatures[id];
-    const cur = archive[c.cell];
-    if (!cur || scores[id] > scores[cur]) archive[c.cell] = id;
+// A machine is live when it has been tested and has never lost.
+function liveIds(run) {
+  const tested = new Set();
+  for (const p of run.picks) {
+    tested.add(p.left);
+    tested.add(p.right);
   }
-  L.archive = archive;
+  return [...tested].filter((id) => !run.lost[id]);
+}
 
-  const rng = rngFor(state.seed, lineageId, "gen", L.gen + 1);
-  const elites = Object.values(archive);
-  // Elites: the best-scoring elites, so strong creatures keep being tested against newcomers.
-  const keep = [...elites].sort((a, b) => scores[b] - scores[a]).slice(0, state.config.eliteCount);
-  const nextGen = L.gen + 1;
-  const offspring = [];
-  const parentsPool = elites.length >= 2 ? elites : [...seen];
-  while (keep.length + offspring.length < state.config.activeSize) {
-    const pa = parentsPool[Math.floor(rng() * parentsPool.length)];
-    let pb = parentsPool[Math.floor(rng() * parentsPool.length)];
-    if (pb === pa && parentsPool.length > 1) pb = parentsPool[(parentsPool.indexOf(pa) + 1) % parentsPool.length];
-    const ga = state.creatures[pa].genes;
-    const gb = state.creatures[pb].genes;
-    const child = ga.map((v, k) => {
+const byStrength = (run) => (a, b) => run.strength[b] - run.strength[a] || (a < b ? -1 : 1);
+
+function orient(run, a, b) {
+  return rngFor(run.seed, "side", run.picks.length)() < 0.5 ? { left: a, right: b } : { left: b, right: a };
+}
+
+// Decide the next duel from the current state. Called once after every state change.
+function scheduleNext(run) {
+  run.next = null;
+  if (run.phase === "explore") {
+    const [a, b] = run.exploreQueue[run.picks.length];
+    run.next = orient(run, a, b);
+  } else if (run.phase === "refine") {
+    // Each new machine meets a live machine: the one used least in this generation, then the strongest.
+    const child = run.pending[0];
+    const live = liveIds(run).filter((id) => id !== child);
+    live.sort((a, b) => (run.uses[a] || 0) - (run.uses[b] || 0) || byStrength(run)(a, b));
+    run.next = orient(run, child, live[0]);
+  } else if (run.phase === "final") {
+    // The champion meets its strongest live rival. Every second challenger, and every challenger
+    // once no rival is left, is newly built: mostly the champion, part its strongest rival, with
+    // a small mutation.
+    const rivals = liveIds(run).filter((id) => id !== run.champion && !run.met[pairKey(id, run.champion)]);
+    rivals.sort(byStrength(run));
+    const finalDuels = run.picks.filter((p) => p.phase === "final").length;
+    let rival = rivals[0];
+    if (!rival || (run.config.finalBuildEvery && finalDuels % run.config.finalBuildEvery === run.config.finalBuildEvery - 1)) {
+      const rng = rngFor(run.seed, "final", run.picks.length);
+      const mate = rivals[0] && run.config.finalCross ? run.creatures[rivals[0]].genes : null;
+      const genes = run.creatures[run.champion].genes.map((v, k) => {
+        let x = mate && rng() < run.config.finalCross ? mate[k] : v;
+        if (rng() < run.config.mutationRate) x += run.config.finalSigma * normal(rng);
+        return clamp01(x);
+      });
+      run.gen = run.config.refineGenerations + 1;
+      rival = makeCreature(run, run.gen, genes, mate ? [run.champion, rivals[0]] : [run.champion]).id;
+    }
+    run.next = orient(run, run.champion, rival);
+  }
+}
+
+function refit(run) {
+  run.strength = fitItemBT(
+    Object.keys(run.creatures),
+    run.picks.map((p) => ({ winner: p.chosen, loser: p.chosen === p.left ? p.right : p.left })),
+  );
+}
+
+// MAP-Elites placement: every tested machine competes for its cubby, and the stronger one holds it.
+function rebuildArchive(run) {
+  const archive = {};
+  const tested = new Set();
+  for (const p of run.picks) {
+    tested.add(p.left);
+    tested.add(p.right);
+  }
+  for (const id of [...tested].sort()) {
+    const cell = run.creatures[id].cell;
+    const cur = archive[cell];
+    if (!cur || run.strength[id] > run.strength[cur]) archive[cell] = id;
+  }
+  run.archive = archive;
+}
+
+function weightedIndex(weights, rng) {
+  let total = 0;
+  for (const w of weights) total += w;
+  let r = rng() * total;
+  for (let i = 0; i < weights.length; i++) {
+    r -= weights[i];
+    if (r < 0) return i;
+  }
+  return weights.length - 1;
+}
+
+// One MAP-Elites generation: draw two elites from the shelf (stronger elites are more likely),
+// combine them gene by gene, mutate, and queue the new machine for its test duel.
+function buildGeneration(run) {
+  run.gen += 1;
+  const cfg = run.config;
+  const sigma = cfg.sigma[Math.min(run.gen, cfg.sigma.length) - 1];
+  const rng = rngFor(run.seed, "gen", run.gen);
+  const elites = Object.values(run.archive).sort();
+  const weights = elites.map((id) => Math.exp(run.strength[id] / cfg.selectionTemperature));
+  const children = [];
+  const parents = new Set();
+  for (let i = 0; i < cfg.generationDuels; i++) {
+    const ia = weightedIndex(weights, rng);
+    const ib = weightedIndex(weights.map((w, k) => (k === ia ? 0 : w)), rng);
+    const ga = run.creatures[elites[ia]].genes;
+    const gb = run.creatures[elites[ib]].genes;
+    const genes = ga.map((v, k) => {
       let x = rng() < 0.5 ? v : gb[k];
-      if (rng() < state.config.mutationRate) x += state.config.mutationSigma * normal(rng);
+      if (rng() < cfg.mutationRate) x += sigma * normal(rng);
       return clamp01(x);
     });
-    offspring.push(makeCreature(state, lineageId, nextGen, child, [pa, pb]).id);
+    children.push(makeCreature(run, run.gen, genes, [elites[ia], elites[ib]]).id);
+    parents.add(elites[ia]);
+    parents.add(elites[ib]);
   }
-  L.history.push({
-    gen: L.gen,
-    picks: picksThisGeneration(state, lineageId),
-    archiveCells: Object.keys(archive).length,
-    best: keep[0] ?? null,
-    bestScore: keep[0] ? scores[keep[0]] : null,
-    meanGenes: meanGenes(L.active.map((id) => state.creatures[id].genes)),
-  });
-  L.gen = nextGen;
-  L.active = [...keep, ...offspring];
-  return L;
+  run.pending = children;
+  run.uses = {};
+  run.phase = "refine";
+  return { type: "generation", gen: run.gen, sigma, parents: [...parents].sort(byStrength(run)), children };
+}
+
+function finish(run, how) {
+  run.phase = "done";
+  run.ended = how;
+  run.final = run.champion;
+  run.next = null;
+}
+
+// A checksum of the two machines on the bench. It is stored with every pick, so a replay can
+// prove that it is showing the same two machines the player saw.
+function duelCheck(run, left, right) {
+  return hashSeed(run.creatures[left].genes.join(","), run.creatures[right].genes.join(","));
+}
+
+function nextDuel(run) {
+  return run.next ? { ...run.next, phase: run.phase, gen: run.gen, n: run.picks.length + 1 } : null;
+}
+
+// Record the player's choice and advance the run. Returns the pick and, when the run moved to
+// a new stage, an event the game can show: { type: "generation" | "final" | "spotlight" | "done" }.
+function recordDuel(run, { left, right, chosen, ms = null, at = null }) {
+  if (!run.next) throw new Error("No duel is open");
+  if (left !== run.next.left || right !== run.next.right) throw new Error(`Duel ${run.picks.length + 1} does not match the run: expected ${run.next.left} and ${run.next.right}`);
+  if (chosen !== left && chosen !== right) throw new Error("The chosen machine is not in this duel");
+  const loser = chosen === left ? right : left;
+  const pick = { n: run.picks.length + 1, phase: run.phase, gen: run.gen, left, right, chosen, side: chosen === left ? "left" : "right", ms, at, check: duelCheck(run, left, right) };
+  run.picks.push(pick);
+  run.lost[loser] = true;
+  run.met[pairKey(left, right)] = true;
+  refit(run);
+  let event = null;
+  if (run.phase === "explore") {
+    if (run.picks.length === run.config.exploreDuels) {
+      rebuildArchive(run);
+      event = buildGeneration(run);
+    }
+  } else if (run.phase === "refine") {
+    const opponent = run.pending[0] === left ? right : left;
+    run.uses[opponent] = (run.uses[opponent] || 0) + 1;
+    run.pending.shift();
+    if (run.pending.length === 0) {
+      rebuildArchive(run);
+      run.history.push({ gen: run.gen, cells: Object.keys(run.archive).length });
+      if (run.gen < run.config.refineGenerations) {
+        event = buildGeneration(run);
+      } else {
+        run.phase = "final";
+        run.champion = liveIds(run).sort(byStrength(run))[0];
+        run.hold = 0;
+        event = { type: "final" };
+      }
+    }
+  } else if (run.phase === "final") {
+    if (chosen === run.champion) run.hold += 1;
+    else {
+      run.champion = chosen;
+      run.hold = 1;
+    }
+    rebuildArchive(run);
+    if (run.hold >= run.config.holdToSettle) {
+      run.phase = "spotlight";
+      event = { type: "spotlight", champion: run.champion };
+    } else if (run.picks.length >= run.config.maxDuels) {
+      finish(run, "cap");
+      event = { type: "done", ended: "cap" };
+    }
+  }
+  if (run.phase !== "spotlight" && run.phase !== "done") scheduleNext(run);
+  else run.next = null;
+  return { pick, event };
+}
+
+// The player's answer at the Spotlight. Yes ends the run. No sends the champion back to the
+// bench to hold again, unless the run has reached its cap.
+function answerSpotlight(run, yes, at = null) {
+  if (run.phase !== "spotlight") throw new Error("The Spotlight is not open");
+  run.answers.push({ after: run.picks.length, yes: !!yes, at });
+  if (yes) finish(run, "confirmed");
+  else if (run.picks.length >= run.config.maxDuels) finish(run, "cap");
+  else {
+    run.phase = "final";
+    run.hold = 0;
+    scheduleNext(run);
+  }
+  return run;
+}
+
+// ---------------------------------------------------------------- replay
+// A run is a deterministic function of its seed, its question, its ordered picks and its
+// Spotlight answers. Replaying them rebuilds every machine, cubby and decision exactly.
+function replayRun({ seed, question, id = null, participant = null }, picks, answers = []) {
+  const run = newRun({ seed, question, id, participant });
+  const ans = [...answers].sort((a, b) => a.after - b.after);
+  const applyAnswers = () => {
+    while (run.phase === "spotlight" && ans.length && ans[0].after === run.picks.length) {
+      const a = ans.shift();
+      answerSpotlight(run, a.yes, a.at ?? null);
+    }
+  };
+  for (const p of [...picks].sort((a, b) => a.n - b.n)) {
+    applyAnswers();
+    if (run.phase === "spotlight" || run.phase === "done") throw new Error(`Pick ${p.n} comes after the run stopped`);
+    if (p.gen !== undefined && p.gen !== run.gen) throw new Error(`Pick ${p.n} expected generation ${p.gen}, replay is at ${run.gen}`);
+    if (!run.next || p.left !== run.next.left || p.right !== run.next.right) throw new Error(`Pick ${p.n} does not match the duel the run would show`);
+    if (p.check !== undefined && p.check !== null && p.check !== duelCheck(run, p.left, p.right)) throw new Error(`Pick ${p.n} shows different machines than the log recorded`);
+    recordDuel(run, p);
+  }
+  applyAnswers();
+  if (ans.length) throw new Error("An answer does not match any Spotlight in the run");
+  return run;
+}
+
+function runFingerprint(run) {
+  return hashSeed(JSON.stringify([run.phase, run.gen, run.champion, run.hold, run.ended, run.final, run.next, run.archive, Object.keys(run.creatures).length, run.picks.length]));
+}
+
+// ---------------------------------------------------------------- reading a run
+// Ancestors of a machine, oldest generation first, for the family tree on its card.
+function ancestry(run, id) {
+  const seen = new Set();
+  const walk = (x) => {
+    if (!x || seen.has(x)) return;
+    seen.add(x);
+    for (const p of run.creatures[x].parents || []) walk(p);
+  };
+  walk(id);
+  return [...seen].sort((a, b) => run.creatures[a].gen - run.creatures[b].gen || (a < b ? -1 : 1));
+}
+
+// A short pronounceable name from the genome. Same machine, same name.
+function creatureName(genes) {
+  const syl = ["mo", "chi", "po", "bi", "ta", "ku", "ni", "ro", "lu", "ze", "ki", "pa", "nu", "do", "ri", "so", "ha", "te", "yu", "ba", "mi", "to", "ne", "ko"];
+  const rng = rngFor("name", genes.join(","));
+  const n = rng() < 0.6 ? 2 : 3;
+  let s = "";
+  for (let i = 0; i < n; i++) s += syl[Math.floor(rng() * syl.length)];
+  return s[0].toUpperCase() + s.slice(1);
+}
+
+function serialOf(genes) {
+  return "MK-" + hashSeed("serial", genes.join(",")).toString(16).toUpperCase().padStart(8, "0").slice(0, 4);
+}
+
+function colourWord(genes) {
+  const d = decode(genes);
+  const h = d.hue;
+  const base = h < 38 ? "orange" : h < 62 ? "amber" : h < 95 ? "olive" : h < 150 ? "green" : h < 185 ? "teal" : "blue";
+  const tone = d.saturation < 0.27 ? "muted " : d.saturation > 0.47 ? "vivid " : "";
+  const light = d.lightness < 0.45 ? "dark " : d.lightness > 0.61 ? "light " : "";
+  return `${light}${tone}${base}`.trim();
+}
+
+// The machine in plain words: its colour and the features that are furthest from the middle.
+function traitWords(genes, max = 5) {
+  const G = GENE_INDEX;
+  const lowHigh = [
+    ["eyeSize", "small eyes", "large eyes"],
+    ["eyeHeight", "high-set eyes", "low-set eyes"],
+    ["eyeSpacing", "close-set eyes", "wide-set eyes"],
+    ["headRoundness", "boxy head", "round head"],
+    ["earShape", "pointed ears", "panel ears"],
+    ["earSize", "short ears", "long ears"],
+    ["bodySize", "small body", "sturdy body"],
+    ["limbLength", "stubby feet", "long legs"],
+    ["blush", null, "rosy cheeks"],
+    ["facePlate", "bare face", "large visor"],
+  ];
+  const out = [];
+  for (const [key, low, high] of lowHigh) {
+    const v = genes[G[key]];
+    if (v < 1 / 3 && low) out.push([Math.abs(v - 0.5), low]);
+    if (v > 2 / 3 && high) out.push([Math.abs(v - 0.5), high]);
+  }
+  const m = genes[G.mouth];
+  out.push([Math.abs(m - 0.5), m < 0.2 ? "no mouth" : m > 2 / 3 ? "wide smile" : "slight smile"]);
+  const a = genes[G.antenna];
+  out.push([Math.abs(a - 0.5), a < 0.3 ? "no antenna" : a > 2 / 3 ? "tall antenna" : "short antenna"]);
+  out.sort((x, y) => y[0] - x[0]);
+  return [colourWord(genes), ...out.slice(0, max - 1).map((x) => x[1])];
 }
 
 function meanGenes(list) {
@@ -667,140 +1002,110 @@ function meanGenes(list) {
 }
 
 // ---------------------------------------------------------------- export helpers
-function picksToRows(state, lineageId = null) {
-  return state.picks
-    .filter((p) => !lineageId || p.lineage === lineageId)
-    .map((p) => ({
-      xl: state.creatures[p.left].genes.map((v) => v - 0.5),
-      xr: state.creatures[p.right].genes.map((v) => v - 0.5),
-      y: p.chosen === p.left ? 1 : 0,
-      pick: p,
-    }));
+// Rows for the feature-level model: one per pick, genes centred at 0.5.
+function picksToRows(run) {
+  return run.picks.map((p) => ({
+    xl: run.creatures[p.left].genes.map((v) => v - 0.5),
+    xr: run.creatures[p.right].genes.map((v) => v - 0.5),
+    y: p.chosen === p.left ? 1 : 0,
+    pick: p,
+  }));
 }
 
-function picksCSV(state) {
-  const head = ["n", "lineage", "gen", "session", "participant", "round", "left", "right", "chosen", "side", "ms", "at"];
+const csvCell = (v) => (v === null || v === undefined ? "" : String(v).replace(/,/g, ";"));
+
+// One row per pick across runs. "lineage" is the question, "session" is the run and "round" is
+// the pick's number within its run, which keeps the columns the analysis package reads.
+function picksCSV(runs) {
+  const head = ["n", "lineage", "gen", "session", "participant", "round", "phase", "left", "right", "chosen", "side", "ms", "at"];
   const geneHead = [];
   for (const s of ["left", "right"]) for (const g of GENES) geneHead.push(`${s}_${g.key}`);
   const lines = [[...head, ...geneHead].join(",")];
-  for (const p of state.picks) {
-    const row = head.map((h) => (p[h] === null || p[h] === undefined ? "" : String(p[h]).replace(/,/g, ";")));
-    for (const s of ["left", "right"]) for (const v of state.creatures[p[s]].genes) row.push(v);
-    lines.push(row.join(","));
+  let n = 0;
+  for (const run of runs) {
+    for (const p of run.picks) {
+      n += 1;
+      const tag = (id) => `${run.id}:${id}`;
+      const row = [n, run.question, p.gen, run.id, run.participant, p.n, p.phase, tag(p.left), tag(p.right), tag(p.chosen), p.side, p.ms, p.at].map(csvCell);
+      for (const s of ["left", "right"]) for (const v of run.creatures[p[s]].genes) row.push(v);
+      lines.push(row.join(","));
+    }
   }
   return lines.join("\n");
 }
 
-function creaturesCSV(state) {
-  const lines = [["id", "lineage", "gen", "parent_a", "parent_b", "cell", ...GENES.map((g) => g.key)].join(",")];
-  for (const c of Object.values(state.creatures)) {
-    lines.push([c.id, c.lineage, c.gen, c.parents?.[0] ?? "", c.parents?.[1] ?? "", `"${c.cell}"`, ...c.genes].join(","));
+function creaturesCSV(runs) {
+  const lines = [["id", "lineage", "session", "gen", "parent_a", "parent_b", "cell", "lost", "final", ...GENES.map((g) => g.key)].join(",")];
+  for (const run of runs) {
+    for (const c of Object.values(run.creatures)) {
+      const tag = (id) => (id ? `${run.id}:${id}` : "");
+      lines.push([tag(c.id), run.question, run.id, c.gen, tag(c.parents?.[0]), tag(c.parents?.[1]), `"${c.cell}"`, run.lost[c.id] ? 1 : 0, run.final === c.id ? 1 : 0, ...c.genes].join(","));
+    }
   }
   return lines.join("\n");
 }
 
-// ---------------------------------------------------------------- replay
-// The whole study is a deterministic function of the seed and the ordered pick log.
-// Replaying the log rebuilds every generation, archive and creature exactly.
-function replay(seed, picks) {
-  const state = newState(seed);
-  for (const p of [...picks].sort((a, b) => a.n - b.n)) {
-    const L = state.lineages[p.lineage];
-    if (!state.creatures[p.left] || !state.creatures[p.right]) throw new Error(`Pick ${p.n} names a creature that does not exist at replay`);
-    if (p.gen !== L.gen) throw new Error(`Pick ${p.n} expected generation ${p.gen}, replay is at ${L.gen}`);
-    recordPick(state, p);
+// One row per run: how it ended and the machine the player settled on.
+function runsCSV(runs) {
+  const lines = [["session", "participant", "lineage", "seed", "started", "picks", "generations", "ended", "confirmed", "asked", "final", "name", ...GENES.map((g) => `final_${g.key}`)].join(",")];
+  for (const run of runs) {
+    const f = run.final ? run.creatures[run.final] : null;
+    lines.push(
+      [run.id, run.participant, run.question, run.seed, run.startedAt, run.picks.length, run.gen, run.ended, run.ended === "confirmed" ? 1 : 0, run.answers.length, f ? `${run.id}:${f.id}` : "", f ? creatureName(f.genes) : "", ...(f ? f.genes : new Array(D).fill(""))]
+        .map(csvCell)
+        .join(","),
+    );
   }
-  return state;
-}
-
-// ---------------------------------------------------------------- consistency check
-function stateFingerprint(state) {
-  return hashSeed(JSON.stringify(Object.values(state.lineages).map((L) => [L.id, L.gen, L.active, L.archive])), Object.keys(state.creatures).length);
+  return lines.join("\n");
 }
 
 
-// ======================================================================= app
-// Storage. The study database (artifact capability "db") is the record of truth: one
-// document per pick in "picks". The whole study state is rebuilt from that log with
-// replay(), so nothing else needs storing. A copy is kept in this browser as a backup
-// and for running the game as a plain file (GitHub Pages or offline).
-// STUDY_OPEN stays false until the Minerva Human Subjects Research committee approves the study.
-// While it is false the game runs as a preview: picks go to separate "preview-" collections
-// and a separate browser store, and a banner says that no preview pick enters the study.
+// ======================================================================= the game
+(() => {
+// Storage. Every run is rebuilt from its seed, question, picks and answers with replayRun(),
+// so those are all that is stored: one document per run in "w-runs" and one per pick in
+// "w-picks" (artifact capability "db"), with a copy in this browser.
+// STUDY_OPEN stays false until the Minerva IRB has approved the protocol. While it is false the
+// game is a preview: records go to separate "preview-" collections and a banner says so.
 const STUDY_OPEN = false;
 const NS = STUDY_OPEN ? "" : "preview-";
-const STORE_KEY = `mochi-${NS}state-v1`;
-const SEED = 20261101;
+const STORE_KEY = `mochi-${NS}workshop-v2`;
+const RUNS_PER_PERSON = 4;
 const app = document.getElementById("app");
-let state = null;
+const room = document.querySelector(".room");
+const where = document.getElementById("where");
+const doorHTML = app.innerHTML;
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait = (ms) => new Promise((r) => setTimeout(r, still ? Math.min(ms, 60) : ms));
+
+let store = { runs: {} };
 let db = null;
 let downloads = null;
-let session = null;
-let storeMode = "browser"; // "database" once the shared store answers
+let storeMode = "browser";
 let storeNote = "";
 let writeChain = Promise.resolve();
+let me = null; // participant code
+let run = null; // the engine run being played
+let busy = false;
+let shownAt = 0;
+let lastShelf = {};
+let view = "door";
 
-function freshState() {
-  const s = newState(SEED);
-  s.created = new Date().toISOString();
-  return s;
-}
-function loadLocal() {
+// ----------------------------------------------------------------- storage
+function loadStore() {
   try {
-    const raw = localStorage.getItem(STORE_KEY);
-    if (raw) {
-      const s = JSON.parse(raw);
-      if (s && s.engine && s.lineages && s.seed === SEED) return s;
-    }
-  } catch (e) { /* storage unavailable: run in memory */ }
-  return freshState();
+    const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+    if (s && s.runs && typeof s.runs === "object") return s;
+  } catch (e) { /* storage unavailable: keep everything in memory */ }
+  return { runs: {} };
 }
-function saveLocal() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* in-memory only */ }
+function saveStore() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* in memory only */ }
 }
-state = loadLocal();
+store = loadStore();
 
-function withTimeout(promise, ms) {
-  return Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej({ code: "timeout" }), ms))]);
-}
-
-async function fetchAll(collection, orderField) {
-  const out = [];
-  let last = null;
-  for (;;) {
-    let q = db.collection(collection).orderBy(orderField).limit(1000);
-    if (last !== null) q = db.collection(collection).where(orderField, ">", last).orderBy(orderField).limit(1000);
-    const snap = await withTimeout(q.get(), 10000);
-    snap.docs.forEach((d) => out.push(d.data()));
-    if (snap.size < 1000) break;
-    last = snap.docs[snap.docs.length - 1].data()[orderField];
-  }
-  return out;
-}
-
-// Rebuild the state from the shared pick log. Picks only in this browser (written while the
-// database was unreachable) are uploaded afterwards so both copies agree.
-async function syncFromDatabase() {
-  if (!db) return;
-  try {
-    const picks = await fetchAll(`${NS}picks`, "n");
-    const sessions = await fetchAll(`${NS}sessions`, "startedAt").catch(() => []);
-    const remote = picks.length ? replay(SEED, picks) : freshState();
-    remote.sessions = sessions;
-    remote.created = state.created;
-    if (state.picks.length > remote.picks.length && state.picks.slice(0, remote.picks.length).every((p, i) => p.chosen === remote.picks[i].chosen && p.left === remote.picks[i].left)) {
-      for (const p of state.picks.slice(remote.picks.length)) queueWrite(`${NS}picks/p${String(p.n).padStart(6, "0")}`, p);
-    } else {
-      state = remote;
-    }
-    storeMode = "database";
-    storeNote = "";
-    saveLocal();
-  } catch (e) {
-    storeMode = "browser";
-    storeNote = "The study database could not be reached, so picks are being kept in this browser for now.";
-  }
-}
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({ code: "timeout" }), ms))]);
 
 function queueWrite(path, data) {
   if (!db) return;
@@ -809,21 +1114,91 @@ function queueWrite(path, data) {
       try { await db.doc(path).set({ ...data }); return; } catch (e) {
         if (e && e.code === "unavailable" && attempt === 0) { await new Promise((r) => setTimeout(r, 400 + Math.random() * 600)); continue; }
         storeMode = "browser";
-        storeNote = e && e.code === "quota_exceeded" ? "The study database is full. Download the data now." : "A pick could not be saved to the study database. It is kept in this browser.";
+        storeNote = e && e.code === "quota_exceeded" ? "The study database is full. Download the data now." : "A record could not be saved to the study database. It is kept in this browser.";
         return;
       }
     }
   });
 }
 
-// One running session per lineage across devices: a short cooperative lease.
-async function leaseLineage(lineage, holder) {
-  if (!db) return true;
-  try {
-    const r = await withTimeout(db.doc(`${NS}locks/${lineage}`).acquire({ holder, ttlMs: 120000 }), 8000);
-    return !!r.acquired;
-  } catch (e) { return true; }
+const runDoc = (e) => ({ id: e.id, participant: e.participant, question: e.question, seed: e.seed, engine: ENGINE_VERSION, startedAt: e.startedAt, endedAt: e.endedAt ?? null, ended: e.ended ?? null, final: e.final ?? null, picks: e.picks.length, answers: e.answers });
+const pickKey = (id, n) => `${id}-${String(n).padStart(2, "0")}`;
+const pickPath = (id, n) => `${NS}w-picks/${pickKey(id, n)}`;
+const pickDoc = (e, p) => ({ key: pickKey(e.id, p.n), run: e.id, participant: e.participant, question: e.question, ...p });
+
+// Keep the stored entry of the live run in step with the engine and write what changed.
+function persist(writePick) {
+  const e = store.runs[run.id] || (store.runs[run.id] = { id: run.id, participant: run.participant, question: run.question, seed: run.seed, startedAt: run.startedAt, picks: [], answers: [] });
+  e.picks = run.picks.map((p) => ({ ...p }));
+  e.answers = run.answers.map((a) => ({ ...a }));
+  e.ended = run.ended;
+  e.final = run.final;
+  if (run.ended && !e.endedAt) e.endedAt = new Date().toISOString();
+  saveStore();
+  if (writePick) queueWrite(pickPath(run.id, writePick.n), pickDoc(run, writePick));
+  queueWrite(`${NS}w-runs/${run.id}`, runDoc(e));
 }
+
+async function fetchAll(collection, field) {
+  const out = [];
+  let last = null;
+  for (;;) {
+    let q = db.collection(collection).orderBy(field).limit(1000);
+    if (last !== null) q = db.collection(collection).where(field, ">", last).orderBy(field).limit(1000);
+    const snap = await withTimeout(q.get(), 10000);
+    snap.docs.forEach((d) => out.push(d.data()));
+    if (snap.size < 1000) break;
+    last = snap.docs[snap.docs.length - 1].data()[field];
+  }
+  return out;
+}
+
+// Merge this browser's runs with the study database. For each run the longer pick log wins,
+// and anything the database is missing is uploaded.
+async function sync() {
+  if (!db) return;
+  try {
+    const metas = await fetchAll(`${NS}w-runs`, "id");
+    const picks = await fetchAll(`${NS}w-picks`, "key");
+    const remote = {};
+    for (const m of metas) {
+      if (!m || typeof m.id !== "string" || !QUESTIONS[m.question]) continue;
+      remote[m.id] = { id: m.id, participant: String(m.participant ?? ""), question: m.question, seed: Number(m.seed) >>> 0, startedAt: m.startedAt ?? null, endedAt: m.endedAt ?? null, ended: m.ended ?? null, final: m.final ?? null, picks: [], answers: Array.isArray(m.answers) ? m.answers.map((a) => ({ after: Number(a.after), yes: !!a.yes, at: a.at ?? null })) : [] };
+    }
+    for (const p of picks) if (remote[p.run]) remote[p.run].picks.push({ n: Number(p.n), phase: p.phase, gen: Number(p.gen), left: String(p.left), right: String(p.right), chosen: String(p.chosen), side: p.side, ms: p.ms ?? null, at: p.at ?? null, check: p.check ?? null });
+    for (const r of Object.values(remote)) r.picks.sort((a, b) => a.n - b.n);
+    for (const [id, r] of Object.entries(remote)) {
+      const local = store.runs[id];
+      if (!local || r.picks.length > local.picks.length || (r.picks.length === local.picks.length && r.answers.length >= local.answers.length)) store.runs[id] = r;
+    }
+    for (const [id, local] of Object.entries(store.runs)) {
+      const have = remote[id] ? remote[id].picks.length : 0;
+      for (const p of local.picks.slice(have)) queueWrite(pickPath(id, p.n), pickDoc(local, p));
+      if (!remote[id] || have < local.picks.length || remote[id].answers.length < local.answers.length) queueWrite(`${NS}w-runs/${id}`, runDoc(local));
+    }
+    storeMode = "database";
+    storeNote = "";
+    saveStore();
+  } catch (e) {
+    storeMode = "browser";
+    storeNote = "The study database could not be reached, so records are kept in this browser for now.";
+  }
+}
+
+// Rebuild engine runs from stored entries. An entry that does not replay is reported, not used.
+function rebuild(entries) {
+  const good = [];
+  const bad = [];
+  for (const e of entries) {
+    try {
+      const r = replayRun(e, e.picks, e.answers);
+      r.startedAt = e.startedAt;
+      good.push(r);
+    } catch (err) { bad.push({ id: e.id, why: err.message }); }
+  }
+  return { good, bad };
+}
+const entriesOf = (code) => Object.values(store.runs).filter((e) => e.participant === code).sort((a, b) => String(a.startedAt).localeCompare(String(b.startedAt)));
 
 (async () => {
   try {
@@ -833,326 +1208,488 @@ async function leaseLineage(lineage, holder) {
     }
   } catch (e) { db = null; }
   if (db) {
-    await syncFromDatabase();
-    refreshCurrentView();
+    await sync();
+    if (view === "control") showControl();
   }
 })();
 
-function refreshCurrentView() {
-  if (!session && app.dataset.view === "research") showResearch();
-}
-
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-
-function chooseLineage() {
-  const forced = new URLSearchParams(location.search).get("lineage");
-  if (forced && LINEAGES[forced]) return forced;
-  const counts = Object.keys(LINEAGES).map((id) => [id, state.picks.filter((p) => p.lineage === id).length]);
-  counts.sort((a, b) => a[1] - b[1]);
-  return counts[0][0];
-}
-
-// ----------------------------------------------------------------- consent
-function showConsent() {
-  session = null;
-  app.dataset.view = "consent";
-  app.innerHTML = `
-  <section class="panel consent">
-    <div>
-      <p class="lede">Help us find out which machine creatures people like and trust.</p>
-      <p class="muted">This is part of a Minerva University capstone study by Mahean (Computational Sciences), advised by Prof. Volkan.</p>
-    </div>
-    <ul>
-      <li>You will see two small machine creatures at a time and pick the one that fits a single question. There are 40 rounds, which take about ten minutes.</li>
-      <li>Your picks breed the next generation of creatures, so later players see what earlier players chose.</li>
-      <li>We record your picks, how long each pick took, the time of each pick and a participant code. The study stores no name, email or other detail about you.</li>
-      <li>Taking part is voluntary. You can stop at any time by closing the page, and you can ask for your picks to be deleted by giving the researcher your code.</li>
-      <li>The coded pick data, without any link from codes to people, may be published as an open dataset.</li>
-      <li>Contact details for the researcher and for the ethics committee, and the approval reference, will appear here once the study is approved.</li>
-    </ul>
-    <label class="field">Participant code (from the researcher)
-      <input id="pcode" autocomplete="off" maxlength="12" placeholder="For example P01" value="${esc(sessionStorage.getItem("mochi-pcode") || "")}">
-    </label>
-    <label class="check"><input type="checkbox" id="agree"> <span>I am 18 or older, I have read the points above, and I agree to take part.</span></label>
-    <div class="row"><button class="btn primary" id="start" disabled>Start</button></div>
-  </section>`;
+// ----------------------------------------------------------------- the door
+function showDoor() {
+  view = "door";
+  run = null;
+  room.classList.remove("spot");
+  where.textContent = "";
+  app.innerHTML = doorHTML;
   const agree = document.getElementById("agree");
   const code = document.getElementById("pcode");
   const start = document.getElementById("start");
-  const update = () => (start.disabled = !(agree.checked && /^[A-Za-z0-9-]{2,12}$/.test(code.value.trim())));
+  try { code.value = sessionStorage.getItem("mochi-pcode") || ""; } catch (e) {}
+  const ok = () => agree.checked && /^[A-Za-z0-9-]{2,12}$/.test(code.value.trim());
+  const update = () => (start.disabled = !ok());
   agree.addEventListener("change", update);
   code.addEventListener("input", update);
   update();
-  start.addEventListener("click", () => {
-    const pcode = code.value.trim().toUpperCase();
-    try { sessionStorage.setItem("mochi-pcode", pcode); } catch (e) {}
-    beginSession(pcode);
+  document.getElementById("enter").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (!ok()) return;
+    me = code.value.trim().toUpperCase();
+    try { sessionStorage.setItem("mochi-pcode", me); } catch (e) {}
+    start.disabled = true;
+    start.textContent = "Opening";
+    await sync();
+    nextStep();
   });
 }
 
-// ----------------------------------------------------------------- session
-async function beginSession(pcode) {
-  const start = document.getElementById("start");
-  if (start) { start.disabled = true; start.textContent = "Getting ready"; }
-  await syncFromDatabase();
-  const id = `s${Date.now().toString(36)}`;
-  const preferred = chooseLineage();
-  const order = [preferred, ...Object.keys(LINEAGES).filter((l) => l !== preferred)];
-  const forced = new URLSearchParams(location.search).get("lineage");
-  let lineage = null;
-  for (const l of forced && LINEAGES[forced] ? [forced] : order) {
-    if (await leaseLineage(l, id)) { lineage = l; break; }
-  }
-  if (!lineage) {
-    showMessage("Another session is running on a different device.", "Please wait a minute and try again, so two people do not breed the same generation at once.", "Try again", showConsent);
-    return;
-  }
-  session = { id, participant: pcode, lineage, round: 0, startedGen: state.lineages[lineage].gen, shownAt: 0, locked: false };
-  const rec = { id, participant: pcode, lineage, startedAt: new Date().toISOString(), simulated: false };
-  state.sessions.push(rec);
-  saveLocal();
-  queueWrite(`${NS}sessions/${id}`, rec);
-  showRound();
+// The order of the four runs: each question twice, mirrored, with the first question set by the code.
+function questionFor(code, index) {
+  const first = hashSeed("order", code) % 2 === 0 ? "home" : "trust";
+  const other = first === "home" ? "trust" : "home";
+  return [first, other, other, first][index % 4];
 }
 
-function showMessage(title, body, label, next) {
-  app.dataset.view = "message";
-  app.innerHTML = `<section class="panel done"><h2 style="font-size:30px">${esc(title)}</h2><p class="muted" style="max-width:560px">${esc(body)}</p><button class="btn primary" id="msgBtn">${esc(label)}</button></section>`;
-  document.getElementById("msgBtn").addEventListener("click", next);
+function nextStep() {
+  const mine = entriesOf(me);
+  const open = mine.find((e) => !e.ended);
+  if (open) {
+    try {
+      run = replayRun(open, open.picks, open.answers);
+      run.startedAt = open.startedAt;
+      lastShelf = {};
+      if (run.phase === "spotlight") showSpotlight(); else showBench();
+      return;
+    } catch (e) { open.ended = "broken"; saveStore(); }
+  }
+  const done = mine.filter((e) => e.ended === "confirmed" || e.ended === "cap").length;
+  if (done >= RUNS_PER_PERSON) showCollection();
+  else showBrief(done);
 }
 
-function showRound() {
-  const L = state.lineages[session.lineage];
-  if (session.round >= state.config.roundsPerSession) return showDone();
-  const pair = nextPair(state, session.lineage);
-  session.pair = pair;
-  const r = session.round + 1;
-  const pct = (session.round / state.config.roundsPerSession) * 100;
-  app.dataset.view = "round";
+// ----------------------------------------------------------------- the brief
+function showBrief(index) {
+  view = "brief";
+  room.classList.remove("spot");
+  const q = questionFor(me, index);
+  where.textContent = `Run ${index + 1} of ${RUNS_PER_PERSON}`;
   app.innerHTML = `
-  <section class="panel">
-    <div class="pills">
-      <span class="pill round">Round ${r} of ${state.config.roundsPerSession}</span>
-      <span class="pill gen">Generation ${L.gen + 1}</span>
-    </div>
-    <h1 class="question">${esc(LINEAGES[session.lineage].question)}</h1>
-    <div class="duel">
-      <button class="choice" id="cA" aria-label="Choose creature A">${renderSVG(state.creatures[pair.left].genes, { size: 260 })}<span class="tag">Choose A</span></button>
-      <span class="or">or</span>
-      <button class="choice" id="cB" aria-label="Choose creature B">${renderSVG(state.creatures[pair.right].genes, { size: 260 })}<span class="tag">Choose B</span></button>
-    </div>
-    <div class="bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
-    <p class="hint">Go with your first impression. You can also press the left or right arrow key.</p>
+  <section class="brief">
+    <p class="soft">Run ${index + 1} of ${RUNS_PER_PERSON}. One question for the whole run:</p>
+    <h1 class="q">${esc(QUESTIONS[q].text)}</h1>
+    <ol>
+      <li>Pick one of two machines. There is no right answer.</li>
+      <li>Every few picks, the workshop builds new machines from the ones you chose.</li>
+      <li>The run ends when you have found the one. It takes about 25 picks.</li>
+    </ol>
+    <div class="row"><button class="btn" id="go" type="button">Start</button></div>
   </section>`;
-  session.shownAt = performance.now();
-  session.locked = false;
-  document.getElementById("cA").addEventListener("click", () => choose("left"));
-  document.getElementById("cB").addEventListener("click", () => choose("right"));
+  document.getElementById("go").addEventListener("click", () => startRun(q));
 }
 
-function choose(side) {
-  if (!session || session.locked || !session.pair) return;
-  session.locked = true;
-  const { left, right } = session.pair;
-  const chosen = side === "left" ? left : right;
-  const ms = Math.round(performance.now() - session.shownAt);
-  session.round += 1;
-  const { pick } = recordPick(state, {
-    lineage: session.lineage, left, right, chosen, session: session.id,
-    participant: session.participant, round: session.round, ms, at: new Date().toISOString(),
-  });
-  saveLocal();
-  queueWrite(`${NS}picks/p${String(pick.n).padStart(6, "0")}`, pick);
-  if (pick.n % 8 === 0) leaseLineage(session.lineage, session.id);
-  const a = document.getElementById("cA");
-  const b = document.getElementById("cB");
-  (side === "left" ? a : b).classList.add("picked");
-  (side === "left" ? b : a).classList.add("faded");
-  setTimeout(showRound, 260);
+function startRun(question) {
+  const seedBox = new Uint32Array(1);
+  try { crypto.getRandomValues(seedBox); } catch (e) { seedBox[0] = Math.floor(Math.random() * 4294967296); }
+  const id = `r${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36).padStart(2, "0")}`;
+  run = newRun({ seed: seedBox[0], question, id, participant: me });
+  run.startedAt = new Date().toISOString();
+  lastShelf = {};
+  persist(null);
+  showBench();
 }
 
-document.addEventListener("keydown", (e) => {
-  if (!session || !session.pair || session.round >= state.config.roundsPerSession) return;
-  if (e.key === "ArrowLeft") choose("left");
-  if (e.key === "ArrowRight") choose("right");
+// ----------------------------------------------------------------- the bench
+const STEP_OF = { explore: 0, refine: 1, final: 2, spotlight: 2, done: 2 };
+function stepsHTML(phase) {
+  const at = STEP_OF[phase];
+  return ["Explore", "Refine", "Final"].map((s, i) => `<li class="${i === at ? "on" : i < at ? "past" : ""}"${i === at ? ' aria-current="step"' : ""}>${s}</li>`).join("");
+}
+
+function shelfHTML(now = []) {
+  let h = "";
+  const fresh = [];
+  for (let row = GRID - 1; row >= 0; row--) {
+    for (let col = 0; col < GRID; col++) {
+      const cell = `${col},${row}`;
+      const id = run.archive[cell];
+      const isNew = id && lastShelf[cell] !== undefined && lastShelf[cell] !== id;
+      const cls = ["cubby", now.includes(cell) ? "now" : "", isNew || (id && lastShelf[cell] === undefined && Object.keys(lastShelf).length) ? "fresh" : ""].join(" ");
+      h += `<div class="${cls}">${id ? renderSVG(run.creatures[id].genes, { size: 40 }) : ""}</div>`;
+      if (id) fresh.push([cell, id]);
+    }
+  }
+  lastShelf = Object.fromEntries(fresh);
+  return h;
+}
+
+function showBench() {
+  view = "bench";
+  room.classList.remove("spot");
+  const done = entriesOf(me).filter((e) => e.ended === "confirmed" || e.ended === "cap").length;
+  where.textContent = `Run ${Math.min(done + 1, RUNS_PER_PERSON)} of ${RUNS_PER_PERSON}`;
+  app.innerHTML = `
+  <section class="scene">
+    <div class="sign">
+      <h1 class="question">${esc(QUESTIONS[run.question].text)}</h1>
+      <ol class="steps" id="steps" aria-label="Stage of the run"></ol>
+    </div>
+    <p class="status" id="status" aria-live="polite"></p>
+    <div class="floor">
+      <span class="lamp" aria-hidden="true"></span>
+      <div class="slot left" id="slotL"></div>
+      <div class="shelfwrap" aria-hidden="true"><div class="shelf" id="shelf"></div><p class="shelfnote">The shelf</p></div>
+      <div class="slot right" id="slotR"></div>
+    </div>
+  </section>`;
+  renderPair();
+}
+
+function standHTML(id, side) {
+  return `<button class="stand in" type="button" data-side="${side}" aria-label="Choose the machine on the ${side}">
+    <span class="plate">${renderSVG(run.creatures[id].genes, { size: 300 })}</span><span class="chip">Choose</span></button>`;
+}
+
+function renderPair() {
+  const d = nextDuel(run);
+  if (!d) return;
+  document.getElementById("steps").innerHTML = stepsHTML(run.phase);
+  document.getElementById("status").textContent = run.picks.length === 0 ? "Tap a machine, or press the left or right arrow key." : "";
+  document.getElementById("shelf").innerHTML = shelfHTML([run.creatures[d.left].cell, run.creatures[d.right].cell]);
+  document.getElementById("slotL").innerHTML = standHTML(d.left, "left");
+  document.getElementById("slotR").innerHTML = standHTML(d.right, "right");
+  for (const b of app.querySelectorAll(".stand")) b.addEventListener("click", () => choose(b.dataset.side));
+  busy = false;
+  shownAt = performance.now();
+}
+
+async function choose(side) {
+  if (busy || view !== "bench") return;
+  const d = nextDuel(run);
+  if (!d) return;
+  busy = true;
+  const ms = Math.round(performance.now() - shownAt);
+  const { pick, event } = recordDuel(run, { left: d.left, right: d.right, chosen: d[side], ms, at: new Date().toISOString() });
+  persist(pick);
+  // Animation starts only after the pick is recorded.
+  const stands = [...app.querySelectorAll(".stand")];
+  stands.forEach((b) => { b.disabled = true; b.classList.remove("in"); b.classList.add(b.dataset.side === side ? "won" : "lost"); });
+  await wait(420);
+  stands.forEach((b) => b.classList.add("out"));
+  await wait(200);
+  if (view !== "bench") return;
+  if (!event) renderPair();
+  else if (event.type === "generation") showAssembly(event);
+  else if (event.type === "final") showFinalNote();
+  else if (event.type === "spotlight") showSpotlight();
+  else showCard(run.id);
+}
+
+document.addEventListener("keydown", (ev) => {
+  if (view !== "bench" || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  if (ev.key === "ArrowLeft") { ev.preventDefault(); choose("left"); }
+  if (ev.key === "ArrowRight") { ev.preventDefault(); choose("right"); }
 });
 
-function showDone() {
-  const L = state.lineages[session.lineage];
-  const best = L.history.length ? L.history[L.history.length - 1].best : null;
-  app.innerHTML = `
-  <section class="panel done">
-    <h2 style="font-size:34px">Thank you.</h2>
-    <p class="muted" style="max-width:560px">Your 40 picks are saved. This lineage is now on generation ${L.gen + 1}. Below is the creature the lineage currently rates highest.</p>
-    ${best ? renderSVG(state.creatures[best].genes, { size: 200, title: "Current top creature" }) : ""}
-    <div class="row" style="justify-content:center">
-      <button class="btn primary" id="again">Next player</button>
-    </div>
-  </section>`;
-  session.pair = null;
-  document.getElementById("again").addEventListener("click", showConsent);
+// Between generations: the machines that were used as parents, and the new machines under wraps.
+function showAssembly(event) {
+  document.getElementById("steps").innerHTML = stepsHTML("refine");
+  document.getElementById("shelf").innerHTML = shelfHTML([]);
+  const parents = event.parents.slice(0, 4);
+  document.getElementById("slotL").innerHTML = `<div class="heap"><h3>From your picks</h3><div class="tiles">${parents.map((id) => `<div class="tile">${renderSVG(run.creatures[id].genes, { size: 110 })}</div>`).join("")}</div></div>`;
+  document.getElementById("slotR").innerHTML = `<div class="heap new"><h3>New machines</h3><div class="tiles">${event.children.map((id, i) => `<div class="tile" style="animation-delay:${0.25 + i * 0.16}s">${renderSVG(run.creatures[id].genes, { size: 90 })}</div>`).join("")}</div></div>`;
+  interlude(`<strong>Building generation ${event.gen}.</strong> ${event.gen === 1 ? "Parts from the machines you chose become new machines." : "The changes are smaller this time."}`, 3000);
 }
 
-// ----------------------------------------------------------------- researcher view
-function archiveGrid(L) {
-  let html = `<div class="archive" role="img" aria-label="MAP-Elites archive: rows are machine cues, columns are baby schema">`;
-  for (let j = GRID - 1; j >= 0; j--) {
-    html += `<div class="axis">${j === GRID - 1 ? "more" : j === 0 ? "less" : ""}</div>`;
-    for (let i = 0; i < GRID; i++) {
-      const id = L.archive[`${i},${j}`];
-      html += `<div class="cell" title="${id || "empty"}">${id ? renderSVG(state.creatures[id].genes, { size: 80, title: id }) : ""}</div>`;
+function showFinalNote() {
+  document.getElementById("steps").innerHTML = stepsHTML("final");
+  document.getElementById("shelf").innerHTML = shelfHTML([]);
+  document.getElementById("slotL").innerHTML = "";
+  document.getElementById("slotR").innerHTML = "";
+  interlude("<strong>The final.</strong> One machine now stays on the bench until another beats it. Three wins in a row settles it.", 3200);
+}
+
+// A short pause with a line of text. It moves on by itself, or at once on Continue.
+function interlude(html, ms) {
+  const status = document.getElementById("status");
+  status.innerHTML = `${html} <button class="quiet" id="onward" type="button">Continue</button>`;
+  let gone = false;
+  const go = () => {
+    if (gone || view !== "bench") return;
+    gone = true;
+    renderPair();
+  };
+  document.getElementById("onward").addEventListener("click", go);
+  setTimeout(go, ms);
+}
+
+// ----------------------------------------------------------------- the spotlight
+function showSpotlight() {
+  view = "spotlight";
+  room.classList.add("spot");
+  const c = run.creatures[run.champion];
+  app.innerHTML = `
+  <section class="spotlight">
+    <h1>Is this the one?</h1>
+    <span class="plate">${renderSVG(c.genes, { size: 360, title: "The machine that won three in a row" })}</span>
+    <p>It has won three in a row. ${esc(QUESTIONS[run.question].text)}</p>
+    <div class="row">
+      <button class="btn plain" id="no" type="button"${run.picks.length >= run.config.maxDuels ? " hidden" : ""}>Keep looking</button>
+      <button class="btn plain" id="yes" type="button">Yes, this is the one</button>
+    </div>
+  </section>`;
+  const answer = (yes) => {
+    if (run.phase !== "spotlight") return;
+    answerSpotlight(run, yes, new Date().toISOString());
+    persist(null);
+    if (run.phase === "done") showCard(run.id);
+    else showBench();
+  };
+  document.getElementById("yes").addEventListener("click", () => answer(true));
+  document.getElementById("no").addEventListener("click", () => answer(false));
+}
+
+// ----------------------------------------------------------------- the card
+const inner = (svg) => svg.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
+
+// The family tree as one SVG: a row per generation, oldest at the top.
+function treeSVG(r, id) {
+  const ids = ancestry(r, id);
+  const gens = [...new Set(ids.map((x) => r.creatures[x].gen))].sort((a, b) => a - b);
+  const W = 560, rowH = 92, size = 62;
+  const pos = {};
+  gens.forEach((g, row) => {
+    const inRow = ids.filter((x) => r.creatures[x].gen === g);
+    inRow.forEach((x, i) => (pos[x] = { x: 118 + ((W - 118) * (i + 0.5)) / inRow.length, y: 12 + row * rowH + size / 2 }));
+  });
+  let lines = "", nodes = "", labels = "";
+  for (const x of ids) for (const p of r.creatures[x].parents || []) {
+    if (pos[p]) lines += `<line x1="${pos[p].x.toFixed(1)}" y1="${(pos[p].y + size / 2 - 4).toFixed(1)}" x2="${pos[x].x.toFixed(1)}" y2="${(pos[x].y - size / 2 + 4).toFixed(1)}" stroke="#1D2925" stroke-opacity=".35" stroke-width="1.5"/>`;
+  }
+  for (const x of ids) {
+    const p = pos[x];
+    nodes += `<g transform="translate(${(p.x - size / 2).toFixed(1)} ${(p.y - size / 2).toFixed(1)}) scale(${size / 200})">${x === id ? '<circle cx="100" cy="100" r="104" fill="none" stroke="#1F5F5B" stroke-width="7"/>' : ""}${inner(renderSVG(r.creatures[x].genes))}</g>`;
+  }
+  gens.forEach((g, row) => {
+    const name = g === 0 ? "Founders" : g > r.config.refineGenerations ? "Final builds" : `Generation ${g}`;
+    labels += `<text x="0" y="${12 + row * rowH + size / 2 + 5}" font-family="Figtree, Avenir Next, sans-serif" font-size="17" fill="#56615B">${name}</text>`;
+  });
+  const H = 12 + gens.length * rowH - (rowH - size) + 10;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Family tree of this machine">${lines}${nodes}${labels}</svg>`;
+}
+
+function showCard(runId) {
+  view = "card";
+  room.classList.remove("spot");
+  const { good } = rebuild([store.runs[runId]]);
+  const r = good[0];
+  if (!r || !r.final) return nextStep();
+  const g = r.creatures[r.final].genes;
+  const name = creatureName(g);
+  const generations = new Set(ancestry(r, r.final).map((x) => r.creatures[x].gen)).size;
+  const mineDone = entriesOf(me).filter((e) => e.ended === "confirmed" || e.ended === "cap").length;
+  const forLine = r.question === "home" ? "The machine you would have at home" : "The machine you would trust";
+  const endLine = r.ended === "confirmed"
+    ? `You settled on it after ${r.picks.length} picks.`
+    : `The run reached its limit of ${r.config.maxDuels} picks. This machine was holding the bench.`;
+  where.textContent = `Run ${Math.min(mineDone, RUNS_PER_PERSON)} of ${RUNS_PER_PERSON} done`;
+  app.innerHTML = `
+  <section class="cardview">
+    <div class="card" id="card">
+      <div class="face">${renderSVG(g, { size: 420, title: name })}</div>
+      <div class="plateline"><span class="name">${esc(name)}</span><span class="serial">${esc(serialOf(g))}</span></div>
+    </div>
+    <div class="about">
+      <h1>${forLine}</h1>
+      <p>${endLine} Its family spans ${generations} ${generations === 1 ? "generation" : "generations"}.</p>
+      <ul class="traits">${traitWords(g).map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+      <div class="tree"><h3>Family tree</h3>${treeSVG(r, r.final)}</div>
+      <div class="row">
+        <button class="btn" id="onward" type="button">${mineDone >= RUNS_PER_PERSON ? "See your collection" : "Next run"}</button>
+        <button class="btn plain" id="save" type="button" hidden>Save the card</button>
+        <span class="soft" id="saveMsg" role="status"></span>
+      </div>
+    </div>
+  </section>`;
+  document.getElementById("onward").addEventListener("click", nextStep);
+  const save = document.getElementById("save");
+  if (downloads || window.self === window.top) {
+    save.hidden = false;
+    save.addEventListener("click", () => saveCard(r, name));
+  }
+}
+
+// Draw the card on a canvas and offer it as a PNG.
+async function saveCard(r, name) {
+  const msg = document.getElementById("saveMsg");
+  try {
+    const g = r.creatures[r.final].genes;
+    const W = 900, H = 1180;
+    const cv = document.createElement("canvas");
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = "#FBF9F2"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#F1EEE2"; ctx.beginPath(); ctx.roundRect(50, 50, 800, 800, 26); ctx.fill();
+    const img = new Image();
+    await new Promise((ok, bad) => { img.onload = ok; img.onerror = bad; img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(renderSVG(g, { size: 720 })); });
+    ctx.drawImage(img, 90, 90, 720, 720);
+    ctx.fillStyle = "#1D2925"; ctx.textBaseline = "alphabetic";
+    ctx.font = '700 88px "Bricolage Grotesque", "Avenir Next", sans-serif'; ctx.fillText(name, 50, 960);
+    ctx.font = '400 30px  Figtree, "Avenir Next", sans-serif'; ctx.fillStyle = "#56615B";
+    ctx.fillText(r.question === "home" ? "The machine I would have at home" : "The machine I would trust", 50, 1012);
+    ctx.fillStyle = "#1D2925";
+    const words = traitWords(g).join(", ");
+    ctx.fillText(words.length > 54 ? traitWords(g, 4).join(", ") : words, 50, 1066);
+    ctx.fillStyle = "#B8862B"; ctx.font = '700 28px  Figtree, "Avenir Next", sans-serif';
+    ctx.fillText(`${serialOf(g)}   Mochi Workshop`, 50, 1126);
+    const blob = await new Promise((ok) => cv.toBlob(ok, "image/png"));
+    const filename = `mochi-${name.toLowerCase()}.png`;
+    if (downloads) await downloads.save({ filename, data: blob });
+    else {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+    msg.textContent = "Saved.";
+  } catch (e) {
+    msg.textContent = e && e.code === "declined" ? "" : "The card could not be saved here.";
+  }
+}
+
+// ----------------------------------------------------------------- the collection
+function miniHTML(r) {
+  const g = r.creatures[r.final].genes;
+  return `<div class="mini"><div class="face">${renderSVG(g, { size: 200, title: creatureName(g) })}</div><div class="name">${esc(creatureName(g))}</div><div class="for">${r.question === "home" ? "For home" : "To trust"}</div></div>`;
+}
+
+function showCollection() {
+  view = "collection";
+  room.classList.remove("spot");
+  const { good } = rebuild(entriesOf(me).filter((e) => e.ended === "confirmed" || e.ended === "cap"));
+  const runs = good.filter((r) => r.final).slice(0, RUNS_PER_PERSON);
+  where.textContent = `${runs.length} of ${RUNS_PER_PERSON} runs done`;
+  const slots = runs.map(miniHTML);
+  while (slots.length < RUNS_PER_PERSON) slots.push('<div class="mini empty">Not built yet</div>');
+  const lastOf = (q) => [...runs].reverse().find((r) => r.question === q);
+  const home = lastOf("home"), trust = lastOf("trust");
+  const all = runs.length >= RUNS_PER_PERSON;
+  app.innerHTML = `
+  <section class="collection">
+    <div><h1>${all ? "Your four machines" : "Your machines so far"}</h1>
+    <p class="soft">${all ? "You have finished all four runs. Thank you for taking part." : "Each run adds one machine."}</p></div>
+    <div class="slots">${slots.join("")}</div>
+    ${all && home && trust ? `<div><h2 style="font-size:24px;margin-bottom:10px">Home and trust, side by side</h2><div class="versus">${miniHTML(home)}${miniHTML(trust)}</div></div>` : ""}
+    <div class="row">${all ? '<button class="btn plain" id="leave" type="button">Leave the workshop</button>' : '<button class="btn" id="onward" type="button">Next run</button>'}</div>
+  </section>`;
+  const onward = document.getElementById("onward");
+  if (onward) onward.addEventListener("click", nextStep);
+  const leave = document.getElementById("leave");
+  if (leave) leave.addEventListener("click", showDoor);
+}
+
+// ----------------------------------------------------------------- the control room (researcher)
+let exportRuns = [];
+function showControl() {
+  view = "control";
+  room.classList.remove("spot");
+  where.textContent = "";
+  const entries = Object.values(store.runs).sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)));
+  const { good, bad } = rebuild(entries);
+  exportRuns = [...good].reverse();
+  const picks = good.reduce((a, r) => a + r.picks.length, 0);
+  const people = new Set(good.map((r) => r.participant)).size;
+  const finished = good.filter((r) => r.ended);
+  const rows = good.map((r) => {
+    const f = r.final ? r.creatures[r.final] : null;
+    return `<tr><td>${esc(r.participant)}</td><td>${esc(QUESTIONS[r.question].short)}</td><td>${r.picks.length}</td><td>${r.ended === "confirmed" ? "Confirmed" : r.ended === "cap" ? "Reached the limit" : "In progress"}</td><td>${f ? `<span class="thumb">${renderSVG(f.genes, { size: 38 })}</span> ${esc(creatureName(f.genes))}` : ""}</td><td>${esc(String(r.startedAt || "").slice(0, 16).replace("T", " "))}</td><td><button class="quiet" type="button" data-shelf="${esc(r.id)}">Shelf</button></td></tr>`;
+  }).join("");
+  app.innerHTML = `
+  <section class="control">
+    <div class="row"><h1>Control room</h1><button class="quiet" id="back" type="button">Back to the door</button></div>
+    <p class="soft">${STUDY_OPEN ? "The study is open." : "Preview mode: these records are kept apart from the study."} ${storeMode === "database" ? "Saving to the study database." : "Saving in this browser only."} ${esc(storeNote)}</p>
+    <div class="figures"><span><b>${people}</b>participants</span><span><b>${good.length}</b>runs</span><span><b>${finished.length}</b>finished</span><span><b>${picks}</b>picks</span></div>
+    ${bad.length ? `<p class="warn">${bad.length} stored ${bad.length === 1 ? "run does" : "runs do"} not replay and ${bad.length === 1 ? "is" : "are"} left out: ${esc(bad.map((b) => b.id).join(", "))}.</p>` : ""}
+    <div class="tablewrap"><table><thead><tr><th>Participant</th><th>Question</th><th>Picks</th><th>Ended</th><th>Final machine</th><th>Started</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="7">No runs yet.</td></tr>'}</tbody></table></div>
+    <div id="shelfView"></div>
+    <div class="row">
+      <button class="btn plain" type="button" data-export="picks">Picks (CSV)</button>
+      <button class="btn plain" type="button" data-export="runs">Runs (CSV)</button>
+      <button class="btn plain" type="button" data-export="machines">Machines (CSV)</button>
+      <button class="btn plain" type="button" data-export="all">Everything (JSON)</button>
+      <button class="quiet" id="copy" type="button">Copy the text below</button>
+    </div>
+    <p class="soft" id="ctlMsg" role="status"></p>
+    <textarea id="out" readonly aria-label="Exported data"></textarea>
+    <div class="row" id="wipeRow"><button class="quiet warn" id="wipe" type="button">Delete all ${STUDY_OPEN ? "study" : "preview"} records</button></div>
+  </section>`;
+  document.getElementById("back").addEventListener("click", () => { if (location.hash) location.hash = ""; else showDoor(); });
+  for (const b of app.querySelectorAll("[data-export]")) b.addEventListener("click", () => exportData(b.dataset.export));
+  for (const b of app.querySelectorAll("[data-shelf]")) b.addEventListener("click", () => showShelf(good.find((r) => r.id === b.dataset.shelf)));
+  document.getElementById("copy").addEventListener("click", async () => {
+    const out = document.getElementById("out");
+    try { await navigator.clipboard.writeText(out.value); document.getElementById("ctlMsg").textContent = "Copied."; } catch (e) { out.focus(); out.select(); document.getElementById("ctlMsg").textContent = "Selected. Press Ctrl+C or Cmd+C to copy."; }
+  });
+  document.getElementById("wipe").addEventListener("click", () => {
+    document.getElementById("wipeRow").innerHTML = `<span class="warn">Delete every record shown here? This cannot be undone.</span> <button class="btn plain" id="wipeYes" type="button">Delete</button> <button class="quiet" id="wipeNo" type="button">Cancel</button>`;
+    document.getElementById("wipeNo").addEventListener("click", showControl);
+    document.getElementById("wipeYes").addEventListener("click", async () => { await wipe(); showControl(); });
+  });
+}
+
+// One run's shelf in full colour, with the two descriptors named.
+function showShelf(r) {
+  if (!r) return;
+  let h = "";
+  for (let row = GRID - 1; row >= 0; row--) {
+    h += `<span>${row === GRID - 1 ? "more machine" : row === 0 ? "less machine" : ""}</span>`;
+    for (let col = 0; col < GRID; col++) {
+      const id = r.archive[`${col},${row}`];
+      h += `<div class="cell${id ? "" : " none"}">${id ? renderSVG(r.creatures[id].genes, { size: 70, title: id }) : ""}</div>`;
     }
   }
-  html += `<div></div>${Array.from({ length: GRID }, (_, i) => `<div class="axis">${i === 0 ? "less" : i === GRID - 1 ? "more" : ""}</div>`).join("")}</div>
-  <p class="small muted">Columns: baby schema (eye size, low eyes, round head, small body). Rows: machine cues (antenna, face plate, panel ears). Each cell keeps its best creature.</p>`;
-  return html;
-}
-
-function weightBars(lineage) {
-  const rows = picksToRows(state, lineage);
-  if (rows.length < 40) return `<p class="small muted">The first model fit appears after 40 picks in this lineage.</p>`;
-  const m = fitFeatureBT(rows, { lambda: 1 });
-  const order = GENES.map((g, k) => [g, m.weights[k]]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 8);
-  const max = Math.max(...order.map((o) => Math.abs(o[1])), 0.01);
-  return `<div class="weights">${order.map(([g, w]) => {
-    const pct = (Math.abs(w) / max) * 50;
-    const style = w >= 0 ? `left:50%;width:${pct}%;background:var(--accent)` : `right:50%;width:${pct}%;background:var(--sage)`;
-    return `<div class="wrow"><span>${g.label}</span><span class="wtrack"><i style="${style}"></i></span><span class="small">${w >= 0 ? "+" : ""}${w.toFixed(2)}</span></div>`;
-  }).join("")}</div>
-  <p class="small muted">Bradley-Terry weights from ${rows.length} picks, largest first. Positive means the feature raises the chance of being picked. Side bias: ${m.bias >= 0 ? "+" : ""}${m.bias.toFixed(2)}.</p>`;
-}
-
-function showResearch() {
-  session = null;
-  app.dataset.view = "research";
-  const people = new Set(state.picks.map((p) => p.participant)).size;
-  app.innerHTML = `
-  <section class="panel" style="display:grid;gap:22px">
-    <div class="row" style="justify-content:space-between">
-      <h2 style="font-size:32px">Researcher view</h2>
-      <button class="btn ghost" id="back">Back to the game</button>
-    </div>
-    <div class="stats">
-      <div class="stat"><span class="small muted">Picks</span><b>${state.picks.length}</b></div>
-      <div class="stat"><span class="small muted">Sessions</span><b>${state.sessions.length}</b></div>
-      <div class="stat"><span class="small muted">Participant codes</span><b>${people}</b></div>
-      <div class="stat"><span class="small muted">Creatures</span><b>${Object.keys(state.creatures).length}</b></div>
-    </div>
-    <p class="note">${storeMode === "database" ? "Saving every pick to the shared study database." : "Saving picks in this browser only. Download the data after each session."}${storeNote ? " " + esc(storeNote) : ""}</p>
-    <div class="grid2">
-      ${Object.values(state.lineages).map((L) => `
-      <div class="panel" style="padding:20px;display:grid;gap:14px">
-        <h3 style="font-size:24px">${LINEAGES[L.id].short}: <span class="muted" style="font-size:18px">${esc(LINEAGES[L.id].question)}</span></h3>
-        <p class="small muted" style="margin:0">Generation ${L.gen + 1} · ${picksThisGeneration(state, L.id)} of ${state.config.picksPerGeneration} picks this generation · ${Object.keys(L.archive).length} of ${GRID * GRID} archive cells filled</p>
-        ${archiveGrid(L)}
-        <h3 style="font-size:20px">First model fit</h3>
-        ${weightBars(L.id)}
-      </div>`).join("")}
-    </div>
-    <div style="display:grid;gap:12px">
-      <h3 style="font-size:22px">Data</h3>
-      <div class="row">
-        <button class="btn primary" data-dl="picks">Download picks (CSV)</button>
-        <button class="btn ghost" data-dl="creatures">Creatures (CSV)</button>
-        <button class="btn ghost" data-dl="state">Full state (JSON)</button>
-      </div>
-      <textarea id="out" readonly aria-label="Export text" placeholder="Each export also appears here, so it can be copied if the download is declined."></textarea>
-      <div class="row"><button class="btn ghost" id="copy">Copy text</button><span class="small muted" id="copyMsg" role="status"></span></div>
-      <div class="row">
-        <label class="btn ghost" style="display:inline-block">Import state (JSON)<input type="file" id="imp" accept="application/json" hidden></label>
-        <button class="btn ghost" id="reset">Reset study</button>
-      </div>
-      <p class="small" id="resMsg" role="status"></p>
-      <p class="small muted">Data lives in this browser and, when available, is mirrored to the shared study database. The full study can be rebuilt from the pick log alone, since every generation is a deterministic function of the seed (${state.seed}) and the picks.</p>
-    </div>
-  </section>`;
-  document.getElementById("back").addEventListener("click", showConsent);
-  app.querySelectorAll("[data-dl]").forEach((b) => b.addEventListener("click", () => exportData(b.dataset.dl)));
-  document.getElementById("imp").addEventListener("change", importState);
-  const resetBtn = document.getElementById("reset");
-  resetBtn.addEventListener("click", async () => {
-    if (resetBtn.dataset.armed !== "1") {
-      resetBtn.dataset.armed = "1";
-      resetBtn.textContent = "Press again to delete all picks";
-      document.getElementById("resMsg").textContent = "This deletes every pick in this browser and in the study database. Download the data first.";
-      return;
-    }
-    resetBtn.disabled = true;
-    await resetStudy();
-    showResearch();
-  });
-  document.getElementById("copy").addEventListener("click", async () => {
-    const msg = document.getElementById("copyMsg");
-    const text = document.getElementById("out").value;
-    if (!text) { msg.textContent = "Choose an export first."; return; }
-    try { await navigator.clipboard.writeText(text); msg.textContent = "Copied."; } catch (e) {
-      document.getElementById("out").select();
-      msg.textContent = "Select-all is on. Press Ctrl+C or Cmd+C to copy.";
-    }
-  });
+  document.getElementById("shelfView").innerHTML = `<h2 style="font-size:20px;margin-bottom:8px">Shelf of ${esc(r.participant)}, ${esc(QUESTIONS[r.question].short)}</h2><div class="bigshelf">${h}</div><p class="soft" style="font-size:14px;margin-top:6px">Left to right: less to more baby-like (eye size, eye height, head roundness, small body). Bottom to top: fewer to more machine parts (antenna, visor, panel ears). Each cubby holds its strongest machine.</p>`;
 }
 
 async function exportData(kind) {
   const stamp = new Date().toISOString().slice(0, 10);
   const files = {
-    picks: [`mochi-picks-${stamp}.csv`, () => picksCSV(state), "text/csv"],
-    creatures: [`mochi-creatures-${stamp}.csv`, () => creaturesCSV(state), "text/csv"],
-    state: [`mochi-state-${stamp}.json`, () => JSON.stringify(state), "application/json"],
+    picks: [`mochi-picks-${stamp}.csv`, () => picksCSV(exportRuns)],
+    runs: [`mochi-runs-${stamp}.csv`, () => runsCSV(exportRuns)],
+    machines: [`mochi-machines-${stamp}.csv`, () => creaturesCSV(exportRuns)],
+    all: [`mochi-records-${stamp}.json`, () => JSON.stringify({ engine: ENGINE_VERSION, exported: new Date().toISOString(), preview: !STUDY_OPEN, runs: Object.values(store.runs) })],
   };
-  const [name, make, type] = files[kind];
+  const [name, make] = files[kind];
   const text = make();
   document.getElementById("out").value = text;
+  const msg = document.getElementById("ctlMsg");
   if (downloads) {
-    try { await downloads.save({ filename: name, data: text }); return; } catch (e) { return; /* declined: the text area still holds the export */ }
-  }
-  if (window.self === window.top) {
-    // Running as a plain file or on GitHub Pages: an ordinary download works.
-    const url = URL.createObjectURL(new Blob([text], { type }));
+    try { await downloads.save({ filename: name, data: text }); msg.textContent = "Saved."; } catch (e) { msg.textContent = "Not saved. The text is in the box below."; }
+  } else if (window.self === window.top) {
+    const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
     const a = document.createElement("a");
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
-  }
+  } else msg.textContent = "The text is in the box below.";
 }
 
-async function resetStudy() {
+async function wipe() {
   if (db) {
-    for (const kind of ["picks", "sessions"]) {
-      const coll = `${NS}${kind}`;
-      try {
-        const docs = await fetchAll(coll, kind === "picks" ? "n" : "startedAt");
-        for (const d of docs) {
-          const id = kind === "picks" ? `p${String(d.n).padStart(6, "0")}` : d.id;
-          if (id) await db.doc(`${coll}/${id}`).delete();
-        }
-      } catch (e) { storeNote = "Some database records could not be deleted."; }
-    }
-  }
-  state = freshState();
-  saveLocal();
-}
-
-function importState(e) {
-  const f = e.target.files && e.target.files[0];
-  if (!f) return;
-  f.text().then((t) => {
     try {
-      const s = JSON.parse(t);
-      const rebuilt = replay(s.seed, s.picks);
-      if (stateFingerprint(rebuilt) !== stateFingerprint(s)) throw new Error("The file does not replay to the same state.");
-      rebuilt.sessions = s.sessions || [];
-      rebuilt.created = s.created || null;
-      state = rebuilt;
-      saveLocal();
-      for (const p of state.picks) queueWrite(`${NS}picks/p${String(p.n).padStart(6, "0")}`, p);
-      for (const se of state.sessions) if (se.id) queueWrite(`${NS}sessions/${se.id}`, { ...se, startedAt: se.startedAt || "" });
-      showResearch();
-    } catch (err) { const m = document.getElementById("resMsg"); if (m) m.textContent = "Could not import: " + err.message; }
-  });
+      for (const e of Object.values(store.runs)) {
+        for (const p of e.picks) await db.doc(pickPath(e.id, p.n)).delete();
+        await db.doc(`${NS}w-runs/${e.id}`).delete();
+      }
+    } catch (e) { storeNote = "Some database records could not be deleted."; }
+  }
+  store = { runs: {} };
+  saveStore();
 }
 
+// ----------------------------------------------------------------- start
 if (!STUDY_OPEN) document.getElementById("preview").hidden = false;
-document.getElementById("toResearch").addEventListener("click", showResearch);
-if (new URLSearchParams(location.search).has("research")) showResearch(); else showConsent();
+document.getElementById("toControl").addEventListener("click", () => { location.hash = "control-room"; });
+const route = () => { if (location.hash === "#control-room") showControl(); else if (view === "control") showDoor(); };
+window.addEventListener("hashchange", route);
+if (location.hash === "#control-room") showControl(); else showDoor();
+})();
 </script>
 </body>
 </html>

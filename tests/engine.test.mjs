@@ -1,16 +1,31 @@
 // Engine tests. Run with: node --test tests/
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  D, GENES, GRID, CONFIG, renderSVG, randomGenome, rngFor, descriptors, cellOf,
-  fitItemBT, fitFeatureBT, predictLeft, sigmoid, newState, nextPair, recordPick,
-  replay, stateFingerprint, picksCSV, creaturesCSV, normal,
-} from "../web/engine.js";
 import { createHash } from "node:crypto";
-import { runSimulation } from "../sim/simulate.mjs";
+import {
+  D, GENES, GRID, CONFIG, QUESTIONS, renderSVG, randomGenome, rngFor, normal, sigmoid, descriptors, cellOf,
+  fitItemBT, fitFeatureBT, predictLeft, newRun, nextDuel, recordDuel, answerSpotlight, liveIds, replayRun,
+  runFingerprint, ancestry, creatureName, serialOf, traitWords, picksToRows, picksCSV, creaturesCSV, runsCSV,
+} from "../web/engine.js";
+import { runSimulation, playRun, percentile, linearUtility, idealUtility, weightVector, TRUE_WEIGHTS } from "../sim/simulate.mjs";
 
 const sha = (s) => createHash("sha256").update(s).digest("hex");
+const randomPlayer = () => 0; // utility 0 for every machine: each pick is a coin flip
 
+// Play a run and stop at each Spotlight so the caller decides the answer.
+function play(run, rng, answer = () => true) {
+  for (let guard = 0; run.phase !== "done" && guard < 500; guard++) {
+    if (run.phase === "spotlight") {
+      answerSpotlight(run, answer(run));
+      continue;
+    }
+    const d = nextDuel(run);
+    recordDuel(run, { left: d.left, right: d.right, chosen: rng() < 0.5 ? d.left : d.right });
+  }
+  return run;
+}
+
+// ---------------------------------------------------------------- genome and drawing
 test("genome has 20 genes with valid ranges", () => {
   assert.equal(D, 20);
   for (const g of GENES) assert.ok(g.max > g.min, g.key);
@@ -24,35 +39,41 @@ test("rendering is deterministic: same genome, same picture", () => {
   assert.match(renderSVG(g), /^<svg[^>]*viewBox="0 0 200 200"/);
 });
 
-test("descriptors stay on [0,1] and map to a valid archive cell", () => {
+test("the shelf grid: every genome maps to a valid cubby and random genomes fill all 25 evenly", () => {
   const rng = rngFor(3);
-  for (let i = 0; i < 500; i++) {
+  const count = {};
+  const n = 50000;
+  for (let i = 0; i < n; i++) {
     const g = randomGenome(rng);
     for (const v of descriptors(g)) assert.ok(v >= 0 && v <= 1);
-    const [a, b] = cellOf(g).split(",").map(Number);
+    const cell = cellOf(g);
+    const [a, b] = cell.split(",").map(Number);
     assert.ok(a >= 0 && a < GRID && b >= 0 && b < GRID);
+    count[cell] = (count[cell] || 0) + 1;
   }
+  assert.equal(Object.keys(count).length, GRID * GRID);
+  for (const c of Object.values(count)) assert.ok(Math.abs(c / n - 0.04) < 0.006, `cubby share ${c / n}`);
 });
 
-test("item-level Bradley-Terry ranks a clearly stronger item first", () => {
+// ---------------------------------------------------------------- preference models
+test("creature-level Bradley-Terry ranks a clearly stronger item first", () => {
   const strengths = { a: 3, b: 1, c: 0.3 };
   const rng = rngFor(11);
   const picks = [];
   const ids = Object.keys(strengths);
   for (let i = 0; i < 3000; i++) {
     const x = ids[Math.floor(rng() * 3)];
-    let y = ids[Math.floor(rng() * 3)];
+    const y = ids[Math.floor(rng() * 3)];
     if (x === y) continue;
     const p = strengths[x] / (strengths[x] + strengths[y]);
     picks.push(rng() < p ? { winner: x, loser: y } : { winner: y, loser: x });
   }
   const s = fitItemBT(ids, picks);
   assert.ok(s.a > s.b && s.b > s.c);
-  // The log-strength gap a-b should be near log(3).
   assert.ok(Math.abs(s.a - s.b - Math.log(3)) < 0.2);
 });
 
-test("feature-level Bradley-Terry recovers known weights from synthetic picks", () => {
+test("feature-level Bradley-Terry recovers known weights from generated picks", () => {
   const rng = rngFor(5);
   const w = new Array(D).fill(0);
   w[0] = 2; w[6] = -1.5; w[10] = 1;
@@ -73,67 +94,228 @@ test("feature-level Bradley-Terry recovers known weights from synthetic picks", 
   assert.ok(p > 0 && p < 1);
 });
 
-test("pair scheduler balances exposure and avoids repeats within a generation", () => {
-  const state = newState(99);
-  const seen = new Set();
-  const count = {};
-  for (let r = 0; r < CONFIG.picksPerGeneration; r++) {
-    const { left, right } = nextPair(state, "home");
-    assert.notEqual(left, right);
-    const key = [left, right].sort().join("~");
-    assert.ok(!seen.has(key), "repeated pair " + key);
-    seen.add(key);
-    count[left] = (count[left] || 0) + 1;
-    count[right] = (count[right] || 0) + 1;
-    recordPick(state, { lineage: "home", left, right, chosen: left, session: "t", participant: "T", round: r + 1 });
+// ---------------------------------------------------------------- the run loop
+test("a run starts with 20 founders in 20 different cubbies and shows each exactly once", () => {
+  const run = newRun({ seed: 99, question: "home" });
+  const founders = Object.values(run.creatures);
+  assert.equal(founders.length, CONFIG.founders);
+  assert.equal(new Set(founders.map((c) => c.cell)).size, CONFIG.founders);
+  const shown = [];
+  const rng = rngFor(1);
+  for (let i = 0; i < CONFIG.exploreDuels; i++) {
+    const d = nextDuel(run);
+    assert.equal(d.phase, "explore");
+    shown.push(d.left, d.right);
+    recordDuel(run, { left: d.left, right: d.right, chosen: rng() < 0.5 ? d.left : d.right });
   }
-  const c = Object.values(count);
-  assert.ok(Math.max(...c) - Math.min(...c) <= 1, "exposure differs by more than one");
+  assert.equal(new Set(shown).size, 2 * CONFIG.exploreDuels);
+  assert.equal(run.phase, "refine");
 });
 
-test("a generation advances after 40 picks and keeps the population valid", () => {
-  const state = newState(4);
+test("each generation is built from shelf elites, with smaller mutation every time", () => {
+  const run = newRun({ seed: 4, question: "trust" });
   const rng = rngFor(4, "t");
-  for (let r = 0; r < CONFIG.picksPerGeneration; r++) {
-    const { left, right } = nextPair(state, "trust");
-    recordPick(state, { lineage: "trust", left, right, chosen: rng() < 0.5 ? left : right, session: "t", participant: "T", round: r + 1 });
+  const events = [];
+  while (run.phase !== "final") {
+    const d = nextDuel(run);
+    const shelfBefore = new Set(Object.values(run.archive));
+    const { event } = recordDuel(run, { left: d.left, right: d.right, chosen: rng() < 0.5 ? d.left : d.right });
+    if (event && event.type === "generation") {
+      events.push(event);
+      assert.equal(event.children.length, CONFIG.generationDuels);
+      for (const id of event.children) {
+        const c = run.creatures[id];
+        assert.equal(c.gen, event.gen);
+        assert.equal(c.parents.length, 2);
+        assert.notEqual(c.parents[0], c.parents[1]);
+        for (const p of c.parents) assert.ok(Object.values(run.archive).includes(p), "parent is a shelf elite");
+        for (const v of c.genes) assert.ok(v >= 0 && v <= 1);
+      }
+    }
+    assert.ok(shelfBefore.size > 0);
   }
-  const L = state.lineages.trust;
-  assert.equal(L.gen, 1);
-  assert.equal(L.active.length, CONFIG.activeSize);
-  assert.ok(Object.keys(L.archive).length <= GRID * GRID);
-  for (const id of L.active) for (const v of state.creatures[id].genes) assert.ok(v >= 0 && v <= 1);
-  const kids = L.active.filter((id) => state.creatures[id].gen === 1);
-  assert.ok(kids.length >= CONFIG.activeSize - CONFIG.eliteCount);
-  for (const id of kids) assert.equal(state.creatures[id].parents.length, 2);
-  assert.equal(state.lineages.home.gen, 0, "the other lineage is untouched");
+  assert.deepEqual(events.map((e) => e.gen), [1, 2]);
+  assert.ok(events[0].sigma > events[1].sigma);
+  assert.ok(CONFIG.sigma[CONFIG.sigma.length - 1] > CONFIG.finalSigma);
+  assert.equal(run.picks.length, CONFIG.exploreDuels + CONFIG.refineGenerations * CONFIG.generationDuels);
 });
 
-test("replay of the pick log rebuilds the identical study", () => {
-  const { state } = runSimulation({ raters: 3, sessionsPerRater: 4, seed: 123 });
-  const rebuilt = replay(state.seed, state.picks);
-  assert.equal(stateFingerprint(rebuilt), stateFingerprint(state));
-  assert.deepEqual(Object.keys(rebuilt.creatures).sort(), Object.keys(state.creatures).sort());
+test("the stronger machine holds each cubby", () => {
+  const run = play(newRun({ seed: 12, question: "home" }), rngFor(12));
+  for (const [cell, id] of Object.entries(run.archive)) {
+    assert.equal(run.creatures[id].cell, cell);
+    const tested = new Set(run.picks.flatMap((p) => [p.left, p.right]));
+    for (const other of tested) {
+      if (run.creatures[other].cell === cell) assert.ok(run.strength[id] >= run.strength[other]);
+    }
+  }
+});
+
+test("over 300 runs: no pair repeats, a machine that loses never returns, and length stays in bounds", () => {
+  const minLength = CONFIG.exploreDuels + CONFIG.refineGenerations * CONFIG.generationDuels + CONFIG.holdToSettle;
+  for (let s = 0; s < 300; s++) {
+    const run = play(newRun({ seed: s, question: s % 2 ? "home" : "trust" }), rngFor("coin", s));
+    const pairs = new Set();
+    const lost = new Set();
+    for (const p of run.picks) {
+      assert.notEqual(p.left, p.right);
+      const key = [p.left, p.right].sort().join("~");
+      assert.ok(!pairs.has(key), `seed ${s}: repeated pair ${key}`);
+      pairs.add(key);
+      assert.ok(!lost.has(p.left) && !lost.has(p.right), `seed ${s}: a beaten machine came back`);
+      lost.add(p.chosen === p.left ? p.right : p.left);
+    }
+    assert.ok(run.picks.length >= minLength && run.picks.length <= CONFIG.maxDuels, `seed ${s}: ${run.picks.length} picks`);
+    assert.ok(run.ended === "confirmed" || run.ended === "cap");
+    assert.ok(run.final && !lost.has(run.final), "the final machine is unbeaten");
+  }
+});
+
+test("the Spotlight opens only after three wins in a row, and 'keep looking' sends the champion back", () => {
+  const run = newRun({ seed: 21, question: "home" });
+  const rng = rngFor(21);
+  while (run.phase !== "spotlight") {
+    const d = nextDuel(run);
+    recordDuel(run, { left: d.left, right: d.right, chosen: rng() < 0.5 ? d.left : d.right });
+  }
+  const last = run.picks.slice(-CONFIG.holdToSettle);
+  for (const p of last) assert.equal(p.chosen, run.champion);
+  assert.equal(nextDuel(run), null);
+  assert.throws(() => recordDuel(run, { left: "x", right: "y", chosen: "x" }));
+  const champion = run.champion;
+  const at = run.picks.length;
+  answerSpotlight(run, false);
+  assert.equal(run.phase, "final");
+  assert.equal(run.hold, 0);
+  const d = nextDuel(run);
+  assert.ok(d.left === champion || d.right === champion);
+  recordDuel(run, { left: d.left, right: d.right, chosen: champion });
+  assert.equal(run.phase, "final", "one more win is not enough after saying no");
+  assert.equal(run.picks.length, at + 1);
+});
+
+test("a player who never says yes is stopped at the cap", () => {
+  const run = play(newRun({ seed: 8, question: "trust" }), rngFor(8), () => false);
+  assert.equal(run.ended, "cap");
+  assert.ok(run.picks.length <= CONFIG.maxDuels);
+  assert.ok(run.final);
+});
+
+// ---------------------------------------------------------------- replay
+test("replaying the log rebuilds the identical run", () => {
+  for (const seed of [123, 124, 125]) {
+    const run = play(newRun({ seed, question: "home", id: "r", participant: "P" }), rngFor(seed), (r) => r.answers.length > 0);
+    const rebuilt = replayRun(run, run.picks, run.answers);
+    assert.equal(runFingerprint(rebuilt), runFingerprint(run));
+    assert.deepEqual(rebuilt.creatures, run.creatures);
+    assert.deepEqual(rebuilt.archive, run.archive);
+    assert.equal(rebuilt.final, run.final);
+    assert.equal(rebuilt.ended, run.ended);
+  }
+});
+
+test("replay works on a run that is still in progress", () => {
+  const run = newRun({ seed: 55, question: "trust" });
+  const rng = rngFor(55);
+  for (let i = 0; i < 13; i++) {
+    const d = nextDuel(run);
+    recordDuel(run, { left: d.left, right: d.right, chosen: rng() < 0.5 ? d.left : d.right });
+  }
+  const rebuilt = replayRun(run, run.picks, run.answers);
+  assert.deepEqual(nextDuel(rebuilt), nextDuel(run));
 });
 
 test("replay rejects a tampered log", () => {
-  const { state } = runSimulation({ raters: 2, sessionsPerRater: 2, seed: 9 });
-  const picks = state.picks.map((p) => ({ ...p }));
-  picks[50].gen = 99;
-  assert.throws(() => replay(state.seed, picks));
+  const run = play(newRun({ seed: 9, question: "home" }), rngFor(9));
+  const swapped = run.picks.map((p) => ({ ...p }));
+  swapped[12].left = "G0-01";
+  swapped[12].right = "G0-02";
+  assert.throws(() => replayRun(run, swapped, run.answers));
+  const flipped = run.picks.map((p) => ({ ...p }));
+  flipped[3].chosen = flipped[3].chosen === flipped[3].left ? flipped[3].right : flipped[3].left;
+  assert.throws(() => replayRun(run, flipped, run.answers));
 });
 
-test("simulation is reproducible for a fixed seed", () => {
-  const a = runSimulation({ raters: 2, sessionsPerRater: 2, seed: 77 }).state;
-  const b = runSimulation({ raters: 2, sessionsPerRater: 2, seed: 77 }).state;
+// ---------------------------------------------------------------- settling on a stated preference
+// A simulated player with a stated preference function plays the real loop. The machine the
+// run settles on should be one that this preference rates far above a random machine.
+test("a run settles on a machine the player's stated preference rates highly", () => {
+  const n = 200;
+  const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  const finals = { exact: [], noisy: [], ideal: [], coin: [], explore: [] };
+  for (let i = 0; i < n; i++) {
+    const q = i % 2 ? "home" : "trust";
+    const w = weightVector(TRUE_WEIGHTS[q]).map((v, k) => v + 0.4 * normal(rngFor("w", i, k)));
+    const u = linearUtility(w);
+    const exact = playRun(newRun({ seed: 9000 + i, question: q }), u, { noise: 0 });
+    finals.exact.push(percentile(u, exact.creatures[exact.final].genes, i, 1000));
+    finals.explore.push(mean(exact.picks.slice(0, CONFIG.exploreDuels).map((p) => percentile(u, exact.creatures[p.chosen].genes, i, 300))));
+    const noisy = playRun(newRun({ seed: 9000 + i, question: q }), u, { noise: 1 });
+    finals.noisy.push(percentile(u, noisy.creatures[noisy.final].genes, i, 1000));
+    const coin = playRun(newRun({ seed: 9000 + i, question: q }), randomPlayer, { noise: 1 });
+    finals.coin.push(percentile(u, coin.creatures[coin.final].genes, i, 1000));
+    // A player with one ideal machine in the interior of the design space.
+    const r = rngFor("ideal", i);
+    const ideal = randomGenome(r).map((v) => 0.15 + 0.7 * v);
+    const ui = idealUtility(ideal, GENES.map(() => 2 + 6 * r()));
+    const run = playRun(newRun({ seed: 9000 + i, question: q }), ui, { noise: 1 });
+    finals.ideal.push(percentile(ui, run.creatures[run.final].genes, i, 1000));
+  }
+  assert.ok(mean(finals.exact) > 0.95, `exact player: ${mean(finals.exact)}`);
+  assert.ok(mean(finals.noisy) > 0.85, `noisy player: ${mean(finals.noisy)}`);
+  assert.ok(mean(finals.ideal) > 0.9, `ideal-point player: ${mean(finals.ideal)}`);
+  assert.ok(mean(finals.exact) > mean(finals.explore) + 0.2, "breeding improves on the first-round winners");
+  assert.ok(Math.abs(mean(finals.coin) - 0.5) < 0.08, `a coin-flip player lands anywhere: ${mean(finals.coin)}`);
+});
+
+test("the preference model recovers the stated weights from the picks of many runs", () => {
+  const { runs } = runSimulation({ players: 20, runsPerPlayer: 4, seed: 7 });
+  for (const q of Object.keys(QUESTIONS)) {
+    const rows = runs.filter((r) => r.question === q).flatMap((r) => picksToRows(r));
+    const m = fitFeatureBT(rows);
+    const t = weightVector(TRUE_WEIGHTS[q]);
+    const mw = m.weights.reduce((a, b) => a + b) / D;
+    const mt = t.reduce((a, b) => a + b) / D;
+    let sxy = 0, sxx = 0, syy = 0;
+    for (let k = 0; k < D; k++) {
+      sxy += (m.weights[k] - mw) * (t[k] - mt);
+      sxx += (m.weights[k] - mw) ** 2;
+      syy += (t[k] - mt) ** 2;
+    }
+    assert.ok(sxy / Math.sqrt(sxx * syy) > 0.9, `${q}: r = ${sxy / Math.sqrt(sxx * syy)}`);
+  }
+});
+
+// ---------------------------------------------------------------- cards and exports
+test("a machine's name, serial, traits and family tree are fixed by the run", () => {
+  const run = play(newRun({ seed: 31, question: "home" }), rngFor(31));
+  const g = run.creatures[run.final].genes;
+  assert.equal(creatureName(g), creatureName([...g]));
+  assert.match(creatureName(g), /^[A-Z][a-z]{3,8}$/);
+  assert.match(serialOf(g), /^MK-[0-9A-F]{4}$/);
+  const traits = traitWords(g);
+  assert.ok(traits.length >= 3 && traits.length <= 5);
+  const tree = ancestry(run, run.final);
+  assert.equal(tree[tree.length - 1], run.final);
+  for (let i = 1; i < tree.length; i++) assert.ok(run.creatures[tree[i - 1]].gen <= run.creatures[tree[i]].gen);
+  for (const id of tree) for (const p of run.creatures[id].parents || []) assert.ok(tree.includes(p));
+});
+
+test("CSV exports have one row per pick, per machine and per run", () => {
+  const { runs } = runSimulation({ players: 2, runsPerPlayer: 2, seed: 1 });
+  const picks = runs.reduce((a, r) => a + r.picks.length, 0);
+  const machines = runs.reduce((a, r) => a + Object.keys(r.creatures).length, 0);
+  assert.equal(picksCSV(runs).split("\n").length, picks + 1);
+  assert.equal(picksCSV(runs).split("\n")[0].split(",").length, 13 + 2 * D);
+  assert.equal(creaturesCSV(runs).split("\n").length, machines + 1);
+  assert.equal(runsCSV(runs).split("\n").length, runs.length + 1);
+  assert.equal(new Set(picksCSV(runs).split("\n").slice(1).map((l) => l.split(",")[0])).size, picks);
+});
+
+test("the simulation is reproducible for a fixed seed", () => {
+  const a = runSimulation({ players: 2, runsPerPlayer: 2, seed: 77 }).runs;
+  const b = runSimulation({ players: 2, runsPerPlayer: 2, seed: 77 }).runs;
   assert.equal(picksCSV(a), picksCSV(b));
-});
-
-test("CSV exports have one row per pick and per creature", () => {
-  const { state } = runSimulation({ raters: 1, sessionsPerRater: 2, seed: 1 });
-  assert.equal(picksCSV(state).split("\n").length, state.picks.length + 1);
-  assert.equal(creaturesCSV(state).split("\n").length, Object.keys(state.creatures).length + 1);
-  assert.equal(picksCSV(state).split("\n")[0].split(",").length, 12 + 2 * D);
 });
 
 test("normal draws have mean near 0 and sd near 1", () => {
@@ -145,15 +327,18 @@ test("normal draws have mean near 0 and sd near 1", () => {
 });
 
 // ---------------------------------------------------------------- golden tests
-// These pin the frozen study design (engine 1.1.0). Any change to a gene's range, the
-// drawing, the breeding settings or the scheduler changes one of these values and fails here.
+// These pin the frozen study design (engine 2.0.0). Any change to a gene's range, the drawing,
+// the loop settings or the scheduler changes one of these values and fails here.
 test("golden: the 20 gene ranges are frozen", () => {
   const frozen = [["headWidth",0.72,1.15],["headHeight",0.72,1.08],["headRoundness",0.15,1],["earShape",0,1],["earSize",0.45,1.2],["earSpread",-0.15,0.35],["eyeSize",5,17],["eyeSpacing",17,33],["eyeHeight",-14,12],["eyeShine",0,1],["mouth",0,1],["mouthWidth",6,22],["blush",0,1],["bodySize",0.62,1.18],["limbLength",0,1],["antenna",0,1],["facePlate",0,1],["hue",14,214],["saturation",0.14,0.6],["lightness",0.36,0.7]];
   assert.deepEqual(GENES.map((g) => [g.key, g.min, g.max]), frozen);
 });
 
-test("golden: breeding settings are frozen", () => {
-  assert.deepEqual(CONFIG, { activeSize: 16, eliteCount: 8, picksPerGeneration: 40, roundsPerSession: 40, mutationRate: 0.3, mutationSigma: 0.1 });
+test("golden: the loop settings are frozen", () => {
+  assert.deepEqual(CONFIG, {
+    founders: 20, exploreDuels: 10, generationDuels: 5, refineGenerations: 2, sigma: [0.16, 0.1],
+    finalBuildEvery: 2, finalCross: 0.3, finalSigma: 0.07, mutationRate: 0.35, selectionTemperature: 0.25, holdToSettle: 3, maxDuels: 36,
+  });
 });
 
 test("golden: the renderer draws the same pictures as when the design was frozen", () => {
@@ -161,8 +346,8 @@ test("golden: the renderer draws the same pictures as when the design was frozen
   assert.equal(sha(renderSVG(randomGenome(rngFor(7)))), "296d2012d11db5dc0738dc9948e1ff02f676c6cfcdd1d6599922c84458831fb5");
 });
 
-test("golden: the test-pick generator output is frozen", () => {
-  const { state } = runSimulation({ raters: 3, sessionsPerRater: 10, seed: 20261101 });
-  assert.equal(stateFingerprint(state), 2711672101);
-  assert.equal(sha(picksCSV(state)), "9c240685b06e02b70264df1914659939e76ab4b5170dc0f087fb6351ba833836");
+test("golden: a fixed seed and a fixed player always give the same run", () => {
+  const run = playRun(newRun({ seed: 20261101, question: "home", id: "golden" }), linearUtility(weightVector(TRUE_WEIGHTS.home)), { noise: 0 });
+  assert.equal(runFingerprint(run), 3006142469);
+  assert.equal(sha(picksCSV([run])), "4051236957e0170a36261c30b376b7b8e1852306e479d10b848c262bb9677910");
 });

@@ -73,12 +73,14 @@ def test_matches_engine_js(tmp_path):
     """The Python fit equals fitFeatureBT in web/engine.js on the same test picks."""
     subprocess.run(["node", "sim/simulate.mjs", str(tmp_path), "3", "4", "7"], cwd=REPO_DIR,
                    capture_output=True, text=True, check=True)
+    # The same simulation, replayed in Node with the same arguments, fitted by the engine.
     script = (
-        "import fs from 'node:fs';"
         "import { picksToRows, fitFeatureBT } from './web/engine.js';"
-        f"const s = JSON.parse(fs.readFileSync({json.dumps(str(tmp_path / 'state.json'))}));"
+        "import { runSimulation } from './sim/simulate.mjs';"
+        "const { runs } = runSimulation({ players: 3, runsPerPlayer: 4, seed: 7 });"
         "const out = {};"
-        "for (const lin of ['home', 'trust']) out[lin] = fitFeatureBT(picksToRows(s, lin));"
+        "for (const lin of ['home', 'trust']) "
+        "out[lin] = fitFeatureBT(runs.filter((r) => r.question === lin).flatMap((r) => picksToRows(r)));"
         "console.log(JSON.stringify(out));"
     )
     run = subprocess.run(["node", "--input-type=module", "-e", script], cwd=REPO_DIR,

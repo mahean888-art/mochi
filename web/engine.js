@@ -1,8 +1,16 @@
-// Mochi engine: genome, rendering, pair scheduling, preference models and MAP-Elites breeding.
-// Pure functions over a plain JSON state, so the same code runs in the browser game
-// and in the Node simulation (sim/simulate.mjs). No DOM access in this file.
+// Mochi engine: genome, rendering, preference models and the run loop.
+// A run is one player answering one question. The loop is MAP-Elites with duels:
+//   1. Explore. The shelf starts with one random machine per cubby, and each is shown once.
+//   2. Refine.  Each generation draws parents from the shelf, builds new machines by
+//               crossover and mutation, and tests each one in a duel. The stronger machine
+//               in each cubby holds it. Mutation gets smaller every generation.
+//   3. Final.   The strongest unbeaten machine meets its rivals, and close variants built from
+//               it, until one machine wins three duels in a row.
+//   4. Spotlight. The player is asked "Is this the one?" and the run ends on yes.
+// Pure functions over a plain JSON state, so the same code runs in the browser game and in
+// Node (tests and sim/simulate.mjs). No DOM access in this file.
 
-export const ENGINE_VERSION = "1.1.0";
+export const ENGINE_VERSION = "2.0.0";
 
 // ---------------------------------------------------------------- random numbers
 // mulberry32: small, fast, deterministic 32-bit generator.
@@ -202,7 +210,7 @@ export function renderSVG(genes, { size = 200, title = "" } = {}) {
 }
 
 // ---------------------------------------------------------------- descriptors for MAP-Elites
-// Two behaviour descriptors on [0, 1]. They define the archive grid that keeps variety.
+// Two behaviour descriptors on [0, 1]. They define the shelf: a 5 by 5 grid of cubbies.
 //   babyness: large low eyes, a round head and a small body (Lorenz's baby schema)
 //   machineness: antenna, face plate and panel ears
 export function descriptors(genes) {
@@ -212,12 +220,18 @@ export function descriptors(genes) {
   return [babyness, machineness];
 }
 
+// Cubby edges are the 20th, 40th, 60th and 80th percentiles of each descriptor for a uniformly
+// random genome (the mean of four and of three uniform genes), so a random machine is equally
+// likely to land in any of the 25 cubbies.
 export const GRID = 5;
+export const CELL_EDGES = [
+  [0.3747, 0.4621, 0.5379, 0.6253],
+  [0.3543, 0.4552, 0.5448, 0.6457],
+];
 export function cellOf(genes) {
-  const [a, b] = descriptors(genes);
-  const i = Math.min(GRID - 1, Math.floor(a * GRID));
-  const j = Math.min(GRID - 1, Math.floor(b * GRID));
-  return `${i},${j}`;
+  const d = descriptors(genes);
+  const bin = (v, edges) => edges.filter((e) => v >= e).length;
+  return `${bin(d[0], CELL_EDGES[0])},${bin(d[1], CELL_EDGES[1])}`;
 }
 
 // ---------------------------------------------------------------- creature-level Bradley-Terry
@@ -350,193 +364,386 @@ export function predictLeft(model, xl, xr) {
 }
 
 // ---------------------------------------------------------------- study configuration
-export const LINEAGES = {
-  home: { id: "home", question: "Which would you rather have at home?", short: "Home" },
-  trust: { id: "trust", question: "Which would you trust?", short: "Trust" },
+// One run = one player answering one question until they settle on one machine.
+export const QUESTIONS = {
+  home: { id: "home", text: "Which would you rather have at home?", short: "Home" },
+  trust: { id: "trust", text: "Which would you trust?", short: "Trust" },
 };
+
 export const CONFIG = {
-  activeSize: 16, // creatures shown in one generation
-  eliteCount: 8, // carried over from the archive each generation
-  picksPerGeneration: 40, // one ten-minute session
-  roundsPerSession: 40,
-  mutationRate: 0.3, // chance that each gene mutates
-  mutationSigma: 0.1, // standard deviation of a mutation on [0, 1]
+  founders: 20, // machines on the shelf at the start, one per cubby
+  exploreDuels: 10, // every founder is shown exactly once
+  generationDuels: 5, // new machines built and tested in each generation
+  refineGenerations: 2, // generations built before the final
+  sigma: [0.16, 0.1], // mutation standard deviation in each of those generations
+  finalBuildEvery: 2, // in the final, every second challenger is newly built from the champion
+  finalCross: 0.3, // share of that challenger's genes taken from the champion's strongest rival
+  finalSigma: 0.07, // mutation standard deviation for challengers built during the final
+  mutationRate: 0.35, // chance that each gene mutates
+  selectionTemperature: 0.25, // lower = parents are drawn more strictly from the strongest elites
+  holdToSettle: 3, // wins in a row before the Spotlight asks "Is this the one?"
+  maxDuels: 36, // hard cap on the length of a run
 };
 
-// ---------------------------------------------------------------- state
-export function newState(seed = 20261101) {
-  const state = {
-    engine: ENGINE_VERSION,
-    seed,
-    created: null,
-    config: { ...CONFIG },
-    creatures: {},
-    counts: {},
-    lineages: {},
-    picks: [],
-    sessions: [],
-  };
-  for (const id of Object.keys(LINEAGES)) {
-    const rng = rngFor(seed, id, "gen", 0);
-    const active = [];
-    for (let i = 0; i < CONFIG.activeSize; i++) {
-      const c = makeCreature(state, id, 0, randomGenome(rng), null);
-      active.push(c.id);
-    }
-    state.lineages[id] = { id, gen: 0, active, archive: {}, scores: {}, history: [] };
-  }
-  return state;
-}
+// ---------------------------------------------------------------- run state
+const roundGenes = (genes) => genes.map((v) => Math.round(clamp01(v) * 1e6) / 1e6);
+const pairKey = (a, b) => (a < b ? `${a}~${b}` : `${b}~${a}`);
 
-// Creature ids are "<H|T><generation>-<index>". A counter per lineage and generation keeps
-// creation O(1); older saved states without the counter fall back to counting once.
-function makeCreature(state, lineage, gen, genes, parents) {
-  state.counts = state.counts || {};
-  const key = `${lineage}:${gen}`;
-  if (state.counts[key] === undefined) {
-    state.counts[key] = Object.values(state.creatures).filter((c) => c.lineage === lineage && c.gen === gen).length;
-  }
-  const n = state.counts[key]++;
-  const id = `${lineage === "home" ? "H" : "T"}${gen}-${String(n + 1).padStart(2, "0")}`;
-  const c = { id, lineage, gen, genes: genes.map((v) => Math.round(clamp01(v) * 1e6) / 1e6), parents, cell: null };
-  c.cell = cellOf(c.genes);
-  state.creatures[id] = c;
+function makeCreature(run, gen, genes, parents) {
+  const n = (run.counts[gen] = (run.counts[gen] || 0) + 1);
+  const id = `G${gen}-${String(n).padStart(2, "0")}`;
+  const g = roundGenes(genes);
+  const c = { id, gen, genes: g, parents, cell: cellOf(g) };
+  run.creatures[id] = c;
   return c;
 }
 
-export function lineagePicks(state, lineageId) {
-  return state.picks.filter((p) => p.lineage === lineageId);
-}
-
-// Picks of the lineage's current generation, oldest first. Picks are appended in time order,
-// so the current generation is a suffix of the lineage's picks: scan backwards and stop at the
-// first earlier-generation pick. Cost O(picks since this generation began), not O(all picks).
-export function currentGenerationPicks(state, lineageId) {
-  const L = state.lineages[lineageId];
-  const out = [];
-  for (let i = state.picks.length - 1; i >= 0; i--) {
-    const p = state.picks[i];
-    if (p.lineage !== lineageId) continue;
-    if (p.gen !== L.gen) break;
-    out.push(p);
+function shuffled(list, rng) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
   }
-  return out.reverse();
+  return a;
 }
 
-export function picksThisGeneration(state, lineageId) {
-  return currentGenerationPicks(state, lineageId).length;
-}
-
-// ---------------------------------------------------------------- pair scheduling
-// Balanced design: show the least-compared creature next, against the least-compared
-// partner it has not yet met this generation. Ties are broken by a seeded draw, and
-// the screen side is randomised to counterbalance any left/right bias.
-// Cost O(g + n log n): g picks so far in this generation (at most 40), n = 16 creatures.
-export function nextPair(state, lineageId) {
-  const L = state.lineages[lineageId];
-  const genPicks = currentGenerationPicks(state, lineageId);
-  const rng = rngFor(state.seed, lineageId, L.gen, "pair", genPicks.length);
-  const count = Object.fromEntries(L.active.map((id) => [id, 0]));
-  const met = new Set();
-  for (const p of genPicks) {
-    count[p.left] = (count[p.left] || 0) + 1;
-    count[p.right] = (count[p.right] || 0) + 1;
-    met.add([p.left, p.right].sort().join("~"));
-  }
-  const jitter = Object.fromEntries(L.active.map((id) => [id, rng()]));
-  const order = [...L.active].sort((a, b) => count[a] - count[b] || jitter[a] - jitter[b]);
-  const a = order[0];
-  let partners = order.slice(1).filter((b) => !met.has([a, b].sort().join("~")));
-  if (partners.length === 0) partners = order.slice(1);
-  const b = partners[0];
-  return rng() < 0.5 ? { left: a, right: b } : { left: b, right: a };
-}
-
-// ---------------------------------------------------------------- recording a pick
-export function recordPick(state, { lineage, left, right, chosen, session, participant, round, ms, at }) {
-  const L = state.lineages[lineage];
-  const pick = {
-    n: state.picks.length + 1,
-    lineage,
-    gen: L.gen,
-    session,
+// Start a run. The shelf is filled the way MAP-Elites starts: random machines are drawn and
+// the first one to land in each empty cubby keeps it, until `founders` cubbies are filled.
+export function newRun({ seed, question, id = null, participant = null }) {
+  if (!QUESTIONS[question]) throw new Error(`Unknown question "${question}"`);
+  const run = {
+    engine: ENGINE_VERSION,
+    id,
     participant,
-    round,
-    left,
-    right,
-    chosen,
-    side: chosen === left ? "left" : "right",
-    ms: ms ?? null,
-    at: at ?? null,
+    seed,
+    question,
+    config: { ...CONFIG, sigma: [...CONFIG.sigma] },
+    creatures: {},
+    counts: {},
+    archive: {}, // cubby -> id of the strongest machine in it
+    strength: {}, // id -> Bradley-Terry log strength within this run
+    lost: {}, // id -> true once a machine has lost a duel; it is never shown again
+    met: {}, // pair key -> true
+    picks: [],
+    answers: [], // answers to "Is this the one?"
+    phase: "explore", // explore -> refine -> final -> spotlight -> done
+    gen: 0,
+    exploreQueue: [],
+    pending: [], // machines of the current generation that have not been tested yet
+    uses: {}, // id -> times used as an opponent in the current generation
+    next: null, // the duel to show next: { left, right }
+    champion: null,
+    hold: 0,
+    ended: null, // "confirmed" or "cap"
+    final: null,
+    history: [],
   };
-  state.picks.push(pick);
-  let advanced = false;
-  if (picksThisGeneration(state, lineage) >= state.config.picksPerGeneration) {
-    advanceGeneration(state, lineage);
-    advanced = true;
+  const rng = rngFor(seed, "founders");
+  for (let guard = 0; Object.keys(run.archive).length < run.config.founders && guard < 20000; guard++) {
+    const genes = roundGenes(randomGenome(rng));
+    const cell = cellOf(genes);
+    if (!run.archive[cell]) run.archive[cell] = makeCreature(run, 0, genes, null).id;
   }
-  return { pick, advanced };
+  const order = shuffled(Object.values(run.archive).sort(), rngFor(seed, "explore"));
+  for (let i = 0; i < run.config.exploreDuels; i++) run.exploreQueue.push([order[2 * i], order[2 * i + 1]]);
+  scheduleNext(run);
+  return run;
 }
 
-// ---------------------------------------------------------------- MAP-Elites generation step
-// 1. Refit creature-level Bradley-Terry on every pick in the lineage so far.
-// 2. Place each scored creature in its descriptor cell, keeping the higher score.
-// 3. Next generation = up to eliteCount elites drawn from the archive + offspring
-//    from two archive parents (uniform crossover, Gaussian mutation).
-export function advanceGeneration(state, lineageId) {
-  const L = state.lineages[lineageId];
-  const picks = lineagePicks(state, lineageId).map((p) => ({
-    winner: p.chosen,
-    loser: p.chosen === p.left ? p.right : p.left,
-  }));
-  const seen = new Set();
-  picks.forEach((p) => {
-    seen.add(p.winner);
-    seen.add(p.loser);
-  });
-  const scores = fitItemBT(seen, picks);
-  L.scores = scores;
-
-  // Rebuild the archive from all compared creatures with their refreshed scores.
-  const archive = {};
-  for (const id of seen) {
-    const c = state.creatures[id];
-    const cur = archive[c.cell];
-    if (!cur || scores[id] > scores[cur]) archive[c.cell] = id;
+// A machine is live when it has been tested and has never lost.
+export function liveIds(run) {
+  const tested = new Set();
+  for (const p of run.picks) {
+    tested.add(p.left);
+    tested.add(p.right);
   }
-  L.archive = archive;
+  return [...tested].filter((id) => !run.lost[id]);
+}
 
-  const rng = rngFor(state.seed, lineageId, "gen", L.gen + 1);
-  const elites = Object.values(archive);
-  // Elites: the best-scoring elites, so strong creatures keep being tested against newcomers.
-  const keep = [...elites].sort((a, b) => scores[b] - scores[a]).slice(0, state.config.eliteCount);
-  const nextGen = L.gen + 1;
-  const offspring = [];
-  const parentsPool = elites.length >= 2 ? elites : [...seen];
-  while (keep.length + offspring.length < state.config.activeSize) {
-    const pa = parentsPool[Math.floor(rng() * parentsPool.length)];
-    let pb = parentsPool[Math.floor(rng() * parentsPool.length)];
-    if (pb === pa && parentsPool.length > 1) pb = parentsPool[(parentsPool.indexOf(pa) + 1) % parentsPool.length];
-    const ga = state.creatures[pa].genes;
-    const gb = state.creatures[pb].genes;
-    const child = ga.map((v, k) => {
+const byStrength = (run) => (a, b) => run.strength[b] - run.strength[a] || (a < b ? -1 : 1);
+
+function orient(run, a, b) {
+  return rngFor(run.seed, "side", run.picks.length)() < 0.5 ? { left: a, right: b } : { left: b, right: a };
+}
+
+// Decide the next duel from the current state. Called once after every state change.
+function scheduleNext(run) {
+  run.next = null;
+  if (run.phase === "explore") {
+    const [a, b] = run.exploreQueue[run.picks.length];
+    run.next = orient(run, a, b);
+  } else if (run.phase === "refine") {
+    // Each new machine meets a live machine: the one used least in this generation, then the strongest.
+    const child = run.pending[0];
+    const live = liveIds(run).filter((id) => id !== child);
+    live.sort((a, b) => (run.uses[a] || 0) - (run.uses[b] || 0) || byStrength(run)(a, b));
+    run.next = orient(run, child, live[0]);
+  } else if (run.phase === "final") {
+    // The champion meets its strongest live rival. Every second challenger, and every challenger
+    // once no rival is left, is newly built: mostly the champion, part its strongest rival, with
+    // a small mutation.
+    const rivals = liveIds(run).filter((id) => id !== run.champion && !run.met[pairKey(id, run.champion)]);
+    rivals.sort(byStrength(run));
+    const finalDuels = run.picks.filter((p) => p.phase === "final").length;
+    let rival = rivals[0];
+    if (!rival || (run.config.finalBuildEvery && finalDuels % run.config.finalBuildEvery === run.config.finalBuildEvery - 1)) {
+      const rng = rngFor(run.seed, "final", run.picks.length);
+      const mate = rivals[0] && run.config.finalCross ? run.creatures[rivals[0]].genes : null;
+      const genes = run.creatures[run.champion].genes.map((v, k) => {
+        let x = mate && rng() < run.config.finalCross ? mate[k] : v;
+        if (rng() < run.config.mutationRate) x += run.config.finalSigma * normal(rng);
+        return clamp01(x);
+      });
+      run.gen = run.config.refineGenerations + 1;
+      rival = makeCreature(run, run.gen, genes, mate ? [run.champion, rivals[0]] : [run.champion]).id;
+    }
+    run.next = orient(run, run.champion, rival);
+  }
+}
+
+function refit(run) {
+  run.strength = fitItemBT(
+    Object.keys(run.creatures),
+    run.picks.map((p) => ({ winner: p.chosen, loser: p.chosen === p.left ? p.right : p.left })),
+  );
+}
+
+// MAP-Elites placement: every tested machine competes for its cubby, and the stronger one holds it.
+function rebuildArchive(run) {
+  const archive = {};
+  const tested = new Set();
+  for (const p of run.picks) {
+    tested.add(p.left);
+    tested.add(p.right);
+  }
+  for (const id of [...tested].sort()) {
+    const cell = run.creatures[id].cell;
+    const cur = archive[cell];
+    if (!cur || run.strength[id] > run.strength[cur]) archive[cell] = id;
+  }
+  run.archive = archive;
+}
+
+function weightedIndex(weights, rng) {
+  let total = 0;
+  for (const w of weights) total += w;
+  let r = rng() * total;
+  for (let i = 0; i < weights.length; i++) {
+    r -= weights[i];
+    if (r < 0) return i;
+  }
+  return weights.length - 1;
+}
+
+// One MAP-Elites generation: draw two elites from the shelf (stronger elites are more likely),
+// combine them gene by gene, mutate, and queue the new machine for its test duel.
+function buildGeneration(run) {
+  run.gen += 1;
+  const cfg = run.config;
+  const sigma = cfg.sigma[Math.min(run.gen, cfg.sigma.length) - 1];
+  const rng = rngFor(run.seed, "gen", run.gen);
+  const elites = Object.values(run.archive).sort();
+  const weights = elites.map((id) => Math.exp(run.strength[id] / cfg.selectionTemperature));
+  const children = [];
+  const parents = new Set();
+  for (let i = 0; i < cfg.generationDuels; i++) {
+    const ia = weightedIndex(weights, rng);
+    const ib = weightedIndex(weights.map((w, k) => (k === ia ? 0 : w)), rng);
+    const ga = run.creatures[elites[ia]].genes;
+    const gb = run.creatures[elites[ib]].genes;
+    const genes = ga.map((v, k) => {
       let x = rng() < 0.5 ? v : gb[k];
-      if (rng() < state.config.mutationRate) x += state.config.mutationSigma * normal(rng);
+      if (rng() < cfg.mutationRate) x += sigma * normal(rng);
       return clamp01(x);
     });
-    offspring.push(makeCreature(state, lineageId, nextGen, child, [pa, pb]).id);
+    children.push(makeCreature(run, run.gen, genes, [elites[ia], elites[ib]]).id);
+    parents.add(elites[ia]);
+    parents.add(elites[ib]);
   }
-  L.history.push({
-    gen: L.gen,
-    picks: picksThisGeneration(state, lineageId),
-    archiveCells: Object.keys(archive).length,
-    best: keep[0] ?? null,
-    bestScore: keep[0] ? scores[keep[0]] : null,
-    meanGenes: meanGenes(L.active.map((id) => state.creatures[id].genes)),
-  });
-  L.gen = nextGen;
-  L.active = [...keep, ...offspring];
-  return L;
+  run.pending = children;
+  run.uses = {};
+  run.phase = "refine";
+  return { type: "generation", gen: run.gen, sigma, parents: [...parents].sort(byStrength(run)), children };
+}
+
+function finish(run, how) {
+  run.phase = "done";
+  run.ended = how;
+  run.final = run.champion;
+  run.next = null;
+}
+
+// A checksum of the two machines on the bench. It is stored with every pick, so a replay can
+// prove that it is showing the same two machines the player saw.
+export function duelCheck(run, left, right) {
+  return hashSeed(run.creatures[left].genes.join(","), run.creatures[right].genes.join(","));
+}
+
+export function nextDuel(run) {
+  return run.next ? { ...run.next, phase: run.phase, gen: run.gen, n: run.picks.length + 1 } : null;
+}
+
+// Record the player's choice and advance the run. Returns the pick and, when the run moved to
+// a new stage, an event the game can show: { type: "generation" | "final" | "spotlight" | "done" }.
+export function recordDuel(run, { left, right, chosen, ms = null, at = null }) {
+  if (!run.next) throw new Error("No duel is open");
+  if (left !== run.next.left || right !== run.next.right) throw new Error(`Duel ${run.picks.length + 1} does not match the run: expected ${run.next.left} and ${run.next.right}`);
+  if (chosen !== left && chosen !== right) throw new Error("The chosen machine is not in this duel");
+  const loser = chosen === left ? right : left;
+  const pick = { n: run.picks.length + 1, phase: run.phase, gen: run.gen, left, right, chosen, side: chosen === left ? "left" : "right", ms, at, check: duelCheck(run, left, right) };
+  run.picks.push(pick);
+  run.lost[loser] = true;
+  run.met[pairKey(left, right)] = true;
+  refit(run);
+  let event = null;
+  if (run.phase === "explore") {
+    if (run.picks.length === run.config.exploreDuels) {
+      rebuildArchive(run);
+      event = buildGeneration(run);
+    }
+  } else if (run.phase === "refine") {
+    const opponent = run.pending[0] === left ? right : left;
+    run.uses[opponent] = (run.uses[opponent] || 0) + 1;
+    run.pending.shift();
+    if (run.pending.length === 0) {
+      rebuildArchive(run);
+      run.history.push({ gen: run.gen, cells: Object.keys(run.archive).length });
+      if (run.gen < run.config.refineGenerations) {
+        event = buildGeneration(run);
+      } else {
+        run.phase = "final";
+        run.champion = liveIds(run).sort(byStrength(run))[0];
+        run.hold = 0;
+        event = { type: "final" };
+      }
+    }
+  } else if (run.phase === "final") {
+    if (chosen === run.champion) run.hold += 1;
+    else {
+      run.champion = chosen;
+      run.hold = 1;
+    }
+    rebuildArchive(run);
+    if (run.hold >= run.config.holdToSettle) {
+      run.phase = "spotlight";
+      event = { type: "spotlight", champion: run.champion };
+    } else if (run.picks.length >= run.config.maxDuels) {
+      finish(run, "cap");
+      event = { type: "done", ended: "cap" };
+    }
+  }
+  if (run.phase !== "spotlight" && run.phase !== "done") scheduleNext(run);
+  else run.next = null;
+  return { pick, event };
+}
+
+// The player's answer at the Spotlight. Yes ends the run. No sends the champion back to the
+// bench to hold again, unless the run has reached its cap.
+export function answerSpotlight(run, yes, at = null) {
+  if (run.phase !== "spotlight") throw new Error("The Spotlight is not open");
+  run.answers.push({ after: run.picks.length, yes: !!yes, at });
+  if (yes) finish(run, "confirmed");
+  else if (run.picks.length >= run.config.maxDuels) finish(run, "cap");
+  else {
+    run.phase = "final";
+    run.hold = 0;
+    scheduleNext(run);
+  }
+  return run;
+}
+
+// ---------------------------------------------------------------- replay
+// A run is a deterministic function of its seed, its question, its ordered picks and its
+// Spotlight answers. Replaying them rebuilds every machine, cubby and decision exactly.
+export function replayRun({ seed, question, id = null, participant = null }, picks, answers = []) {
+  const run = newRun({ seed, question, id, participant });
+  const ans = [...answers].sort((a, b) => a.after - b.after);
+  const applyAnswers = () => {
+    while (run.phase === "spotlight" && ans.length && ans[0].after === run.picks.length) {
+      const a = ans.shift();
+      answerSpotlight(run, a.yes, a.at ?? null);
+    }
+  };
+  for (const p of [...picks].sort((a, b) => a.n - b.n)) {
+    applyAnswers();
+    if (run.phase === "spotlight" || run.phase === "done") throw new Error(`Pick ${p.n} comes after the run stopped`);
+    if (p.gen !== undefined && p.gen !== run.gen) throw new Error(`Pick ${p.n} expected generation ${p.gen}, replay is at ${run.gen}`);
+    if (!run.next || p.left !== run.next.left || p.right !== run.next.right) throw new Error(`Pick ${p.n} does not match the duel the run would show`);
+    if (p.check !== undefined && p.check !== null && p.check !== duelCheck(run, p.left, p.right)) throw new Error(`Pick ${p.n} shows different machines than the log recorded`);
+    recordDuel(run, p);
+  }
+  applyAnswers();
+  if (ans.length) throw new Error("An answer does not match any Spotlight in the run");
+  return run;
+}
+
+export function runFingerprint(run) {
+  return hashSeed(JSON.stringify([run.phase, run.gen, run.champion, run.hold, run.ended, run.final, run.next, run.archive, Object.keys(run.creatures).length, run.picks.length]));
+}
+
+// ---------------------------------------------------------------- reading a run
+// Ancestors of a machine, oldest generation first, for the family tree on its card.
+export function ancestry(run, id) {
+  const seen = new Set();
+  const walk = (x) => {
+    if (!x || seen.has(x)) return;
+    seen.add(x);
+    for (const p of run.creatures[x].parents || []) walk(p);
+  };
+  walk(id);
+  return [...seen].sort((a, b) => run.creatures[a].gen - run.creatures[b].gen || (a < b ? -1 : 1));
+}
+
+// A short pronounceable name from the genome. Same machine, same name.
+export function creatureName(genes) {
+  const syl = ["mo", "chi", "po", "bi", "ta", "ku", "ni", "ro", "lu", "ze", "ki", "pa", "nu", "do", "ri", "so", "ha", "te", "yu", "ba", "mi", "to", "ne", "ko"];
+  const rng = rngFor("name", genes.join(","));
+  const n = rng() < 0.6 ? 2 : 3;
+  let s = "";
+  for (let i = 0; i < n; i++) s += syl[Math.floor(rng() * syl.length)];
+  return s[0].toUpperCase() + s.slice(1);
+}
+
+export function serialOf(genes) {
+  return "MK-" + hashSeed("serial", genes.join(",")).toString(16).toUpperCase().padStart(8, "0").slice(0, 4);
+}
+
+function colourWord(genes) {
+  const d = decode(genes);
+  const h = d.hue;
+  const base = h < 38 ? "orange" : h < 62 ? "amber" : h < 95 ? "olive" : h < 150 ? "green" : h < 185 ? "teal" : "blue";
+  const tone = d.saturation < 0.27 ? "muted " : d.saturation > 0.47 ? "vivid " : "";
+  const light = d.lightness < 0.45 ? "dark " : d.lightness > 0.61 ? "light " : "";
+  return `${light}${tone}${base}`.trim();
+}
+
+// The machine in plain words: its colour and the features that are furthest from the middle.
+export function traitWords(genes, max = 5) {
+  const G = GENE_INDEX;
+  const lowHigh = [
+    ["eyeSize", "small eyes", "large eyes"],
+    ["eyeHeight", "high-set eyes", "low-set eyes"],
+    ["eyeSpacing", "close-set eyes", "wide-set eyes"],
+    ["headRoundness", "boxy head", "round head"],
+    ["earShape", "pointed ears", "panel ears"],
+    ["earSize", "short ears", "long ears"],
+    ["bodySize", "small body", "sturdy body"],
+    ["limbLength", "stubby feet", "long legs"],
+    ["blush", null, "rosy cheeks"],
+    ["facePlate", "bare face", "large visor"],
+  ];
+  const out = [];
+  for (const [key, low, high] of lowHigh) {
+    const v = genes[G[key]];
+    if (v < 1 / 3 && low) out.push([Math.abs(v - 0.5), low]);
+    if (v > 2 / 3 && high) out.push([Math.abs(v - 0.5), high]);
+  }
+  const m = genes[G.mouth];
+  out.push([Math.abs(m - 0.5), m < 0.2 ? "no mouth" : m > 2 / 3 ? "wide smile" : "slight smile"]);
+  const a = genes[G.antenna];
+  out.push([Math.abs(a - 0.5), a < 0.3 ? "no antenna" : a > 2 / 3 ? "tall antenna" : "short antenna"]);
+  out.sort((x, y) => y[0] - x[0]);
+  return [colourWord(genes), ...out.slice(0, max - 1).map((x) => x[1])];
 }
 
 export function meanGenes(list) {
@@ -547,53 +754,59 @@ export function meanGenes(list) {
 }
 
 // ---------------------------------------------------------------- export helpers
-export function picksToRows(state, lineageId = null) {
-  return state.picks
-    .filter((p) => !lineageId || p.lineage === lineageId)
-    .map((p) => ({
-      xl: state.creatures[p.left].genes.map((v) => v - 0.5),
-      xr: state.creatures[p.right].genes.map((v) => v - 0.5),
-      y: p.chosen === p.left ? 1 : 0,
-      pick: p,
-    }));
+// Rows for the feature-level model: one per pick, genes centred at 0.5.
+export function picksToRows(run) {
+  return run.picks.map((p) => ({
+    xl: run.creatures[p.left].genes.map((v) => v - 0.5),
+    xr: run.creatures[p.right].genes.map((v) => v - 0.5),
+    y: p.chosen === p.left ? 1 : 0,
+    pick: p,
+  }));
 }
 
-export function picksCSV(state) {
-  const head = ["n", "lineage", "gen", "session", "participant", "round", "left", "right", "chosen", "side", "ms", "at"];
+const csvCell = (v) => (v === null || v === undefined ? "" : String(v).replace(/,/g, ";"));
+
+// One row per pick across runs. "lineage" is the question, "session" is the run and "round" is
+// the pick's number within its run, which keeps the columns the analysis package reads.
+export function picksCSV(runs) {
+  const head = ["n", "lineage", "gen", "session", "participant", "round", "phase", "left", "right", "chosen", "side", "ms", "at"];
   const geneHead = [];
   for (const s of ["left", "right"]) for (const g of GENES) geneHead.push(`${s}_${g.key}`);
   const lines = [[...head, ...geneHead].join(",")];
-  for (const p of state.picks) {
-    const row = head.map((h) => (p[h] === null || p[h] === undefined ? "" : String(p[h]).replace(/,/g, ";")));
-    for (const s of ["left", "right"]) for (const v of state.creatures[p[s]].genes) row.push(v);
-    lines.push(row.join(","));
+  let n = 0;
+  for (const run of runs) {
+    for (const p of run.picks) {
+      n += 1;
+      const tag = (id) => `${run.id}:${id}`;
+      const row = [n, run.question, p.gen, run.id, run.participant, p.n, p.phase, tag(p.left), tag(p.right), tag(p.chosen), p.side, p.ms, p.at].map(csvCell);
+      for (const s of ["left", "right"]) for (const v of run.creatures[p[s]].genes) row.push(v);
+      lines.push(row.join(","));
+    }
   }
   return lines.join("\n");
 }
 
-export function creaturesCSV(state) {
-  const lines = [["id", "lineage", "gen", "parent_a", "parent_b", "cell", ...GENES.map((g) => g.key)].join(",")];
-  for (const c of Object.values(state.creatures)) {
-    lines.push([c.id, c.lineage, c.gen, c.parents?.[0] ?? "", c.parents?.[1] ?? "", `"${c.cell}"`, ...c.genes].join(","));
+export function creaturesCSV(runs) {
+  const lines = [["id", "lineage", "session", "gen", "parent_a", "parent_b", "cell", "lost", "final", ...GENES.map((g) => g.key)].join(",")];
+  for (const run of runs) {
+    for (const c of Object.values(run.creatures)) {
+      const tag = (id) => (id ? `${run.id}:${id}` : "");
+      lines.push([tag(c.id), run.question, run.id, c.gen, tag(c.parents?.[0]), tag(c.parents?.[1]), `"${c.cell}"`, run.lost[c.id] ? 1 : 0, run.final === c.id ? 1 : 0, ...c.genes].join(","));
+    }
   }
   return lines.join("\n");
 }
 
-// ---------------------------------------------------------------- replay
-// The whole study is a deterministic function of the seed and the ordered pick log.
-// Replaying the log rebuilds every generation, archive and creature exactly.
-export function replay(seed, picks) {
-  const state = newState(seed);
-  for (const p of [...picks].sort((a, b) => a.n - b.n)) {
-    const L = state.lineages[p.lineage];
-    if (!state.creatures[p.left] || !state.creatures[p.right]) throw new Error(`Pick ${p.n} names a creature that does not exist at replay`);
-    if (p.gen !== L.gen) throw new Error(`Pick ${p.n} expected generation ${p.gen}, replay is at ${L.gen}`);
-    recordPick(state, p);
+// One row per run: how it ended and the machine the player settled on.
+export function runsCSV(runs) {
+  const lines = [["session", "participant", "lineage", "seed", "started", "picks", "generations", "ended", "confirmed", "asked", "final", "name", ...GENES.map((g) => `final_${g.key}`)].join(",")];
+  for (const run of runs) {
+    const f = run.final ? run.creatures[run.final] : null;
+    lines.push(
+      [run.id, run.participant, run.question, run.seed, run.startedAt, run.picks.length, run.gen, run.ended, run.ended === "confirmed" ? 1 : 0, run.answers.length, f ? `${run.id}:${f.id}` : "", f ? creatureName(f.genes) : "", ...(f ? f.genes : new Array(D).fill(""))]
+        .map(csvCell)
+        .join(","),
+    );
   }
-  return state;
-}
-
-// ---------------------------------------------------------------- consistency check
-export function stateFingerprint(state) {
-  return hashSeed(JSON.stringify(Object.values(state.lineages).map((L) => [L.id, L.gen, L.active, L.archive])), Object.keys(state.creatures).length);
+  return lines.join("\n");
 }

@@ -1,62 +1,55 @@
 {
-  "node": "v22.23.4",
-  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "node": "v22.23.5",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
   "note": "Single-threaded; mean milliseconds per call after warm-up.",
-  "rows": [
+  "run": {
+    "max_picks": 36,
+    "typical_picks": 29,
+    "machines_in_typical_run": 34,
+    "newRun_ms": 0.1011,
+    "recordDuel_ms": 0.3409,
+    "replay_typical_ms": 10.407
+  },
+  "model": [
     {
-      "picks": 600,
-      "picks_per_lineage": 320,
-      "creatures": 152,
-      "nextPair_ms": 0.0158,
-      "itemBT_ms": 2.484,
-      "advanceGeneration_ms": 4.523,
-      "featureBT_ms": 10.593,
-      "replay_ms": 26.44,
-      "recordPick_ms": 0.0851
+      "players": 5,
+      "runs": 20,
+      "picks": 518,
+      "picks_one_question": 259,
+      "featureBT_ms": 4.704,
+      "replay_all_ms": 204.68
     },
     {
-      "picks": 1200,
-      "picks_per_lineage": 600,
-      "creatures": 272,
-      "nextPair_ms": 0.023,
-      "itemBT_ms": 4.374,
-      "advanceGeneration_ms": 8.679,
-      "featureBT_ms": 3.173,
-      "replay_ms": 62.45,
-      "recordPick_ms": 0.056
+      "players": 10,
+      "runs": 40,
+      "picks": 980,
+      "picks_one_question": 484,
+      "featureBT_ms": 2.034,
+      "replay_all_ms": 408.71
     },
     {
-      "picks": 2400,
-      "picks_per_lineage": 1200,
-      "creatures": 512,
-      "nextPair_ms": 0.0121,
-      "itemBT_ms": 6.951,
-      "advanceGeneration_ms": 14.78,
-      "featureBT_ms": 6.044,
-      "replay_ms": 280.53,
-      "recordPick_ms": 0.0409
+      "players": 20,
+      "runs": 80,
+      "picks": 2007,
+      "picks_one_question": 993,
+      "featureBT_ms": 3.988,
+      "replay_all_ms": 824.6
     },
     {
-      "picks": 4800,
-      "picks_per_lineage": 2400,
-      "creatures": 992,
-      "nextPair_ms": 0.0131,
-      "itemBT_ms": 12.864,
-      "advanceGeneration_ms": 35.807,
-      "featureBT_ms": 12.045,
-      "replay_ms": 952.76,
-      "recordPick_ms": 0.0968
+      "players": 40,
+      "runs": 160,
+      "picks": 4066,
+      "picks_one_question": 2046,
+      "featureBT_ms": 10.8,
+      "replay_all_ms": 1886.13
     },
     {
-      "picks": 9600,
-      "picks_per_lineage": 4800,
-      "creatures": 1952,
-      "nextPair_ms": 0.0203,
-      "itemBT_ms": 24.4,
-      "advanceGeneration_ms": 62.308,
-      "featureBT_ms": 27.291,
-      "replay_ms": 3840.67,
-      "recordPick_ms": 0.1458
+      "players": 80,
+      "runs": 320,
+      "picks": 8136,
+      "picks_one_question": 4058,
+      "featureBT_ms": 15.309,
+      "replay_all_ms": 3906.03
     }
   ]
 }
