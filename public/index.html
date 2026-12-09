@@ -1395,10 +1395,10 @@ function ratingsCSV(sessions) {
 const STUDY_OPEN = true;
 // "npm run build:public" sets this to true for a public showcase on an ordinary web host. That
 // build has no study database: everyone plays a demo and their picks stay in their own browser.
-const PUBLIC_DEMO = true;
+const PUBLIC_DEMO = false;
 // The web build can save to a hosted database instead (web/remote.json, see docs/remote.md).
 // Until studyOpen is true there, every run on the web link is a test run kept apart from the study.
-const REMOTE = null;
+const REMOTE = {"url":"https://ityxutibfyaszkkbkdxu.supabase.co","key":"sb_publishable_9ZNaCwpdzc_4ELKAqzn7MQ_ZTGkY102","studyOpen":false};
 const isDemo = (code) => PUBLIC_DEMO || !STUDY_OPEN || (REMOTE && !REMOTE.studyOpen) || /^(DEMO|TEST)/i.test(code);
 const STORE_KEY = "mochi-workshop-v3";
 const RUNS_PER_PERSON = 4;
