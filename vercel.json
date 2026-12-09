@@ -1,6 +1,6 @@
 {
   "buildCommand": "npm run build:public",
-  "outputDirectory": "dist",
+  "outputDirectory": "public",
   "installCommand": "echo no dependencies",
   "framework": null
 }

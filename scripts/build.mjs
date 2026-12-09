@@ -1,7 +1,7 @@
 // Builds the game as one self-contained file, with the engine inlined.
 // The engine stays a normal ES module (web/engine.js) for the simulation and the tests.
 //   node scripts/build.mjs            web/index.html   the study build (needs the study database)
-//   node scripts/build.mjs --public   dist/index.html  a public demo for an ordinary web host
+//   node scripts/build.mjs --public   public/index.html  a public demo for an ordinary web host
 import fs from "node:fs";
 
 const isPublic = process.argv.includes("--public");
@@ -12,8 +12,8 @@ let out = src.replace("/*__ENGINE__*/", () => `// ---- engine.js v${/ENGINE_VERS
 if (isPublic) {
   if (out.split("const PUBLIC_DEMO = false;").length !== 2) throw new Error("PUBLIC_DEMO flag not found exactly once");
   out = out.replace("const PUBLIC_DEMO = false;", "const PUBLIC_DEMO = true;");
-  fs.mkdirSync("dist", { recursive: true });
+  fs.mkdirSync("public", { recursive: true });
 }
-const file = isPublic ? "dist/index.html" : "web/index.html";
+const file = isPublic ? "public/index.html" : "web/index.html";
 fs.writeFileSync(file, out);
 console.log(`${file} written (${(out.length / 1024).toFixed(1)} KB)`);
