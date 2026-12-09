@@ -351,3 +351,150 @@ test("golden: a fixed seed and a fixed player always give the same run", () => {
   assert.equal(runFingerprint(run), 2407970290);
   assert.equal(sha(picksCSV([run])), "f21302635029fb9046b2af9cb184627f0ec933b15a1e7ecd492694bb1c842a21");
 });
+
+// ---------------------------------------------------------------- the second visit (the swap)
+import { SWAP, RATING_ITEMS, matchFor, modelMachine, buildSwap, buildRatings, swapRecord, swapPicksCSV, ratingsCSV } from "../web/engine.js";
+
+// A pool of finished runs by several simulated players, as the game builds it.
+function swapPool(players = 8, seed = 3) {
+  const { runs } = runSimulation({ players, runsPerPlayer: 4, seed });
+  return { runs, pool: runs.map((r) => ({ run: r.id, owner: r.participant, question: r.question, genes: r.creatures[r.final].genes, match: matchFor(r) })) };
+}
+
+test("the match for a final sits in the same vault locker, is a different machine and is reproducible", () => {
+  const { runs } = swapPool(3);
+  for (const r of runs) {
+    const m = matchFor(r);
+    assert.equal(cellOf(m), r.creatures[r.final].cell);
+    assert.notDeepEqual(m, r.creatures[r.final].genes);
+    assert.deepEqual(m, matchFor(r));
+    assert.ok(!Object.values(r.creatures).some((c) => c.genes.join() === m.join()), "the match was never in the run");
+  }
+});
+
+test("the model's machine points along the fitted weights and reaches the edge of the design space", () => {
+  const rng = rngFor(41);
+  const w = new Array(D).fill(0);
+  w[6] = 2.5; w[2] = 1.2; w[21] = -1.8;
+  const rows = [];
+  for (let i = 0; i < 4000; i++) {
+    const xl = randomGenome(rng).map((v) => v - 0.5);
+    const xr = randomGenome(rng).map((v) => v - 0.5);
+    let eta = 0;
+    for (let k = 0; k < D; k++) eta += w[k] * (xl[k] - xr[k]);
+    rows.push({ xl, xr, y: rng() < sigmoid(eta) ? 1 : 0 });
+  }
+  const m = modelMachine(rows);
+  assert.equal(m.picks, 4000);
+  for (const v of m.genes) assert.ok(v >= 0 && v <= 1);
+  assert.ok(m.genes[6] > 0.95, "the strongest liked feature is at its limit");
+  assert.ok(m.genes[2] > 0.62 && m.genes[2] < 0.9);
+  assert.ok(m.genes[21] < 0.25, "a disliked feature is pushed down");
+  assert.ok(Math.abs(m.genes[10] - 0.5) < 0.12, "a feature with no weight stays near the middle");
+  assert.ok(Math.max(...m.genes.map((v) => Math.abs(v - 0.5))) === 0.5);
+});
+
+test("a visit is 24 pairs in two question blocks with the planned mix of pair types", () => {
+  const { pool } = swapPool();
+  const models = { home: { genes: new Array(D).fill(0.7) }, trust: { genes: new Array(D).fill(0.3) } };
+  for (const first of ["home", "trust"]) {
+    const duels = buildSwap({ seed: 9, judge: "S01", pool, models, first });
+    assert.equal(duels.length, 24);
+    assert.deepEqual(duels.map((d) => d.n), Array.from({ length: 24 }, (_, i) => i + 1));
+    assert.ok(duels.slice(0, 12).every((d) => d.question === first));
+    assert.ok(duels.slice(12).every((d) => d.question !== first));
+    for (const block of [duels.slice(0, 12), duels.slice(12)]) {
+      const count = (t) => block.filter((d) => d.type === t).length;
+      assert.deepEqual([count("same"), count("cross"), count("model"), count("rank")], [SWAP.perCell, SWAP.perCell, SWAP.modelPairs, SWAP.rankPairs]);
+      for (const d of block) {
+        const kinds = [d.left.kind, d.right.kind].sort().join("+");
+        if (d.type === "same" || d.type === "cross") {
+          assert.equal(kinds, "final+match");
+          assert.equal(d.left.run, d.right.run, "a final meets its own match");
+          assert.equal(d.left.built === d.question, d.type === "same");
+        } else if (d.type === "model") {
+          assert.equal(kinds, "final+model");
+          assert.ok([d.left, d.right].every((m) => m.built === d.question));
+        } else {
+          assert.equal(kinds, "final+final");
+          assert.notEqual(d.left.run, d.right.run);
+          assert.ok([d.left, d.right].every((m) => m.built === d.question));
+        }
+      }
+    }
+  }
+  const noModel = buildSwap({ seed: 9, judge: "S01", pool, models: {} });
+  assert.equal(noModel.filter((d) => d.type === "model").length, 0);
+  assert.equal(noModel.filter((d) => d.type === "rank").length, 2 * (SWAP.modelPairs + SWAP.rankPairs));
+});
+
+test("a judge never sees their own machines, and no final appears twice in a block", () => {
+  const { pool } = swapPool(10);
+  for (const judge of ["S01", "S04", "S10"]) {
+    const duels = buildSwap({ seed: 5, judge, pool, models: { home: { genes: new Array(D).fill(0.6) } } });
+    for (const d of duels) for (const m of [d.left, d.right]) assert.notEqual(m.owner, judge);
+    for (const block of [duels.slice(0, 12), duels.slice(12)]) {
+      const finals = block.flatMap((d) => [d.left, d.right]).filter((m) => m.kind === "final").map((m) => m.run);
+      assert.equal(new Set(finals).size, finals.length);
+    }
+    for (const m of buildRatings({ seed: 5, judge, pool })) assert.notEqual(m.owner, judge);
+  }
+});
+
+test("the plan is fixed by its seed, and screen sides are mixed", () => {
+  const { pool } = swapPool();
+  const a = buildSwap({ seed: 77, judge: "S02", pool });
+  assert.deepEqual(a, buildSwap({ seed: 77, judge: "S02", pool }));
+  assert.notDeepEqual(a, buildSwap({ seed: 78, judge: "S02", pool }));
+  let finalLeft = 0, n = 0;
+  for (let seed = 0; seed < 40; seed++) {
+    for (const d of buildSwap({ seed, judge: "S02", pool })) {
+      if (d.type === "same" || d.type === "cross") { n++; if (d.left.kind === "final") finalLeft++; }
+    }
+  }
+  assert.ok(Math.abs(finalLeft / n - 0.5) < 0.06, `finals on the left: ${finalLeft / n}`);
+});
+
+test("exposure is spread: across many visits every final is shown about equally often", () => {
+  const { pool } = swapPool(10);
+  const usage = {};
+  for (let j = 1; j <= 10; j++) {
+    const judge = `S${String(j).padStart(2, "0")}`;
+    for (const d of buildSwap({ seed: 100 + j, judge, pool, usage })) {
+      for (const m of [d.left, d.right]) if (m.kind === "final") usage[m.run] = (usage[m.run] || 0) + 1;
+    }
+  }
+  const counts = pool.map((p) => usage[p.run] || 0);
+  assert.ok(Math.min(...counts) > 0, "every final was shown");
+  assert.ok(Math.max(...counts) - Math.min(...counts) <= 3, `spread ${Math.min(...counts)} to ${Math.max(...counts)}`);
+});
+
+test("the rated machines are four home finals, each with its match", () => {
+  const { pool } = swapPool();
+  const rated = buildRatings({ seed: 4, judge: "S03", pool });
+  assert.equal(rated.length, 2 * SWAP.rated);
+  assert.ok(rated.every((m) => m.built === "home"));
+  const finals = rated.filter((m) => m.kind === "final").map((m) => m.run).sort();
+  assert.deepEqual(rated.filter((m) => m.kind === "match").map((m) => m.run).sort(), finals);
+  assert.equal(new Set(finals).size, SWAP.rated);
+  assert.equal(RATING_ITEMS.length, 7);
+});
+
+test("second-visit records export one row per pick and per rating, and a final's record adds up", () => {
+  const { pool } = swapPool();
+  const session = { id: "v1", participant: "S01", duels: buildSwap({ seed: 1, judge: "S01", pool }), rated: buildRatings({ seed: 1, judge: "S01", pool }), picks: [], ratings: [] };
+  session.duels.forEach((d, i) => session.picks.push({ n: d.n, chosen: i % 3 ? "left" : "right", ms: 900, at: null }));
+  session.rated.forEach((m) => session.ratings.push({ n: m.n, values: Object.fromEntries(RATING_ITEMS.map((it) => [it.key, 1 + (m.n % it.max)])), ms: 4000, at: null }));
+  const picks = swapPicksCSV([session]).split("\n");
+  assert.equal(picks.length, 25);
+  assert.equal(picks[0].split(",").length, 17 + 2 * D);
+  assert.equal(picks[1].split(",").length, 17 + 2 * D);
+  const ratings = ratingsCSV([session]).split("\n");
+  assert.equal(ratings.length, 2 * SWAP.rated + 1);
+  assert.equal(ratings[1].split(",").length, 7 + RATING_ITEMS.length + 2 + D);
+  let shown = 0, won = 0;
+  for (const p of pool) { const r = swapRecord([session], p.run); shown += r.shown; won += r.won; assert.ok(r.won <= r.shown); }
+  const finalsShown = session.duels.flatMap((d) => [d.left, d.right]).filter((m) => m.kind === "final").length;
+  assert.equal(shown, finalsShown);
+  assert.ok(won > 0 && won < shown);
+});

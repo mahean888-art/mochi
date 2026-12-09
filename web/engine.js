@@ -10,7 +10,7 @@
 // Pure functions over a plain JSON state, so the same code runs in the browser game and in
 // Node (tests and sim/simulate.mjs). No DOM access in this file.
 
-export const ENGINE_VERSION = "2.1.0";
+export const ENGINE_VERSION = "2.2.0";
 
 // ---------------------------------------------------------------- random numbers
 // mulberry32: small, fast, deterministic 32-bit generator.
@@ -898,6 +898,171 @@ export function runsCSV(runs) {
         .map(csvCell)
         .join(","),
     );
+  }
+  return lines.join("\n");
+}
+
+// ---------------------------------------------------------------- the second visit (the swap)
+// After their own four runs, a player judges machines they did not build. Every pair is shown
+// on the same two rigs, unlabelled, under one of the two questions. Three kinds of machine:
+//   final  a machine another player settled on
+//   match  a random machine from the same vault locker as that final, which nobody has seen
+//   model  the machine the fitted preference model designs for the question being asked
+// Pair types, per question asked (j) and question the final was built for (b):
+//   same   final(b = j) against its match: do settled machines win with other people?
+//   cross  final(b != j) against its match: did the other quality come along unselected?
+//   model  model(j) against a final(j): can the model design a machine people choose?
+//   rank   final(j) against final(j): a shared ranking of the settled machines
+export const SWAP = {
+  perCell: 4, // same and cross pairs per question asked
+  modelPairs: 2,
+  rankPairs: 2,
+  minFinals: 6, // other players' finals needed per question before the visit opens
+  minModelPicks: 200, // picks needed per question before a model machine is built
+  rated: 4, // finals rated at the end, each with its match
+};
+
+// The rating items: the warmth items of the Robotic Social Attributes Scale (Carpinella et al.,
+// 2017), each from 1 (definitely not associated) to 9 (definitely associated), and one trust item.
+export const RATING_ITEMS = [
+  { key: "happy", label: "Happy", max: 9 },
+  { key: "feeling", label: "Feeling", max: 9 },
+  { key: "social", label: "Social", max: 9 },
+  { key: "organic", label: "Organic", max: 9 },
+  { key: "compassionate", label: "Compassionate", max: 9 },
+  { key: "emotional", label: "Emotional", max: 9 },
+  { key: "trust", label: "How much would you trust this machine?", max: 7 },
+];
+
+// The unselected control for a run's final machine: random machines are drawn until one lands in
+// the same vault locker. It is matched on the two descriptors and untouched by anyone's picks.
+export function matchFor(run) {
+  const cell = run.creatures[run.final].cell;
+  const rng = rngFor(run.seed, "match");
+  for (let guard = 0; guard < 100000; guard++) {
+    const genes = roundGenes(randomGenome(rng));
+    if (cellOf(genes) === cell) return genes;
+  }
+  throw new Error("No match found for " + run.id);
+}
+
+// The model's own design. The fitted weights give a direction in the design space; the machine
+// sits where the line from the centre along that direction meets the edge of the space, so the
+// feature with the largest weight is at its limit and weak features stay near the middle.
+export function modelMachine(rows, { lambda = 1 } = {}) {
+  const fit = fitFeatureBT(rows, { lambda });
+  const top = Math.max(...fit.weights.map(Math.abs));
+  const genes = roundGenes(fit.weights.map((w) => (top > 0 ? 0.5 + (0.5 * w) / top : 0.5)));
+  return { genes, weights: fit.weights.map((w) => Math.round(w * 1e4) / 1e4), bias: Math.round(fit.bias * 1e4) / 1e4, picks: rows.length };
+}
+
+// pool: other players' finished runs as { run, owner, question, genes, match }.
+// usage: how often each run's final has already been shown in earlier visits, so exposure is
+// spread evenly: the least-shown final is always drawn first.
+function swapDrawer(seed, tag, judge, pool, usage) {
+  const rng = rngFor(seed, tag);
+  const mine = pool.filter((p) => p.owner !== judge);
+  const jitter = new Map(mine.map((p) => [p.run, rng()]));
+  const used = { ...usage };
+  const draw = (question, exclude) => {
+    let c = mine.filter((p) => p.question === question && !exclude.has(p.run));
+    if (!c.length) c = mine.filter((p) => p.question === question);
+    if (!c.length) throw new Error(`No ${question} machines from other players`);
+    c.sort((a, b) => (used[a.run] || 0) - (used[b.run] || 0) || jitter.get(a.run) - jitter.get(b.run));
+    used[c[0].run] = (used[c[0].run] || 0) + 1;
+    exclude.add(c[0].run);
+    return c[0];
+  };
+  return { rng, draw };
+}
+const asFinal = (p) => ({ kind: "final", run: p.run, owner: p.owner, built: p.question, genes: p.genes });
+const asMatch = (p) => ({ kind: "match", run: p.run, owner: null, built: p.question, genes: p.match });
+
+// Plan one player's visit: two blocks of 12 pairs, one per question, in the order given by `first`.
+// Within a block no machine is shown twice while the pool allows it, the order is shuffled and
+// the screen side of every pair is random.
+export function buildSwap({ seed, judge, pool, usage = {}, models = {}, first = "home" }) {
+  const { rng, draw } = swapDrawer(seed, "swap", judge, pool, usage);
+  const questions = Object.keys(QUESTIONS);
+  const order = first === "trust" ? ["trust", "home"] : ["home", "trust"];
+  const duels = [];
+  for (const j of order) {
+    const seen = new Set();
+    const block = [];
+    for (const b of questions) {
+      for (let i = 0; i < SWAP.perCell; i++) {
+        const f = draw(b, seen);
+        block.push({ type: b === j ? "same" : "cross", a: asFinal(f), b: asMatch(f) });
+      }
+    }
+    const model = models[j] ? { kind: "model", run: null, owner: null, built: j, genes: models[j].genes } : null;
+    for (let i = 0; i < SWAP.modelPairs; i++) {
+      const f = draw(j, seen);
+      block.push(model ? { type: "model", a: model, b: asFinal(f) } : { type: "rank", a: asFinal(f), b: asFinal(draw(j, seen)) });
+    }
+    for (let i = 0; i < SWAP.rankPairs; i++) block.push({ type: "rank", a: asFinal(draw(j, seen)), b: asFinal(draw(j, seen)) });
+    for (const d of shuffled(block, rng)) {
+      const flip = rng() < 0.5;
+      duels.push({ n: duels.length + 1, question: j, type: d.type, left: flip ? d.b : d.a, right: flip ? d.a : d.b });
+    }
+  }
+  return duels;
+}
+
+// The machines rated at the end: finals built for "home" by other players, each with its match.
+export function buildRatings({ seed, judge, pool, usage = {} }) {
+  const { rng, draw } = swapDrawer(seed, "ratings", judge, pool, usage);
+  const seen = new Set();
+  const items = [];
+  for (let i = 0; i < SWAP.rated; i++) {
+    const f = draw("home", seen);
+    items.push(asFinal(f), asMatch(f));
+  }
+  return shuffled(items, rng).map((m, i) => ({ n: i + 1, ...m }));
+}
+
+// How often a run's final has been shown, and chosen, in other players' visits.
+export function swapRecord(sessions, runId) {
+  let shown = 0, won = 0;
+  for (const s of sessions) {
+    for (const p of s.picks || []) {
+      const d = s.duels[p.n - 1];
+      for (const side of ["left", "right"]) {
+        if (d[side].kind === "final" && d[side].run === runId) {
+          shown += 1;
+          if (p.chosen === side) won += 1;
+        }
+      }
+    }
+  }
+  return { shown, won };
+}
+
+// One row per pick of the second visit, with both machines' genes.
+export function swapPicksCSV(sessions) {
+  const head = ["session", "judge", "n", "question", "type", "left_kind", "left_run", "left_owner", "left_built", "right_kind", "right_run", "right_owner", "right_built", "chosen", "chosen_kind", "ms", "at"];
+  const geneHead = [];
+  for (const s of ["left", "right"]) for (const g of GENES) geneHead.push(`${s}_${g.key}`);
+  const lines = [[...head, ...geneHead].join(",")];
+  for (const s of sessions) {
+    for (const p of s.picks || []) {
+      const d = s.duels[p.n - 1];
+      const side = (m) => [m.kind, m.run, m.owner, m.built];
+      const row = [s.id, s.participant, p.n, d.question, d.type, ...side(d.left), ...side(d.right), p.chosen, d[p.chosen].kind, p.ms, p.at].map(csvCell);
+      lines.push([...row, ...d.left.genes, ...d.right.genes].join(","));
+    }
+  }
+  return lines.join("\n");
+}
+
+// One row per rated machine.
+export function ratingsCSV(sessions) {
+  const lines = [["session", "judge", "n", "kind", "run", "owner", "built", ...RATING_ITEMS.map((i) => i.key), "ms", "at", ...GENES.map((g) => g.key)].join(",")];
+  for (const s of sessions) {
+    for (const r of s.ratings || []) {
+      const m = s.rated[r.n - 1];
+      lines.push([...[s.id, s.participant, r.n, m.kind, m.run, m.owner, m.built, ...RATING_ITEMS.map((i) => r.values[i.key]), r.ms, r.at].map(csvCell), ...m.genes].join(","));
+    }
   }
   return lines.join("\n");
 }

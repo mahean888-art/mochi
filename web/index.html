@@ -249,6 +249,28 @@ main{flex:1;display:flex;flex-direction:column;width:100%;max-width:1100px;margi
 .hall{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:12px}
 @media (max-width:720px){.slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+.visitbox{padding-top:18px;border-top:1px solid var(--line)}
+/* ---------- the second visit */
+.floor.duo{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"left right";width:min(100%,760px);margin:0 auto}
+.floor.duo .forge{margin-bottom:60px}
+.rateview{flex:1;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(16px,3vw,36px);align-items:start;margin-top:6px}
+.ratepod{display:grid;gap:10px;justify-items:center;text-align:center;position:sticky;top:12px}
+.ratepod .pod{width:min(100%,300px)}
+.ratebox{padding:22px 24px;display:grid;gap:12px}
+.ratebox h2{font-size:19px;color:var(--phosphor)}
+.rate{display:grid;grid-template-columns:128px 1fr;gap:10px;align-items:center;font-weight:600}
+.seg{display:flex;gap:4px;flex-wrap:nowrap}
+.seg button{flex:1;min-width:0;height:40px;border:0;border-radius:5px;background:#1B1D20;color:var(--text);font:600 15px/1 var(--display);cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.seg button:hover{background:#2A2D31}
+.seg button[aria-pressed="true"]{background:var(--amber);color:var(--ink);box-shadow:0 0 12px rgba(255,180,70,.6)}
+@media (max-width:820px){
+  .rateview{grid-template-columns:1fr}
+  .ratepod{position:static}
+  .ratepod .pod{width:min(62vw,230px)}
+  .rate{grid-template-columns:1fr;gap:4px}
+  .ratebox{padding:16px}
+}
+
 /* ---------- the control room */
 .control{display:grid;gap:18px;padding:24px;background:var(--paper);color:var(--ink);border-radius:6px;box-shadow:0 30px 50px -30px #000}
 .control h1{font-size:clamp(22px,3.4vw,34px)}
@@ -287,7 +309,7 @@ textarea{width:100%;min-height:130px;border-radius:6px;border:1px solid rgba(30,
 </style>
 
 <script>
-// ---- engine.js v2.1.0 (inlined by scripts/build.mjs)
+// ---- engine.js v2.2.0 (inlined by scripts/build.mjs)
 // Mochi engine: genome, rendering, preference models and the run loop.
 // A run is one player answering one question. The loop is MAP-Elites with duels:
 //   1. Explore. The shelf starts with one random machine per cubby, and each is shown once.
@@ -300,7 +322,7 @@ textarea{width:100%;min-height:130px;border-radius:6px;border:1px solid rgba(30,
 // Pure functions over a plain JSON state, so the same code runs in the browser game and in
 // Node (tests and sim/simulate.mjs). No DOM access in this file.
 
-const ENGINE_VERSION = "2.1.0";
+const ENGINE_VERSION = "2.2.0";
 
 // ---------------------------------------------------------------- random numbers
 // mulberry32: small, fast, deterministic 32-bit generator.
@@ -1192,6 +1214,171 @@ function runsCSV(runs) {
   return lines.join("\n");
 }
 
+// ---------------------------------------------------------------- the second visit (the swap)
+// After their own four runs, a player judges machines they did not build. Every pair is shown
+// on the same two rigs, unlabelled, under one of the two questions. Three kinds of machine:
+//   final  a machine another player settled on
+//   match  a random machine from the same vault locker as that final, which nobody has seen
+//   model  the machine the fitted preference model designs for the question being asked
+// Pair types, per question asked (j) and question the final was built for (b):
+//   same   final(b = j) against its match: do settled machines win with other people?
+//   cross  final(b != j) against its match: did the other quality come along unselected?
+//   model  model(j) against a final(j): can the model design a machine people choose?
+//   rank   final(j) against final(j): a shared ranking of the settled machines
+const SWAP = {
+  perCell: 4, // same and cross pairs per question asked
+  modelPairs: 2,
+  rankPairs: 2,
+  minFinals: 6, // other players' finals needed per question before the visit opens
+  minModelPicks: 200, // picks needed per question before a model machine is built
+  rated: 4, // finals rated at the end, each with its match
+};
+
+// The rating items: the warmth items of the Robotic Social Attributes Scale (Carpinella et al.,
+// 2017), each from 1 (definitely not associated) to 9 (definitely associated), and one trust item.
+const RATING_ITEMS = [
+  { key: "happy", label: "Happy", max: 9 },
+  { key: "feeling", label: "Feeling", max: 9 },
+  { key: "social", label: "Social", max: 9 },
+  { key: "organic", label: "Organic", max: 9 },
+  { key: "compassionate", label: "Compassionate", max: 9 },
+  { key: "emotional", label: "Emotional", max: 9 },
+  { key: "trust", label: "How much would you trust this machine?", max: 7 },
+];
+
+// The unselected control for a run's final machine: random machines are drawn until one lands in
+// the same vault locker. It is matched on the two descriptors and untouched by anyone's picks.
+function matchFor(run) {
+  const cell = run.creatures[run.final].cell;
+  const rng = rngFor(run.seed, "match");
+  for (let guard = 0; guard < 100000; guard++) {
+    const genes = roundGenes(randomGenome(rng));
+    if (cellOf(genes) === cell) return genes;
+  }
+  throw new Error("No match found for " + run.id);
+}
+
+// The model's own design. The fitted weights give a direction in the design space; the machine
+// sits where the line from the centre along that direction meets the edge of the space, so the
+// feature with the largest weight is at its limit and weak features stay near the middle.
+function modelMachine(rows, { lambda = 1 } = {}) {
+  const fit = fitFeatureBT(rows, { lambda });
+  const top = Math.max(...fit.weights.map(Math.abs));
+  const genes = roundGenes(fit.weights.map((w) => (top > 0 ? 0.5 + (0.5 * w) / top : 0.5)));
+  return { genes, weights: fit.weights.map((w) => Math.round(w * 1e4) / 1e4), bias: Math.round(fit.bias * 1e4) / 1e4, picks: rows.length };
+}
+
+// pool: other players' finished runs as { run, owner, question, genes, match }.
+// usage: how often each run's final has already been shown in earlier visits, so exposure is
+// spread evenly: the least-shown final is always drawn first.
+function swapDrawer(seed, tag, judge, pool, usage) {
+  const rng = rngFor(seed, tag);
+  const mine = pool.filter((p) => p.owner !== judge);
+  const jitter = new Map(mine.map((p) => [p.run, rng()]));
+  const used = { ...usage };
+  const draw = (question, exclude) => {
+    let c = mine.filter((p) => p.question === question && !exclude.has(p.run));
+    if (!c.length) c = mine.filter((p) => p.question === question);
+    if (!c.length) throw new Error(`No ${question} machines from other players`);
+    c.sort((a, b) => (used[a.run] || 0) - (used[b.run] || 0) || jitter.get(a.run) - jitter.get(b.run));
+    used[c[0].run] = (used[c[0].run] || 0) + 1;
+    exclude.add(c[0].run);
+    return c[0];
+  };
+  return { rng, draw };
+}
+const asFinal = (p) => ({ kind: "final", run: p.run, owner: p.owner, built: p.question, genes: p.genes });
+const asMatch = (p) => ({ kind: "match", run: p.run, owner: null, built: p.question, genes: p.match });
+
+// Plan one player's visit: two blocks of 12 pairs, one per question, in the order given by `first`.
+// Within a block no machine is shown twice while the pool allows it, the order is shuffled and
+// the screen side of every pair is random.
+function buildSwap({ seed, judge, pool, usage = {}, models = {}, first = "home" }) {
+  const { rng, draw } = swapDrawer(seed, "swap", judge, pool, usage);
+  const questions = Object.keys(QUESTIONS);
+  const order = first === "trust" ? ["trust", "home"] : ["home", "trust"];
+  const duels = [];
+  for (const j of order) {
+    const seen = new Set();
+    const block = [];
+    for (const b of questions) {
+      for (let i = 0; i < SWAP.perCell; i++) {
+        const f = draw(b, seen);
+        block.push({ type: b === j ? "same" : "cross", a: asFinal(f), b: asMatch(f) });
+      }
+    }
+    const model = models[j] ? { kind: "model", run: null, owner: null, built: j, genes: models[j].genes } : null;
+    for (let i = 0; i < SWAP.modelPairs; i++) {
+      const f = draw(j, seen);
+      block.push(model ? { type: "model", a: model, b: asFinal(f) } : { type: "rank", a: asFinal(f), b: asFinal(draw(j, seen)) });
+    }
+    for (let i = 0; i < SWAP.rankPairs; i++) block.push({ type: "rank", a: asFinal(draw(j, seen)), b: asFinal(draw(j, seen)) });
+    for (const d of shuffled(block, rng)) {
+      const flip = rng() < 0.5;
+      duels.push({ n: duels.length + 1, question: j, type: d.type, left: flip ? d.b : d.a, right: flip ? d.a : d.b });
+    }
+  }
+  return duels;
+}
+
+// The machines rated at the end: finals built for "home" by other players, each with its match.
+function buildRatings({ seed, judge, pool, usage = {} }) {
+  const { rng, draw } = swapDrawer(seed, "ratings", judge, pool, usage);
+  const seen = new Set();
+  const items = [];
+  for (let i = 0; i < SWAP.rated; i++) {
+    const f = draw("home", seen);
+    items.push(asFinal(f), asMatch(f));
+  }
+  return shuffled(items, rng).map((m, i) => ({ n: i + 1, ...m }));
+}
+
+// How often a run's final has been shown, and chosen, in other players' visits.
+function swapRecord(sessions, runId) {
+  let shown = 0, won = 0;
+  for (const s of sessions) {
+    for (const p of s.picks || []) {
+      const d = s.duels[p.n - 1];
+      for (const side of ["left", "right"]) {
+        if (d[side].kind === "final" && d[side].run === runId) {
+          shown += 1;
+          if (p.chosen === side) won += 1;
+        }
+      }
+    }
+  }
+  return { shown, won };
+}
+
+// One row per pick of the second visit, with both machines' genes.
+function swapPicksCSV(sessions) {
+  const head = ["session", "judge", "n", "question", "type", "left_kind", "left_run", "left_owner", "left_built", "right_kind", "right_run", "right_owner", "right_built", "chosen", "chosen_kind", "ms", "at"];
+  const geneHead = [];
+  for (const s of ["left", "right"]) for (const g of GENES) geneHead.push(`${s}_${g.key}`);
+  const lines = [[...head, ...geneHead].join(",")];
+  for (const s of sessions) {
+    for (const p of s.picks || []) {
+      const d = s.duels[p.n - 1];
+      const side = (m) => [m.kind, m.run, m.owner, m.built];
+      const row = [s.id, s.participant, p.n, d.question, d.type, ...side(d.left), ...side(d.right), p.chosen, d[p.chosen].kind, p.ms, p.at].map(csvCell);
+      lines.push([...row, ...d.left.genes, ...d.right.genes].join(","));
+    }
+  }
+  return lines.join("\n");
+}
+
+// One row per rated machine.
+function ratingsCSV(sessions) {
+  const lines = [["session", "judge", "n", "kind", "run", "owner", "built", ...RATING_ITEMS.map((i) => i.key), "ms", "at", ...GENES.map((g) => g.key)].join(",")];
+  for (const s of sessions) {
+    for (const r of s.ratings || []) {
+      const m = s.rated[r.n - 1];
+      lines.push([...[s.id, s.participant, r.n, m.kind, m.run, m.owner, m.built, ...RATING_ITEMS.map((i) => r.values[i.key]), r.ms, r.at].map(csvCell), ...m.genes].join(","));
+    }
+  }
+  return lines.join("\n");
+}
+
 
 // ======================================================================= the game
 (() => {
@@ -1214,7 +1401,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const wait = (ms) => new Promise((r) => setTimeout(r, still ? Math.min(ms, 60) : ms));
 
-let store = { runs: {} };
+let store = { runs: {}, swaps: {} };
 let db = null;
 let downloads = null;
 let storeMode = "browser";
@@ -1232,9 +1419,9 @@ let morphTimer = 0;
 function loadStore() {
   try {
     const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
-    if (s && s.runs && typeof s.runs === "object") return s;
+    if (s && s.runs && typeof s.runs === "object") { if (!s.swaps) s.swaps = {}; return s; }
   } catch (e) { /* storage unavailable: keep everything in memory */ }
-  return { runs: {} };
+  return { runs: {}, swaps: {} };
 }
 function saveStore() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* in memory only */ }
@@ -1316,6 +1503,20 @@ async function sync() {
       for (const p of local.picks.slice(have)) queueWrite(pickPath(local, p.n), pickDoc(local, p));
       if (!remote[id] || have < local.picks.length || remote[id].answers.length < local.answers.length) queueWrite(runPath(local), runDoc(local));
     }
+    const remoteVisits = new Set();
+    for (const ns of ["", "preview-"]) {
+      for (const doc of await fetchAll(`${ns}b-swaps`, "id")) {
+        let v = null;
+        try { v = JSON.parse(doc.json); } catch (e) { continue; }
+        if (!v || typeof v.id !== "string" || !Array.isArray(v.duels) || !Array.isArray(v.picks) || !Array.isArray(v.rated) || !Array.isArray(v.ratings)) continue;
+        v.preview = ns !== "";
+        remoteVisits.add(v.id);
+        const local = store.swaps[v.id];
+        if (!local || v.picks.length + v.ratings.length >= local.picks.length + local.ratings.length) store.swaps[v.id] = v;
+        else queueWrite(swapPath(local), swapDoc(local));
+      }
+    }
+    for (const local of Object.values(store.swaps)) if (!remoteVisits.has(local.id)) queueWrite(swapPath(local), swapDoc(local));
     storeMode = "database";
     storeNote = "";
     saveStore();
@@ -1551,9 +1752,10 @@ async function choose(side) {
 }
 
 document.addEventListener("keydown", (ev) => {
-  if (view !== "bench" || ev.metaKey || ev.ctrlKey || ev.altKey) return;
-  if (ev.key === "ArrowLeft") { ev.preventDefault(); choose("left"); }
-  if (ev.key === "ArrowRight") { ev.preventDefault(); choose("right"); }
+  if ((view !== "bench" && view !== "visit") || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  const pick = view === "bench" ? choose : chooseVisit;
+  if (ev.key === "ArrowLeft") { ev.preventDefault(); pick("left"); }
+  if (ev.key === "ArrowRight") { ev.preventDefault(); pick("right"); }
 });
 
 // A build round: every new machine with the two it was built from. New machines stay covered
@@ -1801,15 +2003,29 @@ function showCollection() {
     <p class="soft">${all ? "You have finished all four runs. Thank you for taking part." : "Each run adds one machine."}</p></div>
     <div class="slots">${slots.join("")}</div>
     ${all && home && trust ? `<div><h2>Home and trust, side by side</h2><div class="versus">${miniHTML(home)}${miniHTML(trust)}</div></div>` : ""}
-    <div class="row">${all ? '<button class="btn" id="hall" type="button">See all the machines</button><button class="btn plain" id="leave" type="button">Leave the workshop</button>' : '<button class="btn" id="onward" type="button">Next machine</button>'}</div>
+    ${all ? `<div class="visitbox"><h2>Second visit</h2>${visitLine()}</div>` : ""}
+    <div class="row">${all ? `${visitDone(visitOf(me)) ? '<button class="btn" id="hall" type="button">See all the machines</button>' : ""}<button class="btn plain" id="leave" type="button">Leave the workshop</button>` : '<button class="btn" id="onward" type="button">Next machine</button>'}</div>
+    ${all && !visitDone(visitOf(me)) ? '<p class="soft">Everyone\u2019s machines can be seen after the second visit, so that nobody judges machines they have already looked through.</p>' : ""}
   </section>`;
   const on = (id, fn) => { const b = document.getElementById(id); if (b) b.addEventListener("click", fn); };
   on("onward", nextStep);
   on("leave", showDoor);
   on("hall", showHall);
+  on("visit", resumeVisit);
 }
 
-// Everyone's final machines. It opens only after a player has finished all of their own runs.
+// What the shelf says about the second visit: done, in progress, ready, or not open yet.
+function visitLine() {
+  const v = visitOf(me);
+  if (visitDone(v)) return '<p class="soft">Done.</p><div class="row"><button class="btn plain" id="visit" type="button">See how your machines did</button></div>';
+  if (v) return '<div class="row"><button class="btn" id="visit" type="button">Continue the second visit</button></div>';
+  if (!isDemo(me) && !SECOND_VISIT_OPEN) return '<p class="soft">Not open yet. The researcher will invite you.</p>';
+  if (!visitMaterial(me).ready) return '<p class="soft">It opens when more players have finished their four runs.</p>';
+  return '<p class="soft">Judge machines that other players built. About 8 minutes.</p><div class="row"><button class="btn" id="visit" type="button">Start the second visit</button></div>';
+}
+
+// Everyone's final machines. It opens only after a player has finished the second visit, so
+// nobody judges machines they have already looked through.
 function showHall() {
   setScene("hall");
   const demo = isDemo(me);
@@ -1826,8 +2042,243 @@ function showHall() {
   document.getElementById("back").addEventListener("click", showCollection);
 }
 
+// ----------------------------------------------------------------- the second visit (the swap)
+// After their four runs a player judges machines they did not build: 24 picks on the same two
+// rigs, then ratings of eight machines. For study codes the visit stays closed until the IRB has
+// approved the amendment that covers it; demo codes can always play it.
+const SECOND_VISIT_OPEN = false;
+let visit = null; // the second-visit session being played
+let standInCache = null;
+
+const visitOf = (code) => Object.values(store.swaps).find((s) => s.participant === code && !!s.preview === isDemo(code));
+const visitDone = (s) => s && s.picks.length >= s.duels.length && s.ratings.length >= s.rated.length;
+const swapPath = (s) => `${nsOf(s)}b-swaps/${s.id}`;
+// One document per visit. The plan holds every machine's genes, so the record shows exactly
+// what was on the rigs; it is stored as one JSON string beside a few fields for listing.
+const swapDoc = (s) => ({ id: s.id, participant: s.participant, startedAt: s.startedAt, endedAt: s.endedAt ?? null, picks: s.picks.length, ratings: s.ratings.length, engine: ENGINE_VERSION, json: JSON.stringify(s) });
+
+function persistVisit() {
+  store.swaps[visit.id] = visit;
+  saveStore();
+  queueWrite(swapPath(visit), swapDoc(visit));
+}
+
+// Demo only: stand-in players, so the visit can be tried before enough people have played.
+// They pick with a fixed, stated taste and exist in memory only.
+function standIns() {
+  if (standInCache) return standInCache;
+  const taste = { eyeSize: 2.2, headRoundness: 1.8, mouth: 1.4, eyelid: -1.2, pupilSize: 0.8 };
+  const u = (genes) => Object.entries(taste).reduce((a, [k, w]) => a + w * (genes[GENE_INDEX[k]] - 0.5), 0);
+  standInCache = [];
+  for (const q of Object.keys(QUESTIONS)) {
+    for (let i = 0; i < 8; i++) {
+      const id = `standin-${q}-${i + 1}`;
+      const r = newRun({ seed: hashSeed("standin", q, i), question: q, id, participant: `STAND-IN ${Math.floor(i / 2) + 1}` });
+      const rng = rngFor("standin-choice", id);
+      for (let guard = 0; r.phase !== "done" && guard < 200; guard++) {
+        if (r.phase === "spotlight") { answerSpotlight(r, true); continue; }
+        const d = nextDuel(r);
+        const eta = u(r.creatures[d.left].genes) - u(r.creatures[d.right].genes);
+        recordDuel(r, { left: d.left, right: d.right, chosen: rng() < sigmoid(eta) ? d.left : d.right });
+      }
+      standInCache.push(r);
+    }
+  }
+  return standInCache;
+}
+
+// Everything the plan needs: other players' finals with their matches, how often each has been
+// shown already, and a model machine per question fitted on other players' picks only.
+function visitMaterial(code) {
+  const demo = isDemo(code);
+  const others = rebuild(Object.values(store.runs).filter((e) => !!e.preview === demo && e.participant !== code)).good;
+  let runs = others.filter((r) => r.final && (r.ended === "confirmed" || r.ended === "cap"));
+  let fitRuns = others;
+  const enough = (list) => Object.keys(QUESTIONS).every((q) => list.filter((r) => r.question === q).length >= SWAP.minFinals);
+  let standins = false;
+  if (demo && !enough(runs)) { runs = [...runs, ...standIns()]; fitRuns = [...fitRuns, ...standIns()]; standins = true; }
+  const pool = runs.map((r) => ({ run: r.id, owner: r.participant, question: r.question, genes: r.creatures[r.final].genes, match: matchFor(r) }));
+  const peers = Object.values(store.swaps).filter((s) => !!s.preview === demo);
+  const usage = {}, rateUsage = {};
+  for (const s of peers) {
+    for (const d of s.duels) for (const m of [d.left, d.right]) if (m.kind === "final") usage[m.run] = (usage[m.run] || 0) + 1;
+    for (const m of s.rated) if (m.kind === "final") rateUsage[m.run] = (rateUsage[m.run] || 0) + 1;
+  }
+  const models = {};
+  for (const q of Object.keys(QUESTIONS)) {
+    const rows = fitRuns.filter((r) => r.question === q).flatMap((r) => picksToRows(r).map(({ xl, xr, y }) => ({ xl, xr, y })));
+    models[q] = rows.length >= SWAP.minModelPicks ? modelMachine(rows) : null;
+  }
+  return { ready: enough(runs), pool, usage, rateUsage, models, standins };
+}
+
+function showVisitIntro() {
+  setScene("visitintro");
+  where.textContent = "Second visit";
+  const demo = isDemo(me);
+  if (!demo && !SECOND_VISIT_OPEN) return showCollection();
+  const material = visitMaterial(me);
+  if (!material.ready) return showCollection();
+  app.innerHTML = `
+  <section class="brief plate">
+    <h1 class="q">Second visit</h1>
+    <p>The rigs now hold machines that other players built, with a few that nobody built. You pick between two, as before.</p>
+    <ol>
+      <li><b>24 picks.</b> Twelve under one question, then twelve under the other.</li>
+      <li><b>8 ratings.</b> One machine at a time, on a few short scales.</li>
+      <li>It takes about 8 minutes. None of the machines are yours.</li>
+    </ol>
+    ${material.standins ? '<p class="soft">Demo: stand-in machines fill in for other players.</p>' : ""}
+    <p class="soft">The notice you agreed to at the door still applies. In this visit we also record your picks between these machines and your ratings. Taking part stays voluntary, and you can stop at any time.</p>
+    <label class="check" for="again"><input type="checkbox" id="again"> <span>I agree to continue.</span></label>
+    <div class="row"><button class="btn" id="go" type="button" disabled>Start</button><button class="quiet" id="back" type="button">Not now</button></div>
+  </section>`;
+  const go = document.getElementById("go");
+  document.getElementById("again").addEventListener("change", (ev) => (go.disabled = !ev.target.checked));
+  document.getElementById("back").addEventListener("click", showCollection);
+  go.addEventListener("click", () => {
+    const seedBox = new Uint32Array(1);
+    try { crypto.getRandomValues(seedBox); } catch (e) { seedBox[0] = Math.floor(Math.random() * 4294967296); }
+    const first = hashSeed("visit-order", me) % 2 === 0 ? "home" : "trust";
+    visit = {
+      id: `v${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36).padStart(2, "0")}`,
+      participant: me, preview: demo, seed: seedBox[0], first, startedAt: new Date().toISOString(), endedAt: null, standins: material.standins,
+      models: material.models,
+      duels: buildSwap({ seed: seedBox[0], judge: me, pool: material.pool, usage: material.usage, models: material.models, first }),
+      rated: buildRatings({ seed: seedBox[0], judge: me, pool: material.pool, usage: material.rateUsage }),
+      picks: [], ratings: [],
+    };
+    persistVisit();
+    showVisitDuel(true);
+  });
+}
+
+function resumeVisit() {
+  visit = visitOf(me);
+  if (!visit) return showVisitIntro();
+  if (visit.picks.length < visit.duels.length) showVisitDuel(true);
+  else if (visit.ratings.length < visit.rated.length) showVisitRating();
+  else showVisitDone();
+}
+
+function visitSteps(at) {
+  const other = visit.first === "home" ? "trust" : "home";
+  return [QUESTIONS[visit.first].short, QUESTIONS[other].short, "Ratings"].map((s, i) => `<li class="${i === at ? "on" : i < at ? "past" : ""}"${i === at ? ' aria-current="step"' : ""}>${s}</li>`).join("");
+}
+
+function showVisitDuel(fresh) {
+  const d = visit.duels[visit.picks.length];
+  if (!d) return showVisitRating();
+  setScene("visit");
+  where.textContent = "Second visit";
+  const block = d.question === visit.first ? 0 : 1;
+  const stand = (m, side) => `<button class="stand in" type="button" data-side="${side}" aria-label="Choose the machine on the ${side}">${podHTML(m.genes, 300)}<span class="chip">Choose</span></button>`;
+  const changed = !fresh && visit.picks.length > 0 && visit.duels[visit.picks.length - 1].question !== d.question;
+  app.innerHTML = `
+  <section class="scene">
+    <div class="signwrap">
+      <div class="sign"><div class="screen"><h1 class="question">${esc(QUESTIONS[d.question].text)}</h1></div></div>
+      <ol class="steps" aria-label="Stage of the visit">${visitSteps(block)}</ol>
+    </div>
+    <p class="status" id="status" aria-live="polite">${visit.picks.length === 0 ? "Tap a machine, or press the left or right arrow key." : ""}</p>
+    <div class="floor duo" id="floor">${changed
+      ? `<div class="forge plate"><div><h2>The question changes</h2><p class="soft">The next twelve picks are under the question on the readout.</p></div><div class="row"><button class="btn" id="onward" type="button">Go on</button></div></div>`
+      : `<div class="slot left">${stand(d.left, "left")}</div><div class="slot right">${stand(d.right, "right")}</div>`}</div>
+  </section>`;
+  if (changed) { document.getElementById("onward").addEventListener("click", () => showVisitDuel(true)); return; }
+  for (const b of app.querySelectorAll(".stand")) b.addEventListener("click", () => chooseVisit(b.dataset.side));
+  busy = false;
+  shownAt = performance.now();
+}
+
+async function chooseVisit(side) {
+  if (busy || view !== "visit") return;
+  const d = visit.duels[visit.picks.length];
+  if (!d) return;
+  busy = true;
+  visit.picks.push({ n: d.n, chosen: side, ms: Math.round(performance.now() - shownAt), at: new Date().toISOString() });
+  persistVisit();
+  const stands = [...app.querySelectorAll(".stand")];
+  stands.forEach((b) => {
+    b.disabled = true;
+    b.classList.remove("in");
+    b.classList.add(b.dataset.side === side ? "won" : "lost");
+    if (b.dataset.side === side) sparks(b);
+  });
+  await wait(460);
+  stands.forEach((b) => b.classList.add("out"));
+  await wait(200);
+  if (view === "visit") showVisitDuel(false);
+}
+
+function showVisitRating() {
+  const m = visit.rated[visit.ratings.length];
+  if (!m) return showVisitDone();
+  setScene("rating");
+  where.textContent = "Second visit";
+  const values = {};
+  const row = (it) => `<div class="rate" role="group" aria-label="${esc(it.label)}"><span>${esc(it.label)}</span><span class="seg" data-key="${it.key}">${Array.from({ length: it.max }, (_, i) => `<button type="button" data-v="${i + 1}" aria-pressed="false">${i + 1}</button>`).join("")}</span></div>`;
+  const words = RATING_ITEMS.filter((it) => it.key !== "trust");
+  const trust = RATING_ITEMS.find((it) => it.key === "trust");
+  app.innerHTML = `
+  <section class="scene">
+    <div class="signwrap"><ol class="steps" aria-label="Stage of the visit">${visitSteps(2)}</ol></div>
+    <div class="rateview">
+      <div class="ratepod">${podHTML(m.genes, 300, "The machine to rate")}<p class="soft">Machine ${visit.ratings.length + 1} of ${visit.rated.length}</p></div>
+      <div class="plate ratebox">
+        <div><h2>How closely does each word fit this machine?</h2><p class="soft">1 is definitely not, 9 is definitely.</p></div>
+        ${words.map(row).join("")}
+        <div><h2>${esc(trust.label)}</h2><p class="soft">1 is not at all, 7 is completely.</p></div>
+        <div class="rate" role="group" aria-label="Trust"><span></span><span class="seg" data-key="trust">${Array.from({ length: trust.max }, (_, i) => `<button type="button" data-v="${i + 1}" aria-pressed="false">${i + 1}</button>`).join("")}</span></div>
+        <div class="row"><button class="btn" id="next" type="button" disabled>${visit.ratings.length + 1 === visit.rated.length ? "Finish" : "Next machine"}</button></div>
+      </div>
+    </div>
+  </section>`;
+  const next = document.getElementById("next");
+  for (const seg of app.querySelectorAll(".seg")) {
+    seg.addEventListener("click", (ev) => {
+      const b = ev.target.closest("button");
+      if (!b) return;
+      values[seg.dataset.key] = Number(b.dataset.v);
+      for (const x of seg.children) x.setAttribute("aria-pressed", x === b ? "true" : "false");
+      next.disabled = RATING_ITEMS.some((it) => values[it.key] === undefined);
+    });
+  }
+  const t0 = performance.now();
+  next.addEventListener("click", () => {
+    if (RATING_ITEMS.some((it) => values[it.key] === undefined)) return;
+    visit.ratings.push({ n: m.n, values: { ...values }, ms: Math.round(performance.now() - t0), at: new Date().toISOString() });
+    if (visit.ratings.length >= visit.rated.length) visit.endedAt = new Date().toISOString();
+    persistVisit();
+    showVisitRating();
+  });
+}
+
+// The end of the visit: how the player's own machines have done with other players so far.
+function showVisitDone() {
+  setScene("visitdone");
+  where.textContent = "Second visit done";
+  const demo = isDemo(me);
+  const { good } = rebuild(entriesOf(me).filter(finished));
+  const others = Object.values(store.swaps).filter((s) => !!s.preview === demo && s.participant !== me);
+  const cards = good.filter((r) => r.final).slice(0, RUNS_PER_PERSON).map((r) => {
+    const rec = swapRecord(others, r.id);
+    const g = r.creatures[r.final].genes;
+    return `<div class="mini"><div class="face">${renderSVG(g, { size: 200, title: creatureName(g) })}</div><div class="name">${esc(creatureName(g))}</div><div class="for">${rec.shown ? `Picked ${rec.won} of ${rec.shown} times` : "Not judged yet"}</div></div>`;
+  }).join("");
+  app.innerHTML = `
+   <section class="collection plate">
+    <div><h1>Second visit done</h1><p class="soft">Thank you. That was the last part.</p></div>
+    <div><h2>How your machines did with other players</h2><div class="slots">${cards}</div>
+    <p class="soft" style="margin-top:10px">The counts grow as more players finish their second visit.</p></div>
+    <div class="row"><button class="btn plain" id="back" type="button">Back to your shelf</button></div>
+  </section>`;
+  document.getElementById("back").addEventListener("click", showCollection);
+}
+
 // ----------------------------------------------------------------- the control room (researcher)
 let exportRuns = [];
+let exportVisits = [];
 let showDemo = false;
 function showControl() {
   setScene("control");
@@ -1844,12 +2295,14 @@ function showControl() {
     return `<tr><td>${esc(r.participant)}</td><td>${esc(QUESTIONS[r.question].short)}</td><td>${r.picks.length}</td><td>${r.ended === "confirmed" ? "Confirmed" : r.ended === "cap" ? "Reached the limit" : "In progress"}</td><td>${f ? `<span class="thumb">${renderSVG(f.genes, { size: 38 })}</span> ${esc(creatureName(f.genes))}` : ""}</td><td>${esc(String(r.startedAt || "").slice(0, 16).replace("T", " "))}</td><td><button class="quiet" type="button" data-shelf="${esc(r.id)}">Vault</button></td></tr>`;
   }).join("");
   const kind = showDemo ? "demo" : "study";
+  const visits = Object.values(store.swaps).filter((v) => !!v.preview === showDemo);
+  exportVisits = visits;
   app.innerHTML = `
   <section class="control">
     <div class="row"><h1>Control room</h1><button class="quiet" id="back" type="button">Back to the door</button></div>
     <div class="row"><button class="btn plain${showDemo ? "" : " sel"}" id="tabStudy" type="button">Study records</button><button class="btn plain${showDemo ? " sel" : ""}" id="tabDemo" type="button">Demo records</button></div>
     <p class="soft">${STUDY_OPEN ? "The study is open. Codes that start with DEMO or TEST are demo records." : "The study is closed. Every record is a demo record."} ${storeMode === "database" ? "Saving to the study database." : "Saving in this browser only."} ${esc(storeNote)}</p>
-    <div class="figures"><span><b>${people}</b>participants</span><span><b>${good.length}</b>runs</span><span><b>${done.length}</b>finished</span><span><b>${picks}</b>picks</span></div>
+    <div class="figures"><span><b>${people}</b>participants</span><span><b>${good.length}</b>runs</span><span><b>${done.length}</b>finished</span><span><b>${picks}</b>picks</span><span><b>${visits.filter(visitDone).length}</b>second visits</span></div>
     ${bad.length ? `<p class="warn">${bad.length} stored ${bad.length === 1 ? "run does" : "runs do"} not replay and ${bad.length === 1 ? "is" : "are"} left out: ${esc(bad.map((b) => b.id).join(", "))}.</p>` : ""}
     <div class="tablewrap"><table><thead><tr><th>Participant</th><th>Question</th><th>Picks</th><th>Ended</th><th>Final machine</th><th>Started</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="7">No ${kind} runs yet.</td></tr>`}</tbody></table></div>
     <div id="shelfView"></div>
@@ -1857,6 +2310,8 @@ function showControl() {
       <button class="btn plain" type="button" data-export="picks">Picks (CSV)</button>
       <button class="btn plain" type="button" data-export="runs">Runs (CSV)</button>
       <button class="btn plain" type="button" data-export="machines">Machines (CSV)</button>
+      <button class="btn plain" type="button" data-export="swap">Second visit picks (CSV)</button>
+      <button class="btn plain" type="button" data-export="ratings">Ratings (CSV)</button>
       <button class="btn plain" type="button" data-export="all">Everything (JSON)</button>
       <button class="quiet" id="copy" type="button">Copy the text below</button>
     </div>
@@ -1900,7 +2355,9 @@ async function exportData(kind, label) {
     picks: [`mochi-${label}-picks-${stamp}.csv`, () => picksCSV(exportRuns)],
     runs: [`mochi-${label}-runs-${stamp}.csv`, () => runsCSV(exportRuns)],
     machines: [`mochi-${label}-machines-${stamp}.csv`, () => creaturesCSV(exportRuns)],
-    all: [`mochi-${label}-records-${stamp}.json`, () => JSON.stringify({ engine: ENGINE_VERSION, exported: new Date().toISOString(), records: label, runs: Object.values(store.runs).filter((e) => !!e.preview === (label === "demo")) })],
+    swap: [`mochi-${label}-second-visit-picks-${stamp}.csv`, () => swapPicksCSV(exportVisits)],
+    ratings: [`mochi-${label}-ratings-${stamp}.csv`, () => ratingsCSV(exportVisits)],
+    all: [`mochi-${label}-records-${stamp}.json`, () => JSON.stringify({ engine: ENGINE_VERSION, exported: new Date().toISOString(), records: label, runs: Object.values(store.runs).filter((e) => !!e.preview === (label === "demo")), secondVisits: exportVisits })],
   };
   const [name, make] = files[kind];
   const text = make();
@@ -1926,7 +2383,12 @@ async function wipe(demo) {
       }
     } catch (e) { storeNote = "Some database records could not be deleted."; }
   }
+  const goneVisits = Object.values(store.swaps).filter((v) => !!v.preview === demo);
+  if (db) {
+    try { for (const v of goneVisits) await db.doc(swapPath(v)).delete(); } catch (e) { storeNote = "Some database records could not be deleted."; }
+  }
   for (const e of gone) delete store.runs[e.id];
+  for (const v of goneVisits) delete store.swaps[v.id];
   saveStore();
 }
 
