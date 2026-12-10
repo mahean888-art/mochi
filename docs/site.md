@@ -1,7 +1,7 @@
 # The project website
 
 The home page of the web link is the project website: the game, the deliverables and where the work stands.
-The game itself is at `/play/`, unchanged, and the website embeds it with `?demo`.
+The game itself is at `/play/`, unchanged. The website links to it with `?demo` and shows a small live preview.
 Every machine on the website is drawn by the frozen engine, so each visit shows new ones.
 
 | File | What it is |
@@ -9,7 +9,8 @@ Every machine on the website is drawn by the frozen engine, so each visit shows 
 | `web/site.src.html` | The website source |
 | `scripts/build-site.mjs` | Writes `public/index.html` with the engine inlined, and `public/favicon.svg` |
 | `scripts/build.mjs --public` | Writes the game to `public/play/index.html` |
-| `scripts/site-images.cjs` | Makes `public/img/workshop.webp` and `public/og.jpg` (needs Playwright and Pillow) |
+| `scripts/site-images.cjs` | Makes `public/og.jpg` (needs Playwright and Pillow) |
+| `web/mark.svg` | The site's logo, copied to `public/favicon.svg` |
 | `public/fonts/` | DynaPuff and Figtree, under the SIL Open Font License |
 
 Build with `npm run build:site` and `npm run build:public`. `npm test` fails if either is out of date.

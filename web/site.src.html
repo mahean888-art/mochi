@@ -12,7 +12,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cute Studies of Mahean</title>
-<meta name="description" content="What makes a machine cute? Mochi is a breeding game for a Capstone project at Minerva University by Mahean (M27).">
+<meta name="description" content="What makes a machine cute? Mochi is a breeding game and a study of machine form, a Capstone project at Minerva University by Mahean (M27), advised by Prof. Engin Volkan.">
 <meta property="og:title" content="Cute Studies of Mahean">
 <meta property="og:description" content="What makes a machine cute? Play Mochi, a breeding game for a Capstone project at Minerva University.">
 <meta property="og:type" content="website">
@@ -27,6 +27,7 @@
 @font-face{font-family:"Figtree";src:url(fonts/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
 :root{
   --milk:#FAFAFF; --anko:#3A2230; --sakura:#FFB7C9; --matcha:#B9D989; --ramune:#8FD3F0; --yuzu:#FFD84A;
+  --kinako:#F9E7C3; --momo:#FFD6C4; --ube:#E4D6F7;
   --soft:rgba(58,34,48,.78);
   --line:3px solid var(--anko);
   --puff:"DynaPuff","Figtree",ui-rounded,system-ui,sans-serif;
@@ -44,10 +45,13 @@ h2{font-weight:650;font-size:clamp(2.25rem,4.3vw,3.6rem)}
 h3{font-weight:600;font-size:1.4rem;line-height:1.15}
 p{margin:0;text-wrap:pretty}
 :focus-visible{outline:3px solid var(--anko);outline-offset:3px;border-radius:6px}
-.dark :focus-visible{outline-color:var(--yuzu)}
 .skip{position:absolute;left:12px;top:-60px;z-index:50;background:var(--yuzu);padding:10px 16px;border:var(--line);border-radius:12px;font-weight:700}
 .skip:focus{top:12px}
 .wrap{max-width:var(--wrap);margin:0 auto;padding:0 clamp(20px,5vw,48px)}
+.cite{text-decoration-style:dotted;text-decoration-thickness:1.5px;white-space:nowrap}
+.cite:hover{text-decoration-style:solid}
+.inner{padding-top:clamp(56px,8vw,104px);padding-bottom:150px}
+.intro{margin-top:18px;max-width:40em;font-size:1.2rem}
 
 /* buttons: a pressed-mochi press */
 .btn{display:inline-flex;align-items:center;gap:.5em;font:600 1.1rem/1 var(--puff);padding:.85em 1.35em;border:var(--line);border-radius:999px;background:var(--milk);color:var(--anko);text-decoration:none;box-shadow:0 5px 0 var(--anko);transition:transform .12s,box-shadow .12s;cursor:pointer}
@@ -60,7 +64,8 @@ p{margin:0;text-wrap:pretty}
 .top{position:sticky;top:0;z-index:30;background:var(--milk);border-bottom:var(--line)}
 .top .wrap{display:flex;align-items:center;gap:28px;height:68px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:650 1.2rem/1 var(--puff);white-space:nowrap}
-.brand img{width:40px;height:40px;margin:-4px 0 -2px}
+.brand img{width:42px;height:42px;margin:-2px 0;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.brand:hover img{transform:rotate(-8deg) scale(1.08)}
 .brand span span{font-weight:450;opacity:.8}
 .top nav{display:flex;gap:22px;margin-left:auto;font-weight:600;font-size:1rem}
 .top nav a{text-decoration:none;padding:6px 0;border-bottom:2px solid transparent}
@@ -71,7 +76,9 @@ p{margin:0;text-wrap:pretty}
 .band.sakura{background:var(--sakura)}
 .band.matcha{background:var(--matcha)}
 .band.ramune{background:var(--ramune)}
-.band.dark{background:var(--anko);color:var(--milk);border-bottom:0}
+.band.kinako{background:var(--kinako)}
+.band.momo{background:var(--momo)}
+.band.ube{background:var(--ube)}
 
 /* the parade */
 .parade{position:absolute;left:0;right:0;bottom:0;height:0;z-index:5;pointer-events:none}
@@ -94,25 +101,43 @@ p{margin:0;text-wrap:pretty}
 .still .walker,.still .bob,.still .spark{animation-play-state:paused}
 
 /* hero */
-.hero .grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);grid-template-areas:"h h" "w f";column-gap:clamp(28px,5vw,64px);align-items:end;padding-top:clamp(36px,5vw,60px);padding-bottom:56px}
+.hero .grid{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);grid-template-areas:"h h" "w f";column-gap:clamp(28px,5vw,64px);align-items:end;padding-top:clamp(36px,5vw,60px);padding-bottom:56px}
 .hero h1{grid-area:h;font-size:clamp(3rem,6.2vw,5.6rem);text-wrap:wrap}
 .hero .words{grid-area:w;padding-bottom:124px}
-.hero .lede{font-size:1.25rem;line-height:1.55;margin-top:22px;max-width:30em}
-.actions{display:flex;flex-wrap:wrap;gap:14px;margin-top:30px}
+.hero .by{margin-top:22px;font-weight:650;font-size:1.08rem}
+.hero .lede{font-size:1.22rem;line-height:1.55;margin-top:14px;max-width:30em}
+.actions{display:flex;flex-wrap:wrap;gap:14px;margin-top:28px}
 .fine{margin-top:18px;font-size:.98rem;color:var(--soft)}
-.frame{grid-area:f;margin:calc(clamp(3rem,6.2vw,5.6rem) * -0.92) 0 20px;position:relative;background:var(--milk);border:var(--line);border-radius:26px;padding:12px;box-shadow:12px 12px 0 var(--anko);transform:rotate(1.4deg)}
-.frame img{width:100%;height:auto;border-radius:16px;border:2px solid var(--anko)}
+/* the live preview: a small duel that plays itself */
+.preview{grid-area:f;margin:0 0 22px;display:grid;justify-items:center;gap:18px;padding:22px 22px 24px;background:var(--milk);color:var(--anko);text-decoration:none;border:var(--line);border-radius:30px;box-shadow:12px 12px 0 var(--anko);transform:rotate(1.2deg);transition:transform .2s}
+.preview:hover{transform:rotate(0deg) translateY(-3px)}
+.preview .sign{background:var(--anko);color:var(--yuzu);font:600 clamp(1rem,1.5vw,1.22rem)/1.25 var(--puff);padding:12px 18px;border-radius:14px;text-align:center;transition:opacity .3s;box-shadow:inset 0 0 0 2px rgba(255,216,74,.25)}
+.preview .sign.fade{opacity:0}
+.preview .rigs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;width:100%}
+.preview .or{font:600 1.15rem/1 var(--puff);opacity:.55}
+.rig{position:relative;aspect-ratio:1;display:grid;place-items:center;background:linear-gradient(#FFFDF6,#F6EEDD);border:var(--line);border-radius:22px;transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .3s}
+.rig svg{width:88%;height:auto;overflow:visible;transition:transform .55s ease-in,opacity .45s}
+.rig.picked{transform:translateY(-6px) rotate(-2deg);box-shadow:0 0 0 5px var(--yuzu),0 0 0 8px var(--anko)}
+.rig.leave svg{transform:translateY(45%) scale(.5);opacity:0}
+.rig.arrive svg{animation:pop .5s cubic-bezier(.3,1.5,.5,1)}
+.preview .go{font:600 1rem/1 var(--puff);background:var(--yuzu);border:var(--line);border-radius:999px;padding:.6em 1.1em;box-shadow:0 4px 0 var(--anko)}
 
-/* the game, embedded */
-.play .inner{padding-top:clamp(56px,7vw,88px);padding-bottom:clamp(56px,7vw,88px)}
-.playhead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 32px}
-.playhead p{margin-top:14px;max-width:36em;color:rgba(250,250,255,.86)}
-.screen{margin-top:34px;border:3px solid var(--milk);border-radius:24px;overflow:hidden;box-shadow:12px 12px 0 var(--yuzu);background:#25212A}
-.screen iframe{display:block;width:100%;height:clamp(600px,84vh,860px);border:0}
-.frame a{display:block;border-radius:16px}
-.dark .btn{box-shadow:0 5px 0 #1C1017}
-.dark .btn:hover{box-shadow:0 7px 0 #1C1017}
-.dark .btn:active{box-shadow:0 1px 0 #1C1017}
+/* why */
+.why .top-row{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(28px,5vw,72px);align-items:start}
+.why .copy p+p{margin-top:16px}
+.why .copy .big{font-size:1.32rem;line-height:1.5;font-weight:500}
+.why .sub{margin-top:clamp(56px,7vw,88px);font-size:clamp(1.7rem,3vw,2.4rem)}
+.why .subline{margin-top:12px;font-size:1.12rem;max-width:40em}
+.fields{list-style:none;margin:84px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:96px 26px}
+.field{position:relative;background:var(--c);border:var(--line);border-radius:26px;padding:74px 28px 28px;box-shadow:8px 8px 0 var(--anko)}
+.field .peek{position:absolute;left:24px;top:-78px;width:124px;height:124px}
+.field .peek svg{width:100%;height:100%;overflow:visible}
+.field h3{font-size:1.55rem}
+.field p{margin-top:10px;font-size:1.04rem}
+.field .gives{display:block;margin-top:14px;font:600 .98rem/1.35 var(--puff)}
+
+/* the sources of the dials */
+.sources{margin-top:18px;font-size:1rem;max-width:34em;padding:14px 18px;border:2px dashed rgba(58,34,48,.45);border-radius:16px;background:rgba(250,250,255,.55)}
 
 /* roll the dials */
 .roll .grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(32px,6vw,80px);align-items:center;padding-top:clamp(56px,8vw,104px);padding-bottom:150px}
@@ -199,67 +224,92 @@ p{margin:0;text-wrap:pretty}
 .more b{display:block;font:600 1.1rem/1.2 var(--puff)}
 .more span{display:block;font-size:.98rem;color:var(--soft);margin-top:4px}
 
-/* where it stands */
-.status .inner{padding-top:clamp(56px,8vw,104px);padding-bottom:120px}
-.track{list-style:none;margin:56px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative}
-.track::before{content:"";position:absolute;left:10%;right:10%;top:150px;height:0;border-top:4px solid var(--anko)}
-.track::after{content:"";position:absolute;left:70%;right:10%;top:150px;height:0;border-top:4px dashed var(--milk)}
-.track li{position:relative;display:grid;justify-items:center;text-align:center;padding:0 10px}
-.track .spot{height:138px;display:grid;place-items:end center}
-.track .dot{position:relative;z-index:1;width:28px;height:28px;border-radius:50%;border:var(--line);background:var(--matcha);margin-top:-2px}
-.track li.now .dot{background:var(--yuzu);width:36px;height:36px;margin-top:-6px;box-shadow:0 0 0 7px rgba(255,216,74,.45)}
-.track li.later .dot{background:var(--milk)}
-.track .when{margin-top:16px;font-weight:700;font-size:1rem}
-.track .what{margin-top:4px;font-size:1rem;max-width:13em}
-.track .flag{font:600 .9rem/1 var(--puff);background:var(--anko);color:var(--milk);border-radius:10px;padding:6px 10px;margin-bottom:6px}
-.standing{width:118px;height:118px;transform-origin:50% 92%;animation:waddle .9s ease-in-out infinite alternate}
-.standing svg{width:100%;height:100%;overflow:visible}
+
+.more svg{width:52px;height:52px}
+
+/* what it is for */
+.uses{list-style:none;margin:44px 0 0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:22px}
+.uses li{grid-column:span 2;position:relative;background:var(--milk);border:var(--line);border-radius:24px;padding:22px 24px 26px;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:start}
+.uses li:nth-child(4){grid-column:2 / span 2}
+.uses .disc{width:86px;height:86px;border-radius:50%;border:var(--line);background:var(--c);display:grid;place-items:center;overflow:hidden}
+.uses .disc svg{width:100px;height:100px;margin-top:14px}
+.uses h3{font-size:1.25rem;margin-top:6px}
+.uses p{grid-column:1 / -1;margin-top:14px;font-size:1.02rem}
+.next{margin-top:clamp(56px,7vw,88px);display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:26px;align-items:stretch}
+.next .nexthead{font-size:clamp(1.7rem,3vw,2.4rem);grid-column:1 / -1}
+.soon,.square{background:var(--milk);border:var(--line);border-radius:26px;padding:26px 28px 28px;box-shadow:8px 8px 0 var(--anko)}
+.soon .when,.square .when{display:inline-block;font:600 .9rem/1 var(--puff);padding:7px 12px;border-radius:999px;border:2px solid var(--anko);background:var(--yuzu)}
+.square .when{background:var(--ube)}
+.soon h4,.square h4{font:650 1.5rem/1.1 var(--puff);margin:14px 0 0}
+.soon p,.square p{margin-top:10px;font-size:1.02rem}
+.soon ul{margin:12px 0 0;padding-left:1.1em;font-size:1.02rem}
+.soon{display:flex;flex-direction:column;align-items:flex-start}
+.naps{position:relative;margin-top:auto;padding-top:26px;display:flex;gap:18px}
+.nap{width:118px;height:118px;border-radius:50%;border:var(--line);background:#EAF7FD;overflow:hidden;box-shadow:inset 0 0 0 6px rgba(255,255,255,.75)}
+.nap svg{width:150px;height:150px;margin:-4px 0 0 -16px}
+.naps .zz{left:236px;top:30px}
+.plaza{position:relative;margin-top:18px;height:210px;border:var(--line);border-radius:20px;overflow:hidden;background:radial-gradient(circle at 12px 12px,rgba(58,34,48,.08) 2px,transparent 2.5px) 0 0/24px 24px,linear-gradient(#FFF6E4,#F8E3C0)}
+.plaza .sign{position:absolute;left:16px;top:14px;font:650 1rem/1 var(--puff);background:var(--anko);color:var(--milk);padding:8px 12px;border-radius:12px}
+.plaza .dweller{position:absolute;display:grid;justify-items:center;width:var(--w)}
+.plaza .dweller svg{width:100%;height:auto;overflow:visible}
+.plaza .dweller span{font:600 .72rem/1 var(--puff);background:var(--milk);border:2px solid var(--anko);border-radius:8px;padding:3px 5px;margin-top:-8px;position:relative}
+.plaza .dweller.you span{background:var(--yuzu)}
+.square .goal{margin-top:14px;display:grid;gap:8px;padding:0;list-style:none}
+.square .goal li{padding-left:28px;position:relative}
+.square .goal li::before{content:"";position:absolute;left:4px;top:.45em;width:14px;height:14px;border-radius:50%;border:2px solid var(--anko);background:var(--sakura)}
+.square .goal li:nth-child(2)::before{background:var(--matcha)}
+.square .goal li:nth-child(3)::before{background:var(--ramune)}
 
 /* about */
-.about .grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(32px,6vw,90px);align-items:center;padding-top:clamp(64px,9vw,120px);padding-bottom:64px}
-.about p{margin-top:18px;max-width:34em;color:rgba(250,250,255,.88)}
-.badge{position:relative;justify-self:center;width:min(360px,100%);background:var(--milk);color:var(--anko);border-radius:26px;padding:110px 28px 28px;box-shadow:12px 12px 0 var(--yuzu);transform:rotate(-2deg);margin-top:80px}
-.badge .me{position:absolute;left:50%;top:-96px;width:190px;height:190px;margin-left:-95px}
+.about .copy{max-width:44em}
+.about .copy p{margin-top:16px}
+.badges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;margin-top:130px;max-width:860px}
+.badge{position:relative;background:var(--milk);border:var(--line);border-radius:26px;padding:104px 28px 28px;box-shadow:12px 12px 0 var(--c);transform:rotate(var(--r))}
+.badge .me{position:absolute;left:50%;top:-100px;width:180px;height:180px;margin-left:-90px}
 .badge .me svg{width:100%;height:100%;overflow:visible}
-.badge h3{font-size:1.8rem;text-align:center}
+.badge h3{font-size:1.7rem;text-align:center}
+.badge .role{text-align:center;margin-top:6px;font-weight:650}
 .badge dl{margin:18px 0 0;display:grid;gap:10px}
 .badge dt{font-size:.85rem;color:var(--soft)}
 .badge dd{margin:0;font-weight:600}
-.badge small{display:block;margin-top:18px;font-size:.85rem;color:var(--soft)}
-.foot{border-top:2px solid rgba(250,250,255,.18);padding-top:28px;padding-bottom:150px;display:flex;flex-wrap:wrap;gap:14px 40px;align-items:baseline;justify-content:space-between;font-size:1rem;color:rgba(250,250,255,.8)}
-.foot b{font:650 1.2rem/1 var(--puff);color:var(--milk)}
+.about .made{margin-top:34px;font-size:.95rem;color:var(--soft)}
+
+/* references */
+.refs .cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:clamp(28px,5vw,64px);margin-top:36px}
+.refs h3{font-size:1.3rem}
+.refs ol,.refs ul{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:12px;font-size:.98rem;line-height:1.5}
+.refs li{padding-left:1.6em;text-indent:-1.6em}
+.refs li:target{background:var(--yuzu);border-radius:8px;outline:6px solid var(--yuzu)}
+.refs .community li{text-indent:0;padding:14px 16px;border:2px solid var(--anko);border-radius:16px;background:#fff}
+.refs .community b{font-family:var(--puff);font-weight:600}
+.refs a{word-break:break-word}
+.foot{border-top:var(--line);margin-top:64px;padding-top:28px;padding-bottom:150px;display:flex;flex-wrap:wrap;gap:14px 40px;align-items:baseline;justify-content:space-between;font-size:1rem}
+.foot b{font:650 1.2rem/1 var(--puff)}
 .foot nav{display:flex;gap:22px;flex-wrap:wrap}
-.foot a{color:var(--milk)}
+.foot .quiet{color:var(--soft)}
 
 /* smaller screens */
 @media (max-width:1040px){
   .steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 22px}
   .lockers,.more{grid-template-columns:minmax(0,1fr)}
-  .lockers{max-width:520px}
-  .more{max-width:520px}
+  .lockers,.more{max-width:520px}
+  .uses{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .uses li,.uses li:nth-child(4){grid-column:auto}
 }
 @media (max-width:900px){
   .top nav{display:none}
   .top .btn{margin-left:auto}
-  .hero .grid,.roll .grid,.about .grid{grid-template-columns:minmax(0,1fr)}
+  .hero .grid,.roll .grid,.why .top-row,.next,.refs .cols{grid-template-columns:minmax(0,1fr)}
   .hero .grid{grid-template-areas:"h" "w" "f";padding-bottom:84px}
   .hero .words{padding-bottom:0}
-  .hero .lede{margin-top:18px}
-  .frame{margin:36px 0 0}
+  .preview{margin:36px 0 0}
   .roll .stage{order:2}
-  .track{grid-template-columns:minmax(0,1fr);margin-top:40px}
-  .track::before,.track::after{display:none}
-  .track li{grid-template-columns:36px minmax(0,1fr);column-gap:16px;justify-items:start;align-items:start;text-align:left;padding:0 0 30px}
-  .track li::before{content:"";position:absolute;left:16px;top:6px;bottom:-6px;border-left:4px solid var(--anko)}
-  .track li.now::before{bottom:auto;height:172px}
-  .track li.now::after{content:"";position:absolute;left:16px;top:172px;bottom:-6px;border-left:4px dashed var(--anko)}
-  .track li:last-child::before{display:none}
-  .track .spot{display:none}
-  .track li.now .spot{display:flex;flex-direction:column;align-items:flex-start;grid-column:2;grid-row:1;height:auto;margin-bottom:6px}
-  .track .dot{grid-column:1;grid-row:2;justify-self:center;margin:0}
-  .track li.now .dot{margin:-4px 0 0}
-  .track .when{grid-column:2;grid-row:2;margin-top:0}
-  .track .what{grid-column:2;grid-row:3;max-width:none}
+  .why .top-row{gap:16px}
+}
+@media (max-width:700px){
+  .fields,.badges,.uses{grid-template-columns:minmax(0,1fr)}
+  .fields{gap:96px}
+  .badges{gap:130px}
 }
 @media (max-width:560px){
   body{font-size:1.06rem}
@@ -267,18 +317,19 @@ p{margin:0;text-wrap:pretty}
   .brand span span{display:none}
   .steps{grid-template-columns:minmax(0,1fr)}
   .dials{gap:3px;padding:10px;height:120px}
-  .frame{box-shadow:8px 8px 0 var(--anko);padding:8px}
-  .roll .grid,.how .inner,.deliver .inner{padding-bottom:120px}
-  .screen{margin:28px -20px 0;border-width:3px 0;border-radius:0;box-shadow:none}
-  .screen iframe{height:max(560px,80vh)}
+  .preview{box-shadow:8px 8px 0 var(--anko);padding:16px}
+  .roll .grid,.how .inner,.deliver .inner,.inner{padding-bottom:120px}
+  .plaza{height:190px}
+  .plaza .dweller.back{display:none}
+  .plaza .dweller{transform:scale(.85);transform-origin:50% 100%}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   .walker{animation:none;transform:translateX(var(--x))}
-  .walker .bob,.standing,.walker .spark,.pips i.next,.zz span{animation:none}
+  .walker .bob,.walker .spark,.pips i.next,.zz span{animation:none}
   .zz span:first-child{opacity:1}
-  .big.pop{animation:none}
-  .dial::after{transition:none}
+  .big.pop,.rig.arrive svg{animation:none}
+  .dial::after,.rig,.rig svg{transition:none}
 }
 </style>
 </head>
@@ -288,13 +339,13 @@ p{margin:0;text-wrap:pretty}
   <div class="wrap">
     <a class="brand" href="#main"><img src="favicon.svg" alt=""><span>Cute Studies <span>of Mahean</span></span></a>
     <nav aria-label="Sections">
-      <a href="#play">Play</a>
+      <a href="#why">Why</a>
       <a href="#how">How it works</a>
       <a href="#deliverables">Deliverables</a>
-      <a href="#status">Where it stands</a>
+      <a href="#uses">What it is for</a>
       <a href="#about">About</a>
     </nav>
-    <a class="btn yuzu small" href="#play">Play Mochi</a>
+    <a class="btn yuzu small" href="play/?demo" target="_blank" rel="noopener">Play Mochi</a>
   </div>
 </header>
 
@@ -303,34 +354,62 @@ p{margin:0;text-wrap:pretty}
   <div class="wrap grid">
     <h1 id="title">What makes a machine cute?</h1>
     <div class="words">
+      <p class="by">A Capstone project at Minerva University by Mahean (M27), advised by Prof. Engin Volkan.</p>
       <p class="lede">Mochi is a breeding game. You pick between two small machines, and the workshop breeds new ones from your picks until you find the one you would keep. Every pick is a small piece of evidence about what makes a machine cute.</p>
       <div class="actions">
-        <a class="btn yuzu" href="#play">Play Mochi</a>
-        <a class="btn" href="#deliverables">See the deliverables</a>
+        <a class="btn yuzu" href="play/?demo" target="_blank" rel="noopener">Play Mochi</a>
+        <a class="btn" href="#why">Why it matters</a>
       </div>
       <p class="fine">A run takes about 5 minutes. Demo picks are kept apart from the study.</p>
     </div>
-    <figure class="frame">
-      <a href="#play" aria-label="Play Mochi on this page"><img src="img/workshop.webp" width="1600" height="1000" alt="The Mochi workshop. Two machines stand on test rigs under the question: Which would you rather have at home? Between them, the parts vault."></a>
-    </figure>
+    <a class="preview" href="play/?demo" target="_blank" rel="noopener" aria-label="Play Mochi. Opens the game in a new tab.">
+      <span class="sign" id="pvSign" aria-hidden="true">Which would you rather have at home?</span>
+      <span class="rigs" aria-hidden="true"><span class="rig" id="pvA"></span><span class="or">or</span><span class="rig" id="pvB"></span></span>
+      <span class="go">Play Mochi</span>
+    </a>
   </div>
   <div class="parade" data-count="9" data-size="128" data-dur="54" data-kept="4" aria-hidden="true"></div>
 </section>
 
-<section class="band dark play" id="play" aria-labelledby="playTitle">
+<section class="band why" id="why" aria-labelledby="whyTitle">
   <div class="wrap inner">
-    <div class="playhead">
-      <div>
-        <h2 id="playTitle">Play Mochi here</h2>
-        <p>This is the game exactly as players see it, in demo mode. Your browser gets its own code, and your picks are kept apart from the study.</p>
+    <div class="top-row">
+      <h2 id="whyTitle">Why study cute machines?</h2>
+      <div class="copy">
+        <p class="big">Robots, AI agents and companion apps are moving into homes, phones and daily routines. Often the first thing people judge about a machine is how it looks.</p>
+        <p>If machines are going to live among us, their form has to be designed for people, and that design should rest on evidence, not only on taste. There is a balance to find. A machine that looks almost human can feel eerie, which Masahiro Mori called the uncanny valley, and he advised designers to aim for a form that is pleasant without trying to pass as human (<a class="cite" href="#r-mori">Mori, 1970/2012</a>). Cute is one such form.</p>
+        <p>Cuteness also needs care, because it can win a trust that a machine has not earned (<a class="cite" href="#r-lacey">Lacey &amp; Caudwell, 2019</a>). Knowing what makes a machine appealing lets designers use that power openly, and lets everyone else recognise it.</p>
       </div>
-      <a class="btn yuzu small" href="play/?demo" target="_blank" rel="noopener">Open it full screen</a>
     </div>
-    <div class="screen"><iframe src="play/?demo" title="Mochi, the game" loading="lazy"></iframe></div>
+    <h3 class="sub">Where Cute Studies comes from</h3>
+    <p class="subline">Cute Studies is an interdisciplinary field. Mochi stands where four of its roots meet, and borrows something from each.</p>
+    <ul class="fields">
+      <li class="field" style="--c:var(--sakura)"><div class="peek" data-peek="1"></div>
+        <h3>Ethology and psychology</h3>
+        <p>Konrad Lorenz described the baby schema, a set of infant features that draws care (<a class="cite" href="#r-lorenz">Lorenz, 1943</a>). Later studies measured its effect on how cute a face looks and on the brain (<a class="cite" href="#r-glocker">Glocker et al., 2009</a>; <a class="cite" href="#r-kringelbach">Kringelbach et al., 2016</a>), and Japanese researchers built a science of kawaii (<a class="cite" href="#r-nittono">Nittono, 2016</a>).</p>
+        <span class="gives">Mochi takes: features that can be measured.</span>
+      </li>
+      <li class="field" style="--c:var(--yuzu)"><div class="peek" data-peek="2"></div>
+        <h3>Cultural studies</h3>
+        <p>Cute Studies was launched as a field in a 2016 journal issue edited by Joshua Paul Dale (<a class="cite" href="#r-dale16">Dale, 2016</a>), who later traced how cuteness spread around the world (<a class="cite" href="#r-dale23">Dale, 2023</a>). Courses such as Erica Kanesaka's at Emory University now teach it. It is big business too: the mascot Kumamon earned about $1 billion in 2015 (<a class="cite" href="#r-steinberg">Steinberg, 2016</a>).</p>
+        <span class="gives">Mochi takes: why cute matters to people.</span>
+      </li>
+      <li class="field" style="--c:var(--ramune)"><div class="peek" data-peek="3"></div>
+        <h3>Robotics and human-robot interaction</h3>
+        <p>Researchers measure how people see robots (<a class="cite" href="#r-bartneck">Bartneck et al., 2009</a>; <a class="cite" href="#r-carpinella">Carpinella et al., 2017</a>) and map the design space of robot faces (<a class="cite" href="#r-kalegina">Kalegina et al., 2018</a>). Engineers in Japan treat kawaii as something to measure and build (<a class="cite" href="#r-ohkura">Ohkura, 2019</a>).</p>
+        <span class="gives">Mochi takes: the parts of a machine's face and body.</span>
+      </li>
+      <li class="field" style="--c:var(--matcha)"><div class="peek" data-peek="4"></div>
+        <h3>Design and computation</h3>
+        <p>People can breed designs simply by choosing between them, as thousands did in Picbreeder (<a class="cite" href="#r-secretan">Secretan et al., 2011</a>). Quality-diversity search keeps a wide range alive (<a class="cite" href="#r-mouret">Mouret &amp; Clune, 2015</a>), and a paired-choice model turns picks into numbers (<a class="cite" href="#r-bradley">Bradley &amp; Terry, 1952</a>).</p>
+        <span class="gives">Mochi takes: the breeding loop and the model.</span>
+      </li>
+    </ul>
   </div>
+  <div class="parade" data-count="6" data-size="96" data-dur="66" aria-hidden="true"></div>
 </section>
 
-<section class="band roll" id="dials" aria-labelledby="dialsTitle">
+<section class="band kinako roll" id="dials" aria-labelledby="dialsTitle">
   <div class="wrap grid">
     <div class="stage">
       <div class="disc"><button class="big" id="big" type="button" aria-label="Roll the dials for a new machine"></button></div>
@@ -343,6 +422,7 @@ p{margin:0;text-wrap:pretty}
       <div class="dials" id="dialStrip" role="img" aria-label="The 28 dial settings of the machine shown, as bars from 0 to 1."></div>
       <p class="readout" id="readout">Point at a dial to read it.</p>
       <ul class="key" id="dialKey"></ul>
+      <p class="sources">The dials follow features named in research on infant faces (<a class="cite" href="#r-lorenz">Lorenz, 1943</a>; <a class="cite" href="#r-glocker">Glocker et al., 2009</a>) and on robot faces (<a class="cite" href="#r-kalegina">Kalegina et al., 2018</a>). Each machine is drawn from its 28 numbers alone, so any machine can be rebuilt exactly, and the game learns from picks with a paired-choice model (<a class="cite" href="#r-bradley">Bradley &amp; Terry, 1952</a>).</p>
     </div>
   </div>
   <div class="parade" data-count="5" data-size="92" data-dur="70" data-dir="left" aria-hidden="true"></div>
@@ -374,7 +454,7 @@ p{margin:0;text-wrap:pretty}
           <h3>Mochi, the game</h3>
           <p>The breeding game used in the study, with its open-source code, its tests and a simulation of players.</p>
           <div class="row">
-            <a class="btn yuzu small" href="#play">Play Mochi</a>
+            <a class="btn yuzu small" href="play/?demo" target="_blank" rel="noopener">Play Mochi</a>
             <a class="btn small" href="https://github.com/mahean888-art/mochi" target="_blank" rel="noopener">Read the code</a>
           </div>
           <span class="state">Open</span>
@@ -398,54 +478,127 @@ p{margin:0;text-wrap:pretty}
       </li>
     </ol>
     <ul class="more">
-      <li><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="4" width="24" height="32" rx="4" fill="#FAFAFF" stroke="#3A2230" stroke-width="3"/><path d="M14 13h12M14 19h12M14 25h7" stroke="#3A2230" stroke-width="3" stroke-linecap="round"/></svg><div><b>Final Capstone report</b><span>Spring 2027</span></div></li>
-      <li><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="7" width="34" height="26" rx="6" fill="#FAFAFF" stroke="#3A2230" stroke-width="3"/><path d="M17 14v12l10-6z" fill="#3A2230"/></svg><div><b>Defense video</b><span>Spring 2027</span></div></li>
-      <li><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="9" width="34" height="23" rx="4" fill="#FAFAFF" stroke="#3A2230" stroke-width="3"/><path d="M4 11l16 12 16-12" fill="none" stroke="#3A2230" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="23" r="5" fill="#FFD84A" stroke="#3A2230" stroke-width="2.5"/></svg><div><b>Pre-registration</b><span>Sealed until the study closes, so that players are not told what is expected.</span></div></li>
+      <li><svg viewBox="0 0 52 52" aria-hidden="true"><path d="M12 6h20l10 10v28a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3z" fill="#FAFAFF" stroke="#3A2230" stroke-width="3" stroke-linejoin="round"/><path d="M32 6v10h10" fill="#F9E7C3" stroke="#3A2230" stroke-width="3" stroke-linejoin="round"/><path d="M16 15h9M16 21h15" stroke="#3A2230" stroke-width="2.5" stroke-linecap="round" opacity=".45"/><ellipse cx="20" cy="32" rx="2.4" ry="3" fill="#3A2230"/><ellipse cx="32" cy="32" rx="2.4" ry="3" fill="#3A2230"/><ellipse cx="15.5" cy="37.5" rx="3" ry="1.8" fill="#FF7FA3" opacity=".75"/><ellipse cx="36.5" cy="37.5" rx="3" ry="1.8" fill="#FF7FA3" opacity=".75"/><path d="M23 37.5q3 3 6 0" fill="none" stroke="#3A2230" stroke-width="2.2" stroke-linecap="round"/></svg><div><b>Final Capstone report</b><span>Spring 2027</span></div></li>
+      <li><svg viewBox="0 0 52 52" aria-hidden="true"><path d="M18 5l8 8 8-8" fill="none" stroke="#3A2230" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 42v5M37 42v5" stroke="#3A2230" stroke-width="3" stroke-linecap="round"/><rect x="4" y="13" width="44" height="30" rx="10" fill="#8FD3F0" stroke="#3A2230" stroke-width="3"/><rect x="10" y="18" width="32" height="20" rx="6" fill="#FAFAFF" stroke="#3A2230" stroke-width="2.5"/><path d="M23 22.5v11l9-5.5z" fill="#FFD84A" stroke="#3A2230" stroke-width="2.2" stroke-linejoin="round"/></svg><div><b>Defense video</b><span>Spring 2027</span></div></li>
+      <li><svg viewBox="0 0 52 52" aria-hidden="true"><rect x="4" y="15" width="44" height="31" rx="8" fill="#FAFAFF" stroke="#3A2230" stroke-width="3"/><path d="M7 18l19 13 19-13" fill="none" stroke="#3A2230" stroke-width="3" stroke-linejoin="round"/><path d="M26 40c-4.5-3-7.5-5.4-7.5-8.4a3.7 3.7 0 0 1 7.5-1.2 3.7 3.7 0 0 1 7.5 1.2c0 3-3 5.4-7.5 8.4z" fill="#FFB7C9" stroke="#3A2230" stroke-width="2.4" stroke-linejoin="round"/><path d="M38 3h7l-7 7h7" fill="none" stroke="#3A2230" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Pre-registration</b><span>Sealed until the study closes, so that players are not told what is expected.</span></div></li>
     </ul>
   </div>
   <div class="parade" data-count="5" data-size="96" data-dur="66" data-dir="left" aria-hidden="true"></div>
 </section>
 
-<section class="band status" id="status" aria-labelledby="statusTitle">
+<section class="band momo" id="uses" aria-labelledby="usesTitle">
   <div class="wrap inner">
-    <h2 id="statusTitle">Where it stands</h2>
-    <ol class="track">
-      <li><div class="spot"></div><span class="dot"></span><p class="when">Fall 2026</p><p class="what">The game is built</p></li>
-      <li><div class="spot"></div><span class="dot"></span><p class="when">December 2026</p><p class="what">Ethics approval from the Minerva University IRB</p></li>
-      <li><div class="spot"></div><span class="dot"></span><p class="when">8 December 2026</p><p class="what">Design frozen at engine version 2.3.0</p></li>
-      <li class="now"><div class="spot"><span class="flag">Now</span><div class="standing" id="nowMachine"></div></div><span class="dot"></span><p class="when">December 2026</p><p class="what">The study is open</p></li>
-      <li class="later"><div class="spot"></div><span class="dot"></span><p class="when">Spring 2027</p><p class="what">Results, the paper and the bestiary</p></li>
-    </ol>
+    <h2 id="usesTitle">What the results are for</h2>
+    <p class="intro">The model and the bestiary are meant as a starting point for anyone who gives a machine a face or a body. Instead of a blank page and many rounds of guessing, a designer can start from what many people chose, and spend their time on what is new.</p>
+    <ul class="uses">
+      <li style="--c:var(--sakura)"><span class="disc" data-use="1"></span><h3>AI agents and companion apps</h3><p>An agent that people talk to every day needs a face they are glad to see. The guide gives its avatar a tested first draft.</p></li>
+      <li style="--c:var(--ramune)"><span class="disc" data-use="2"></span><h3>Personal and home robots</h3><p>A robot in a kitchen or a living room has to feel welcome without pretending to be human. The model shows which features move that judgement, and how strongly.</p></li>
+      <li style="--c:var(--matcha)"><span class="disc" data-use="3"></span><h3>Care and learning</h3><p>Robots and apps for children, older adults and classrooms can start from forms people already prefer, then be tested with the people they serve.</p></li>
+      <li style="--c:var(--yuzu)"><span class="disc" data-use="4"></span><h3>Designers and studios</h3><p>Fewer drafts and faster agreement: the bestiary shows which machines people kept and why, in terms a designer can use.</p></li>
+      <li style="--c:var(--ube)"><span class="disc" data-use="5"></span><h3>Researchers</h3><p>The game, the code and the data are open. Another team can rerun the study with other people, other cultures or other questions.</p></li>
+    </ul>
+    <div class="next">
+      <h3 class="nexthead">What comes next</h3>
+      <div class="soon">
+        <span class="when">Spring 2027</span>
+        <h4>Results open here</h4>
+        <p>When the study closes, lockers 2 and 3 open:</p>
+        <ul><li>the preference model and the four-page paper</li><li>the open dataset</li><li>the bestiary</li><li>the pre-registration, unsealed</li></ul>
+        <div class="naps" aria-hidden="true"><span class="nap" data-nap></span><span class="nap" data-nap></span><div class="zz"><span>z</span><span>z</span><span>z</span></div></div>
+      </div>
+      <div class="square">
+        <span class="when">An idea for after the Capstone</span>
+        <h4>Mochi Square</h4>
+        <p>A digital town square for Minervans: current students, alumni and the classes still to come. Each person breeds a machine of their own, and it lives in the square beside everyone else's.</p>
+        <div class="plaza" id="plaza" aria-hidden="true"><span class="sign">Mochi Square</span></div>
+        <ul class="goal">
+          <li>A place to meet: find a classmate's machine, or one from a class before yours.</li>
+          <li>A welcome: each new class adds its machines to the ones already there.</li>
+          <li>A study that keeps going: picks from many classes and the cities Minervans live in.</li>
+        </ul>
+      </div>
+    </div>
   </div>
+  <div class="parade" data-count="5" data-size="96" data-dur="60" aria-hidden="true"></div>
 </section>
 
-<section class="band dark about" id="about" aria-labelledby="aboutTitle">
-  <div class="wrap grid">
-    <div>
+<section class="band ube about" id="about" aria-labelledby="aboutTitle">
+  <div class="wrap inner">
+    <div class="copy">
       <h2 id="aboutTitle">About the project</h2>
       <p>Cute Studies of Mahean is the home of a Capstone project at Minerva University. It turns the question of how to make robots cuter into one that anyone can answer in a second: of these two machines, which would you rather have?</p>
       <p>Each answer is a small piece of evidence. Together they become a model of what people prefer in a machine's form, a paper, an open dataset and a bestiary that designers can use.</p>
     </div>
-    <div class="badge">
-      <div class="me" id="meMachine"></div>
-      <h3>Mahean (M27)</h3>
-      <dl>
-        <div><dt>Capstone</dt><dd>Computational Sciences, Minerva University</dd></div>
-        <div><dt>Advisor</dt><dd>Prof. Engin Volkan</dd></div>
-        <div><dt>Contact</dt><dd><a href="mailto:hasan@uni.minerva.edu">hasan@uni.minerva.edu</a></dd></div>
-      </dl>
-      <small>The machine on this card is drawn from the letters of the name.</small>
+    <div class="badges">
+      <div class="badge" style="--c:var(--yuzu);--r:-2deg">
+        <div class="me" data-name="Mahean (M27)"></div>
+        <h3>Mahean (M27)</h3>
+        <p class="role">Student researcher</p>
+        <dl>
+          <div><dt>Capstone</dt><dd>Computational Sciences, Minerva University</dd></div>
+          <div><dt>Contact</dt><dd><a href="mailto:hasan@uni.minerva.edu">hasan@uni.minerva.edu</a></dd></div>
+        </dl>
+      </div>
+      <div class="badge" style="--c:var(--sakura);--r:2deg">
+        <div class="me" data-name="Prof. Engin Volkan"></div>
+        <h3>Prof. Engin Volkan</h3>
+        <p class="role">Advisor and Primary Investigator</p>
+        <dl>
+          <div><dt>Minerva University</dt><dd>Professor, College of Computational Sciences and College of Business</dd></div>
+        </dl>
+      </div>
     </div>
+    <p class="made">Each machine above is drawn from the letters of the name on its card.</p>
   </div>
-  <div class="wrap">
+  <div class="parade left" data-count="5" data-size="96" data-dur="64" aria-hidden="true"></div>
+</section>
+
+<section class="band refs" id="references" aria-labelledby="refsTitle">
+  <div class="wrap inner">
+    <h2 id="refsTitle">References</h2>
+    <div class="cols">
+      <div>
+        <h3>This project draws on</h3>
+        <ol>
+          <li id="r-bartneck">Bartneck, C., Kulić, D., Croft, E., &amp; Zoghbi, S. (2009). Measurement instruments for the anthropomorphism, animacy, likeability, perceived intelligence, and perceived safety of robots. <i>International Journal of Social Robotics, 1</i>(1), 71-81. <a href="https://doi.org/10.1007/s12369-008-0001-3">doi.org/10.1007/s12369-008-0001-3</a></li>
+          <li id="r-bradley">Bradley, R. A., &amp; Terry, M. E. (1952). Rank analysis of incomplete block designs: I. The method of paired comparisons. <i>Biometrika, 39</i>(3/4), 324-345. <a href="https://doi.org/10.2307/2334029">doi.org/10.2307/2334029</a></li>
+          <li id="r-carpinella">Carpinella, C. M., Wyman, A. B., Perez, M. A., &amp; Stroessner, S. J. (2017). The Robotic Social Attributes Scale (RoSAS): Development and validation. In <i>Proceedings of the 2017 ACM/IEEE International Conference on Human-Robot Interaction</i> (pp. 254-262). ACM. <a href="https://doi.org/10.1145/2909824.3020208">doi.org/10.1145/2909824.3020208</a></li>
+          <li id="r-dale16">Dale, J. P. (2016). Cute studies: An emerging field. <i>East Asian Journal of Popular Culture, 2</i>(1), 5-13.</li>
+          <li id="r-dale17">Dale, J. P. (2017). The appeal of the cute object: Desire, domestication, and agency. In J. P. Dale, J. Goggin, J. Leyda, A. P. McIntyre, &amp; D. Negra (Eds.), <i>The aesthetics and affects of cuteness</i> (pp. 35-55). Routledge.</li>
+          <li id="r-dale23">Dale, J. P. (2023). <i>Irresistible: How cuteness wired our brains and conquered the world</i>. Profile Books.</li>
+          <li id="r-glocker">Glocker, M. L., Langleben, D. D., Ruparel, K., Loughead, J. W., Gur, R. C., &amp; Sachser, N. (2009). Baby schema in infant faces induces cuteness perception and motivation for caretaking in adults. <i>Ethology, 115</i>(3), 257-263. <a href="https://doi.org/10.1111/j.1439-0310.2008.01603.x">doi.org/10.1111/j.1439-0310.2008.01603.x</a></li>
+          <li id="r-kalegina">Kalegina, A., Schroeder, G., Allchin, A., Berlin, K., &amp; Cakmak, M. (2018). Characterizing the design space of rendered robot faces. In <i>Proceedings of the 2018 ACM/IEEE International Conference on Human-Robot Interaction</i> (pp. 96-104). ACM. <a href="https://doi.org/10.1145/3171221.3171286">doi.org/10.1145/3171221.3171286</a></li>
+          <li id="r-kringelbach">Kringelbach, M. L., Stark, E. A., Alexander, C., Bornstein, M. H., &amp; Stein, A. (2016). On cuteness: Unlocking the parental brain and beyond. <i>Trends in Cognitive Sciences, 20</i>(7), 545-558. <a href="https://doi.org/10.1016/j.tics.2016.05.003">doi.org/10.1016/j.tics.2016.05.003</a></li>
+          <li id="r-lacey">Lacey, C., &amp; Caudwell, C. (2019). Cuteness as a "dark pattern" in home robots. In <i>2019 14th ACM/IEEE International Conference on Human-Robot Interaction (HRI)</i>. IEEE. <a href="https://doi.org/10.1109/HRI.2019.8673274">doi.org/10.1109/HRI.2019.8673274</a></li>
+          <li id="r-lorenz">Lorenz, K. (1943). Die angeborenen Formen möglicher Erfahrung. <i>Zeitschrift für Tierpsychologie, 5</i>(2), 235-409. <a href="https://doi.org/10.1111/j.1439-0310.1943.tb00655.x">doi.org/10.1111/j.1439-0310.1943.tb00655.x</a></li>
+          <li id="r-mori">Mori, M. (2012). The uncanny valley (K. F. MacDorman &amp; N. Kageki, Trans.). <i>IEEE Robotics &amp; Automation Magazine, 19</i>(2), 98-100. Original work published 1970. <a href="https://doi.org/10.1109/MRA.2012.2192811">doi.org/10.1109/MRA.2012.2192811</a></li>
+          <li id="r-mouret">Mouret, J.-B., &amp; Clune, J. (2015). <i>Illuminating search spaces by mapping elites</i> (arXiv:1504.04909). arXiv. <a href="https://doi.org/10.48550/arXiv.1504.04909">doi.org/10.48550/arXiv.1504.04909</a></li>
+          <li id="r-nittono">Nittono, H. (2016). The two-layer model of "kawaii": A behavioural science framework for understanding kawaii and cuteness. <i>East Asian Journal of Popular Culture, 2</i>(1), 79-95. <a href="https://doi.org/10.1386/eapc.2.1.79_1">doi.org/10.1386/eapc.2.1.79_1</a></li>
+          <li id="r-ohkura">Ohkura, M. (Ed.). (2019). <i>Kawaii engineering: Measurements, evaluations, and applications of attractiveness</i>. Springer. <a href="https://doi.org/10.1007/978-981-13-7964-2">doi.org/10.1007/978-981-13-7964-2</a></li>
+          <li id="r-secretan">Secretan, J., Beato, N., D'Ambrosio, D. B., Rodriguez, A., Campbell, A., Folsom-Kovarik, J. T., &amp; Stanley, K. O. (2011). Picbreeder: A case study in collaborative evolutionary exploration of design space. <i>Evolutionary Computation, 19</i>(3), 373-403.</li>
+          <li id="r-steinberg">Steinberg, N. (2016, July 24). The emerging field of cute studies can help us understand the dark side of adorableness. <i>Quartz</i>. <a href="https://qz.com/740598/the-emerging-field-of-cute-studies-can-help-us-understand-the-dark-side-of-adorableness">qz.com</a></li>
+        </ol>
+      </div>
+      <div>
+        <h3>From the Cute Studies community</h3>
+        <ul class="community">
+          <li><b>Cute Studies portal</b><br>Joshua Paul Dale, Chuo University. <a href="https://cutestudies.org">cutestudies.org</a></li>
+          <li><b>Cute Studies at Emory University</b><br>Erica Kanesaka's course and its students' Compendium of cute characters, objects and sub-aesthetics. <a href="https://www.cutestudies.com">cutestudies.com</a></li>
+          <li><b>The Aesthetics and Affects of Cuteness</b><br>Dale, Goggin, Leyda, McIntyre and Negra (Eds.), Routledge, 2017.</li>
+          <li><b>Aww-Struck: Creative and Critical Approaches to Cuteness</b><br>Caroline Harris and Isabel Galleymore.</li>
+          <li><b>Kawaii in Japan &amp; Beyond: Theory &amp; Praxis</b><br>Joshua Paul Dale, Megan Catherine Rose, Erica Kanesaka, Patrick W. Galbraith and Georgia Thomas-Parr.</li>
+          <li><b>Global Kawaii Association</b><br>Haruka Kurebayashi, Rei Saionji and Megan Catherine Rose.</li>
+        </ul>
+      </div>
+    </div>
     <footer class="foot">
       <p><b>Cute Studies of Mahean</b><br>A Capstone project at Minerva University, 2026 to 2027.</p>
       <nav aria-label="Links">
-        <a href="#play">Play Mochi</a>
+        <a href="play/?demo" target="_blank" rel="noopener">Play Mochi</a>
         <a href="https://github.com/mahean888-art/mochi" target="_blank" rel="noopener">Code on GitHub</a>
         <a href="mailto:hasan@uni.minerva.edu">Email</a>
       </nav>
-      <p>No cookies and no tracking.</p>
+      <p class="quiet">No cookies and no tracking.</p>
     </footer>
   </div>
   <div class="parade" data-count="6" data-size="96" data-dur="64" aria-hidden="true"></div>
@@ -537,6 +690,7 @@ if ("IntersectionObserver" in window) {
   document.querySelectorAll(".band").forEach((b) => io.observe(b));
 }
 
+
 // ---- roll the dials
 const GROUPS = [
   ["head", "Head", "#FF8FAE"], ["ears", "Ears", "#F7A35C"], ["eyes", "Eyes", "#5FB8E0"], ["face", "Face", "#B48CE8"],
@@ -594,15 +748,45 @@ document.getElementById("picSort").innerHTML = `${draw(sortA, 98)}<span class="o
 const pa = fresh(), pb = fresh();
 const child = pa.map((v, i) => Math.min(1, Math.max(0, (rng() < 0.5 ? v : pb[i]) + (rng() < 0.35 ? 0.11 * normal(rng) : 0))));
 document.getElementById("picBuild").innerHTML = `<div class="parents">${draw(pa, 82)}<span class="plus">+</span>${draw(pb, 82)}</div><svg class="arrow" viewBox="0 0 26 20" aria-hidden="true"><path d="M13 2v13M6 9l7 7 7-7" fill="none" stroke="#3A2230" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>${draw(child, 104)}`;
-document.getElementById("picTest").innerHTML = `${draw(fresh(), 140)}<div class="pips" aria-hidden="true"><i></i><i></i><i class="next"></i></div>`;
+document.getElementById("picTest").innerHTML = `${draw(fresh(), 124)}<div class="pips" aria-hidden="true"><i></i><i></i><i class="next"></i></div>`;
 const keep = fresh();
 document.getElementById("picKeep").innerHTML = `<div class="card">${draw(keep, 112)}<b>${creatureName(keep)}</b><div class="chips"><span>Yes</span><span>Keep looking</span></div></div>`;
 
-// ---- lockers, the machine that stands at "now", and the card
+
+// ---- the live preview in the first screen: a duel that picks by itself
+const QUESTIONS_SHOWN = ["Which would you rather have at home?", "Which would you trust?"];
+const rigs = [document.getElementById("pvA"), document.getElementById("pvB")];
+const sign = document.getElementById("pvSign");
+rigs.forEach((r) => { r.innerHTML = draw(fresh(), 180); });
+let rounds = 0, pvVisible = true;
+function pvRound() {
+  const keepSide = rng() < 0.5 ? 0 : 1, other = 1 - keepSide;
+  rigs[keepSide].classList.add("picked");
+  rigs[other].classList.add("leave");
+  setTimeout(() => {
+    rigs[keepSide].classList.remove("picked");
+    rigs[other].classList.remove("leave");
+    rigs[other].innerHTML = draw(fresh(), 180);
+    rigs[other].classList.add("arrive");
+    setTimeout(() => rigs[other].classList.remove("arrive"), 520);
+    if (++rounds % 4 === 0) {
+      sign.classList.add("fade");
+      setTimeout(() => { sign.textContent = QUESTIONS_SHOWN[(rounds / 4) % 2]; sign.classList.remove("fade"); }, 300);
+    }
+  }, 1150);
+}
+if ("IntersectionObserver" in window) new IntersectionObserver((e) => { pvVisible = e[0].isIntersecting; }).observe(document.querySelector(".preview"));
+setInterval(() => { if (pvVisible && !document.hidden && !reduce.matches) pvRound(); }, 2700);
+
+// ---- lockers, the fields, the uses, the square and the cards
 document.getElementById("lockerMachine").innerHTML = draw(fresh(), 160);
-document.querySelectorAll("[data-sleeper]").forEach((el) => { el.innerHTML = draw(sleepy(fresh()), 190); });
-document.getElementById("nowMachine").innerHTML = draw(fresh(), 118);
-document.getElementById("meMachine").innerHTML = draw(randomGenome(rngFor("Mahean (M27)")), 190);
+document.querySelectorAll("[data-sleeper], [data-nap]").forEach((el) => { el.innerHTML = draw(sleepy(fresh()), 190); });
+document.querySelectorAll("[data-peek], [data-use]").forEach((el) => { el.innerHTML = draw(fresh(), 124); });
+document.querySelectorAll(".badge .me").forEach((el) => { el.innerHTML = draw(randomGenome(rngFor(el.dataset.name)), 180); });
+// Mochi Square: a small crowd, each machine tagged with a Minerva class
+const plaza = document.getElementById("plaza");
+const crowd = [["M23", 12, 78], ["M24", 23, 62], ["M25", 34, 80], ["M26", 45, 60], ["M27", 56, 82], ["M28", 67, 58], ["M29", 78, 80], ["M30", 89, 62]];
+plaza.insertAdjacentHTML("beforeend", crowd.map(([tag, x, y]) => `<span class="dweller${tag === "M27" ? " you" : ""}${y > 70 ? "" : " back"}" style="--w:${y > 70 ? 76 : 66}px;left:calc(${x}% - ${y > 70 ? 38 : 33}px);bottom:${y > 70 ? 8 : 52}px;z-index:${y > 70 ? 2 : 1}">${draw(fresh(), 76)}<span>${tag}</span></span>`).join(""));
 })();
 </script>
 </body>
