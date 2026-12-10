@@ -123,18 +123,27 @@ p{margin:0;text-wrap:pretty}
 .preview .go{font:600 1rem/1 var(--puff);background:var(--yuzu);border:var(--line);border-radius:999px;padding:.6em 1.1em;box-shadow:0 4px 0 var(--anko)}
 
 /* why */
-.why .top-row{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(28px,5vw,72px);align-items:start}
-.why .copy p+p{margin-top:16px}
-.why .copy .big{font-size:1.32rem;line-height:1.5;font-weight:500}
-.why .sub{margin-top:clamp(56px,7vw,88px);font-size:clamp(1.7rem,3vw,2.4rem)}
-.why .subline{margin-top:12px;font-size:1.12rem;max-width:40em}
-.fields{list-style:none;margin:84px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:96px 26px}
+.why .top-row{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(32px,6vw,88px);align-items:end}
+.why .whylede{margin-top:20px;font-size:1.3rem;line-height:1.5;font-weight:500;max-width:22em}
+.speaker{width:210px;height:210px;margin:26px 0 0 auto;transform-origin:50% 92%;animation:waddle 1.1s ease-in-out infinite alternate}
+.speaker svg{width:100%;height:100%;overflow:visible}
+.bubbles{list-style:none;margin:0;padding:0;display:grid;gap:22px}
+.bubbles li{position:relative;background:var(--c);border:var(--line);border-radius:28px;padding:20px 26px 22px;box-shadow:6px 6px 0 var(--anko)}
+.bubbles li:nth-child(2){margin-left:clamp(0px,4vw,48px)}
+.bubbles li::before{content:"";position:absolute;left:-12px;top:30px;width:20px;height:20px;background:var(--c);border-left:var(--line);border-bottom:var(--line);transform:rotate(45deg)}
+.bubbles b{display:block;font:650 1.3rem/1.15 var(--puff)}
+.bubbles p{margin-top:8px;font-size:1.04rem}
+.why .sub{margin-top:clamp(80px,9vw,120px);font-size:clamp(1.8rem,3.2vw,2.6rem);text-align:center}
+.why .subline{margin:14px auto 0;font-size:1.12rem;max-width:34em;text-align:center}
+.fields{list-style:none;margin:96px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:104px 30px}
 .field{position:relative;background:var(--c);border:var(--line);border-radius:26px;padding:74px 28px 28px;box-shadow:8px 8px 0 var(--anko)}
-.field .peek{position:absolute;left:24px;top:-78px;width:124px;height:124px}
+.field .peek{position:absolute;left:24px;top:-80px;width:124px;height:124px}
+.field:nth-child(even) .peek{left:auto;right:24px}
+.field:nth-child(even){transform:translateY(28px)}
 .field .peek svg{width:100%;height:100%;overflow:visible}
 .field h3{font-size:1.55rem}
 .field p{margin-top:10px;font-size:1.04rem}
-.field .gives{display:block;margin-top:14px;font:600 .98rem/1.35 var(--puff)}
+.field .gives{display:inline-block;margin-top:16px;background:var(--milk);border:2px solid var(--anko);border-radius:999px;padding:7px 14px;font:600 .95rem/1.3 var(--puff)}
 
 /* the sources of the dials */
 .sources{margin-top:18px;font-size:1rem;max-width:34em;padding:14px 18px;border:2px dashed rgba(58,34,48,.45);border-radius:16px;background:rgba(250,250,255,.55)}
@@ -265,7 +274,8 @@ p{margin:0;text-wrap:pretty}
 .about .copy p{margin-top:16px}
 .badges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;margin-top:130px;max-width:860px}
 .badge{position:relative;background:var(--milk);border:var(--line);border-radius:26px;padding:104px 28px 28px;box-shadow:12px 12px 0 var(--c);transform:rotate(var(--r))}
-.badge .me{position:absolute;left:50%;top:-100px;width:180px;height:180px;margin-left:-90px}
+.badge .me{position:absolute;left:50%;top:-112px;width:176px;height:176px;margin-left:-88px;transform-origin:50% 95%;animation:breathe 2.4s ease-in-out infinite;animation-delay:var(--delay,0s)}
+@keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.04,.96) translateY(2px)}}
 .badge .me svg{width:100%;height:100%;overflow:visible}
 .badge h3{font-size:1.7rem;text-align:center}
 .badge .role{text-align:center;margin-top:6px;font-weight:650}
@@ -304,7 +314,11 @@ p{margin:0;text-wrap:pretty}
   .hero .words{padding-bottom:0}
   .preview{margin:36px 0 0}
   .roll .stage{order:2}
-  .why .top-row{gap:16px}
+  .why .top-row{gap:28px}
+  .speaker{width:150px;height:150px;margin:18px 0 0}
+  .bubbles li:nth-child(2){margin-left:0}
+  .bubbles li::before{left:34px;top:-12px;border-left:var(--line);border-bottom:0;border-top:var(--line);transform:rotate(45deg)}
+  .field:nth-child(even){transform:none}
 }
 @media (max-width:700px){
   .fields,.badges,.uses{grid-template-columns:minmax(0,1fr)}
@@ -326,7 +340,7 @@ p{margin:0;text-wrap:pretty}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   .walker{animation:none;transform:translateX(var(--x))}
-  .walker .bob,.walker .spark,.pips i.next,.zz span{animation:none}
+  .walker .bob,.walker .spark,.pips i.next,.zz span,.speaker,.badge .me{animation:none}
   .zz span:first-child{opacity:1}
   .big.pop,.rig.arrive svg{animation:none}
   .dial::after,.rig,.rig svg{transition:none}
@@ -374,12 +388,16 @@ p{margin:0;text-wrap:pretty}
 <section class="band why" id="why" aria-labelledby="whyTitle">
   <div class="wrap inner">
     <div class="top-row">
-      <h2 id="whyTitle">Why study cute machines?</h2>
-      <div class="copy">
-        <p class="big">Robots, AI agents and companion apps are moving into homes, phones and daily routines. Often the first thing people judge about a machine is how it looks.</p>
-        <p>If machines are going to live among us, their form has to be designed for people, and that design should rest on evidence, not only on taste. There is a balance to find. A machine that looks almost human can feel eerie, which Masahiro Mori called the uncanny valley, and he advised designers to aim for a form that is pleasant without trying to pass as human (<a class="cite" href="#r-mori">Mori, 1970/2012</a>). Cute is one such form.</p>
-        <p>Cuteness also needs care, because it can win a trust that a machine has not earned (<a class="cite" href="#r-lacey">Lacey &amp; Caudwell, 2019</a>). Knowing what makes a machine appealing lets designers use that power openly, and lets everyone else recognise it.</p>
+      <div class="whyhead">
+        <h2 id="whyTitle">Why study cute machines?</h2>
+        <p class="whylede">Robots, AI agents and companion apps are moving into homes, phones and daily routines. Often the first thing people judge about a machine is how it looks.</p>
+        <div class="speaker" id="speaker" aria-hidden="true"></div>
       </div>
+      <ul class="bubbles">
+        <li style="--c:#FFE3EA"><b>Designed for people</b><p>If machines are going to live among us, their form has to be designed for people, and that design should rest on evidence, not only on taste.</p></li>
+        <li style="--c:#FFF1CC"><b>Friendly, not too human</b><p>A machine that looks almost human can feel eerie, which Masahiro Mori called the uncanny valley. He advised designers to aim for a form that is pleasant without trying to pass as human (<a class="cite" href="#r-mori">Mori, 1970/2012</a>). Cute is one such form.</p></li>
+        <li style="--c:#E6F4FC"><b>Cute needs care</b><p>Cuteness can win a trust that a machine has not earned (<a class="cite" href="#r-lacey">Lacey &amp; Caudwell, 2019</a>). Knowing what makes a machine appealing lets designers use that power openly, and lets everyone else recognise it.</p></li>
+      </ul>
     </div>
     <h3 class="sub">Where Cute Studies comes from</h3>
     <p class="subline">Cute Studies is an interdisciplinary field. Mochi stands where four of its roots meet, and borrows something from each.</p>
@@ -477,11 +495,6 @@ p{margin:0;text-wrap:pretty}
         </div>
       </li>
     </ol>
-    <ul class="more">
-      <li><svg viewBox="0 0 52 52" aria-hidden="true"><path d="M12 6h20l10 10v28a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3z" fill="#FAFAFF" stroke="#3A2230" stroke-width="3" stroke-linejoin="round"/><path d="M32 6v10h10" fill="#F9E7C3" stroke="#3A2230" stroke-width="3" stroke-linejoin="round"/><path d="M16 15h9M16 21h15" stroke="#3A2230" stroke-width="2.5" stroke-linecap="round" opacity=".45"/><ellipse cx="20" cy="32" rx="2.4" ry="3" fill="#3A2230"/><ellipse cx="32" cy="32" rx="2.4" ry="3" fill="#3A2230"/><ellipse cx="15.5" cy="37.5" rx="3" ry="1.8" fill="#FF7FA3" opacity=".75"/><ellipse cx="36.5" cy="37.5" rx="3" ry="1.8" fill="#FF7FA3" opacity=".75"/><path d="M23 37.5q3 3 6 0" fill="none" stroke="#3A2230" stroke-width="2.2" stroke-linecap="round"/></svg><div><b>Final Capstone report</b><span>Spring 2027</span></div></li>
-      <li><svg viewBox="0 0 52 52" aria-hidden="true"><path d="M18 5l8 8 8-8" fill="none" stroke="#3A2230" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 42v5M37 42v5" stroke="#3A2230" stroke-width="3" stroke-linecap="round"/><rect x="4" y="13" width="44" height="30" rx="10" fill="#8FD3F0" stroke="#3A2230" stroke-width="3"/><rect x="10" y="18" width="32" height="20" rx="6" fill="#FAFAFF" stroke="#3A2230" stroke-width="2.5"/><path d="M23 22.5v11l9-5.5z" fill="#FFD84A" stroke="#3A2230" stroke-width="2.2" stroke-linejoin="round"/></svg><div><b>Defense video</b><span>Spring 2027</span></div></li>
-      <li><svg viewBox="0 0 52 52" aria-hidden="true"><rect x="4" y="15" width="44" height="31" rx="8" fill="#FAFAFF" stroke="#3A2230" stroke-width="3"/><path d="M7 18l19 13 19-13" fill="none" stroke="#3A2230" stroke-width="3" stroke-linejoin="round"/><path d="M26 40c-4.5-3-7.5-5.4-7.5-8.4a3.7 3.7 0 0 1 7.5-1.2 3.7 3.7 0 0 1 7.5 1.2c0 3-3 5.4-7.5 8.4z" fill="#FFB7C9" stroke="#3A2230" stroke-width="2.4" stroke-linejoin="round"/><path d="M38 3h7l-7 7h7" fill="none" stroke="#3A2230" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Pre-registration</b><span>Sealed until the study closes, so that players are not told what is expected.</span></div></li>
-    </ul>
   </div>
   <div class="parade" data-count="5" data-size="96" data-dur="66" data-dir="left" aria-hidden="true"></div>
 </section>
@@ -509,10 +522,10 @@ p{margin:0;text-wrap:pretty}
       <div class="square">
         <span class="when">An idea for after the Capstone</span>
         <h4>Mochi Square</h4>
-        <p>A digital town square for Minervans: current students, alumni and the classes still to come. Each person breeds a machine of their own, and it lives in the square beside everyone else's.</p>
+        <p>A digital town square for Minervans: current students, alumni and the classes still to come. Each person breeds a machine of their own, and it lives in the square beside everyone else's. Not another forum: a place you can see, and play in.</p>
         <div class="plaza" id="plaza" aria-hidden="true"><span class="sign">Mochi Square</span></div>
         <ul class="goal">
-          <li>A place to meet: find a classmate's machine, or one from a class before yours.</li>
+          <li>A place to meet: tap any machine to see whose it is, then find them on the forums Minervans already use.</li>
           <li>A welcome: each new class adds its machines to the ones already there.</li>
           <li>A study that keeps going: picks from many classes and the cities Minervans live in.</li>
         </ul>
@@ -531,7 +544,7 @@ p{margin:0;text-wrap:pretty}
     </div>
     <div class="badges">
       <div class="badge" style="--c:var(--yuzu);--r:-2deg">
-        <div class="me" data-name="Mahean (M27)"></div>
+        <div class="me"><svg viewBox="0 0 120 120" role="img" aria-label="Mahean's avatar: a yellow mochi machine with goggles"><title>Mahean's avatar</title><path d="M60 27V12" stroke="#3A2230" stroke-width="3.5" stroke-linecap="round"/><path d="M60 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" fill="#FFB7C9" stroke="#3A2230" stroke-width="2.4" stroke-linejoin="round"/><rect x="5" y="62" width="14" height="25" rx="7" fill="#8FD3F0" stroke="#3A2230" stroke-width="3"/><rect x="101" y="62" width="14" height="25" rx="7" fill="#8FD3F0" stroke="#3A2230" stroke-width="3"/><path d="M15 84C15 47 34 27 60 27s45 20 45 57c0 16-15 24-45 24S15 100 15 84z" fill="#FFD84A" stroke="#3A2230" stroke-width="3.5"/><ellipse cx="38" cy="45" rx="11" ry="5" fill="#fff" opacity=".6" transform="rotate(-28 38 45)"/><path d="M25 54l12-7M95 54l-12-7" stroke="#3A2230" stroke-width="3" stroke-linecap="round"/><circle cx="48" cy="45" r="10" fill="#BFE8F8" stroke="#3A2230" stroke-width="3"/><circle cx="72" cy="45" r="10" fill="#BFE8F8" stroke="#3A2230" stroke-width="3"/><path d="M58 45h4" stroke="#3A2230" stroke-width="3"/><circle cx="45" cy="42" r="3" fill="#fff"/><circle cx="69" cy="42" r="3" fill="#fff"/><ellipse cx="46" cy="72" rx="6" ry="7.5" fill="#3A2230"/><ellipse cx="74" cy="72" rx="6" ry="7.5" fill="#3A2230"/><circle cx="48.4" cy="69" r="2.5" fill="#fff"/><circle cx="76.4" cy="69" r="2.5" fill="#fff"/><ellipse cx="33" cy="84" rx="7.5" ry="4.2" fill="#FF7FA3" opacity=".75"/><ellipse cx="87" cy="84" rx="7.5" ry="4.2" fill="#FF7FA3" opacity=".75"/><path d="M52 83q8 11 16 0z" fill="#7A2E45" stroke="#3A2230" stroke-width="2.6" stroke-linejoin="round"/></svg></div>
         <h3>Mahean (M27)</h3>
         <p class="role">Student researcher</p>
         <dl>
@@ -539,8 +552,8 @@ p{margin:0;text-wrap:pretty}
           <div><dt>Contact</dt><dd><a href="mailto:hasan@uni.minerva.edu">hasan@uni.minerva.edu</a></dd></div>
         </dl>
       </div>
-      <div class="badge" style="--c:var(--sakura);--r:2deg">
-        <div class="me" data-name="Prof. Engin Volkan"></div>
+      <div class="badge" style="--c:var(--sakura);--r:2deg;--delay:-.6s">
+        <div class="me"><svg viewBox="0 0 120 120" role="img" aria-label="Prof. Volkan's avatar: a blue mochi machine with round glasses and a graduation cap"><title>Prof. Volkan's avatar</title><rect x="5" y="62" width="14" height="25" rx="7" fill="#FFB7C9" stroke="#3A2230" stroke-width="3"/><rect x="101" y="62" width="14" height="25" rx="7" fill="#FFB7C9" stroke="#3A2230" stroke-width="3"/><path d="M15 84C15 47 34 27 60 27s45 20 45 57c0 16-15 24-45 24S15 100 15 84z" fill="#8FD3F0" stroke="#3A2230" stroke-width="3.5"/><ellipse cx="36" cy="48" rx="10" ry="4.5" fill="#fff" opacity=".6" transform="rotate(-28 36 48)"/><path d="M41 30v9q19 8 38 0v-9" fill="#3A2230"/><path d="M60 10l36 12-36 12-36-12z" fill="#3A2230" stroke="#3A2230" stroke-width="2" stroke-linejoin="round"/><path d="M60 22l29 3v14" fill="none" stroke="#FFD84A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="89" cy="41" r="4" fill="#FFD84A" stroke="#3A2230" stroke-width="2"/><circle cx="45" cy="71" r="12" fill="#fff" fill-opacity=".45" stroke="#3A2230" stroke-width="3"/><circle cx="75" cy="71" r="12" fill="#fff" fill-opacity=".45" stroke="#3A2230" stroke-width="3"/><path d="M57 70q3-3 6 0" fill="none" stroke="#3A2230" stroke-width="3" stroke-linecap="round"/><ellipse cx="45" cy="72" rx="4.6" ry="5.6" fill="#3A2230"/><ellipse cx="75" cy="72" rx="4.6" ry="5.6" fill="#3A2230"/><circle cx="46.8" cy="70" r="1.9" fill="#fff"/><circle cx="76.8" cy="70" r="1.9" fill="#fff"/><ellipse cx="30" cy="87" rx="7" ry="4" fill="#FF7FA3" opacity=".7"/><ellipse cx="90" cy="87" rx="7" ry="4" fill="#FF7FA3" opacity=".7"/><path d="M53 89q7 6 14 0" fill="none" stroke="#3A2230" stroke-width="3" stroke-linecap="round"/></svg></div>
         <h3>Prof. Engin Volkan</h3>
         <p class="role">Advisor and Primary Investigator</p>
         <dl>
@@ -548,7 +561,6 @@ p{margin:0;text-wrap:pretty}
         </dl>
       </div>
     </div>
-    <p class="made">Each machine above is drawn from the letters of the name on its card.</p>
   </div>
   <div class="parade left" data-count="5" data-size="96" data-dur="64" aria-hidden="true"></div>
 </section>
@@ -782,7 +794,7 @@ setInterval(() => { if (pvVisible && !document.hidden && !reduce.matches) pvRoun
 document.getElementById("lockerMachine").innerHTML = draw(fresh(), 160);
 document.querySelectorAll("[data-sleeper], [data-nap]").forEach((el) => { el.innerHTML = draw(sleepy(fresh()), 190); });
 document.querySelectorAll("[data-peek], [data-use]").forEach((el) => { el.innerHTML = draw(fresh(), 124); });
-document.querySelectorAll(".badge .me").forEach((el) => { el.innerHTML = draw(randomGenome(rngFor(el.dataset.name)), 180); });
+document.getElementById("speaker").innerHTML = draw(fresh(), 210);
 // Mochi Square: a small crowd, each machine tagged with a Minerva class
 const plaza = document.getElementById("plaza");
 const crowd = [["M23", 12, 78], ["M24", 23, 62], ["M25", 34, 80], ["M26", 45, 60], ["M27", 56, 82], ["M28", 67, 58], ["M29", 78, 80], ["M30", 89, 62]];
