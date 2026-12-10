@@ -1,315 +1,460 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+// The game moved to /play/. Links sent before the move (a participant code, a demo link,
+// or the Control room) open the game with everything after the address kept.
+(function () {
+  var q = location.search, h = location.hash;
+  if (/[?&](code|demo)(=|&|$)/.test(q) || h === "#control-room") location.replace("play/" + q + h);
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mochi</title>
-<meta name="claude:search" content="Mochi is a short browser game for a preference study of machine creatures. In a hand-built salvage workshop on a frontier world, a player picks one of two small machines under a single question, the workshop builds new machines from those picks, and the run ends when the player settles on one. Riveted hull plates, a porthole onto a strange sky with a slowly turning hypercube, an amber readout, two test rigs and a parts vault. Also a two-choice breeding game, interactive evolution, MAP-Elites demo.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>Cute Studies of Mahean</title>
+<meta name="description" content="What makes a machine cute? Mochi is a breeding game for a Capstone project at Minerva University by Mahean (M27).">
+<meta property="og:title" content="Cute Studies of Mahean">
+<meta property="og:description" content="What makes a machine cute? Play Mochi, a breeding game for a Capstone project at Minerva University.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#FFB7C9">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/dynapuff.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-/* Mochi. One visual world: a workshop a young builder put together from salvage, somewhere the
-   sky does not behave. Riveted plates, steel and amber readouts; the two test rigs are identical
-   and neutrally lit so the machines read true. */
+@font-face{font-family:"DynaPuff";src:url(fonts/dynapuff.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Figtree";src:url(fonts/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
 :root{
-  color-scheme: dark;
-  --wall:#6F5438; --steel:#2B2F33; --steel-hi:#4A5058; --plate:#33383D; --paper:#EFE8DA; --rig:#F1EBDD;
-  --text:#F2E9D8; --soft:#B8AE9C; --amber:#FFB347; --phosphor:#FFC56B; --rust:#B4532A; --oxide:#4F8C84; --ink:#1E1B18; --line:rgba(242,233,216,.18);
-  --display:"Chakra Petch","Eurostile","Trebuchet MS",system-ui,sans-serif;
-  --body:"Barlow","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --milk:#FAFAFF; --anko:#3A2230; --sakura:#FFB7C9; --matcha:#B9D989; --ramune:#8FD3F0; --yuzu:#FFD84A;
+  --soft:rgba(58,34,48,.78);
+  --line:3px solid var(--anko);
+  --puff:"DynaPuff","Figtree",ui-rounded,system-ui,sans-serif;
+  --text:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --wrap:1180px;
 }
 *{box-sizing:border-box}
-[hidden]{display:none!important}
-html,body{height:100%;margin:0}
-body{background:linear-gradient(#5A4630,#7A5C3C 40%,#3A2E22);background-attachment:fixed;color:var(--text);font:400 17px/1.5 var(--body);-webkit-font-smoothing:antialiased}
-h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.14;margin:0;text-wrap:balance}
-p{margin:0}
-button{font:inherit;color:inherit}
-:focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:6px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html{scroll-behavior:smooth;scroll-padding-top:71px}
+body{margin:0;background:var(--milk);color:var(--anko);font:400 1.125rem/1.6 var(--text);-webkit-font-smoothing:antialiased;overflow-x:clip}
+img,svg{display:block}
+a{color:inherit;text-decoration-thickness:2px;text-underline-offset:3px}
+h1,h2,h3{font-family:var(--puff);margin:0;line-height:1.02;letter-spacing:-.01em;text-wrap:balance}
+h1{font-weight:700;font-size:clamp(3rem,6.6vw,6.1rem)}
+h2{font-weight:650;font-size:clamp(2.25rem,4.3vw,3.6rem)}
+h3{font-weight:600;font-size:1.4rem;line-height:1.15}
+p{margin:0;text-wrap:pretty}
+:focus-visible{outline:3px solid var(--anko);outline-offset:3px;border-radius:6px}
+.dark :focus-visible{outline-color:var(--yuzu)}
+.skip{position:absolute;left:12px;top:-60px;z-index:50;background:var(--yuzu);padding:10px 16px;border:var(--line);border-radius:12px;font-weight:700}
+.skip:focus{top:12px}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 clamp(20px,5vw,48px)}
+
+/* buttons: a pressed-mochi press */
+.btn{display:inline-flex;align-items:center;gap:.5em;font:600 1.1rem/1 var(--puff);padding:.85em 1.35em;border:var(--line);border-radius:999px;background:var(--milk);color:var(--anko);text-decoration:none;box-shadow:0 5px 0 var(--anko);transition:transform .12s,box-shadow .12s;cursor:pointer}
+.btn:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--anko)}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--anko)}
+.btn.yuzu{background:var(--yuzu)}
+.btn.small{font-size:.95rem;padding:.6em 1.05em;box-shadow:0 4px 0 var(--anko)}
+
+/* header */
+.top{position:sticky;top:0;z-index:30;background:var(--milk);border-bottom:var(--line)}
+.top .wrap{display:flex;align-items:center;gap:28px;height:68px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:650 1.2rem/1 var(--puff);white-space:nowrap}
+.brand img{width:40px;height:40px;margin:-4px 0 -2px}
+.brand span span{font-weight:450;opacity:.8}
+.top nav{display:flex;gap:22px;margin-left:auto;font-weight:600;font-size:1rem}
+.top nav a{text-decoration:none;padding:6px 0;border-bottom:2px solid transparent}
+.top nav a:hover{border-bottom-color:var(--anko)}
+
+/* bands: each one ends in a floor the machines walk on */
+.band{position:relative;border-bottom:var(--line);overflow:clip}
+.band.sakura{background:var(--sakura)}
+.band.matcha{background:var(--matcha)}
+.band.ramune{background:var(--ramune)}
+.band.dark{background:var(--anko);color:var(--milk);border-bottom:0}
+
+/* the parade */
+.parade{position:absolute;left:0;right:0;bottom:0;height:0;z-index:5;pointer-events:none}
+.walker{position:absolute;left:0;bottom:0;width:var(--s);height:var(--s);pointer-events:auto;animation:walk var(--d) linear infinite;animation-delay:var(--delay);will-change:transform}
+.parade.left .walker{animation-name:walkleft}
+@keyframes walk{from{transform:translateX(calc(var(--s) * -1.1))}to{transform:translateX(var(--run))}}
+@keyframes walkleft{from{transform:translateX(var(--run))}to{transform:translateX(calc(var(--s) * -1.1))}}
+.walker .bob{position:absolute;inset:0;transform-origin:50% 92%;animation:waddle .52s ease-in-out infinite alternate;animation-delay:var(--b)}
+.walker .bob svg{width:100%;height:100%;transform:translateY(var(--dy));overflow:visible}
+@keyframes waddle{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-6%) rotate(4deg)}}
+.walker:hover{animation-play-state:paused}
+.walker:hover .bob{animation:hop .55s cubic-bezier(.3,1.6,.5,1) 1}
+@keyframes hop{0%{transform:translateY(0) scale(1,1)}30%{transform:translateY(-22%) scale(.94,1.06)}70%{transform:translateY(0) scale(1.08,.92)}100%{transform:translateY(0) scale(1,1)}}
+.walker .tag{position:absolute;left:50%;bottom:calc(100% - var(--dy) + 2px);transform:translate(-50%,6px);opacity:0;transition:opacity .15s,transform .15s;background:var(--milk);color:var(--anko);border:var(--line);border-radius:12px;padding:3px 10px;font:600 .9rem/1.3 var(--puff);white-space:nowrap}
+.walker:hover .tag{opacity:1;transform:translate(-50%,0)}
+.walker.kept .bob::before{content:"";position:absolute;inset:-6%;border-radius:50%;background:radial-gradient(circle at 50% 58%,rgba(255,216,74,.95) 0 34%,rgba(255,216,74,.55) 52%,rgba(255,216,74,0) 70%)}
+.walker.kept .bob svg{position:relative}
+.walker .spark{position:absolute;width:26%;top:2%;right:6%;animation:twinkle 1.6s ease-in-out infinite;z-index:1}
+@keyframes twinkle{0%,100%{transform:scale(.7) rotate(0)}50%{transform:scale(1.1) rotate(20deg)}}
+.still .walker,.still .bob,.still .spark{animation-play-state:paused}
+
+/* hero */
+.hero .grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);grid-template-areas:"h h" "w f";column-gap:clamp(28px,5vw,64px);align-items:end;padding-top:clamp(36px,5vw,60px);padding-bottom:56px}
+.hero h1{grid-area:h;font-size:clamp(3rem,6.2vw,5.6rem);text-wrap:wrap}
+.hero .words{grid-area:w;padding-bottom:124px}
+.hero .lede{font-size:1.25rem;line-height:1.55;margin-top:22px;max-width:30em}
+.actions{display:flex;flex-wrap:wrap;gap:14px;margin-top:30px}
+.fine{margin-top:18px;font-size:.98rem;color:var(--soft)}
+.frame{grid-area:f;margin:calc(clamp(3rem,6.2vw,5.6rem) * -0.92) 0 20px;position:relative;background:var(--milk);border:var(--line);border-radius:26px;padding:12px;box-shadow:12px 12px 0 var(--anko);transform:rotate(1.4deg)}
+.frame img{width:100%;height:auto;border-radius:16px;border:2px solid var(--anko)}
+
+/* the game, embedded */
+.play .inner{padding-top:clamp(56px,7vw,88px);padding-bottom:clamp(56px,7vw,88px)}
+.playhead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 32px}
+.playhead p{margin-top:14px;max-width:36em;color:rgba(250,250,255,.86)}
+.screen{margin-top:34px;border:3px solid var(--milk);border-radius:24px;overflow:hidden;box-shadow:12px 12px 0 var(--yuzu);background:#25212A}
+.screen iframe{display:block;width:100%;height:clamp(600px,84vh,860px);border:0}
+.frame a{display:block;border-radius:16px}
+.dark .btn{box-shadow:0 5px 0 #1C1017}
+.dark .btn:hover{box-shadow:0 7px 0 #1C1017}
+.dark .btn:active{box-shadow:0 1px 0 #1C1017}
+
+/* roll the dials */
+.roll .grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(32px,6vw,80px);align-items:center;padding-top:clamp(56px,8vw,104px);padding-bottom:150px}
+.stage{display:grid;justify-items:center;gap:16px}
+.disc{position:relative;width:min(380px,82vw);aspect-ratio:1;border-radius:50%;background:var(--yuzu);border:var(--line);display:grid;place-items:center;box-shadow:inset 0 -14px 0 rgba(58,34,48,.08)}
+.big{all:unset;cursor:pointer;width:88%;aspect-ratio:1;display:grid;place-items:center;border-radius:50%}
+.big svg{width:100%;height:auto;overflow:visible}
+.big:focus-visible{outline:3px solid var(--anko);outline-offset:6px}
+.big.pop{animation:pop .5s cubic-bezier(.3,1.5,.5,1)}
+@keyframes pop{0%{transform:scale(1)}28%{transform:scale(.82,.9)}62%{transform:scale(1.07,.96)}100%{transform:scale(1)}}
+.who{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;justify-content:center;min-height:2.2em}
+.who b{font:650 2rem/1 var(--puff)}
+.who span{font-size:.95rem;color:var(--soft);font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.roll .copy p{margin-top:18px;max-width:34em}
+.dials{display:flex;align-items:flex-end;gap:5px;height:150px;margin-top:32px;padding:14px 16px;background:#fff;border:var(--line);border-radius:20px}
+.dial{flex:1;height:100%;border-radius:8px;background:rgba(58,34,48,.07);position:relative;overflow:hidden;cursor:crosshair}
+.dial::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(var(--v) * 100%);min-height:6px;background:var(--c);border-radius:8px;border-top:2px solid var(--anko);transition:height .7s cubic-bezier(.3,1.4,.5,1);transition-delay:calc(var(--i) * 16ms)}
+.dial.on{background:rgba(58,34,48,.18)}
+.readout{margin-top:12px;font-size:1rem;color:var(--soft);min-height:1.6em;font-variant-numeric:tabular-nums}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 0;padding:0;list-style:none;font-size:.95rem}
+.key li{display:flex;align-items:center;gap:7px}
+.key i{width:14px;height:14px;border-radius:5px;background:var(--c);border:2px solid var(--anko)}
+
+/* how it works */
+.how .inner{padding-top:clamp(56px,8vw,104px);padding-bottom:150px}
+.how .intro{margin-top:18px;max-width:40em;font-size:1.2rem}
+.steps{list-style:none;margin:44px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
+.step h3{display:flex;align-items:center;gap:10px;margin-top:18px}
+.step h3 .n{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--anko);color:var(--milk);font-size:1.05rem}
+.step p{margin-top:8px;font-size:1.02rem}
+.pic{position:relative;aspect-ratio:5/4;background:var(--milk);border:var(--line);border-radius:22px;display:flex;align-items:center;justify-content:center;gap:4px;overflow:hidden}
+.pic svg{overflow:visible}
+.pic .or{font:600 1.1rem/1 var(--puff);opacity:.55}
+.pic .picked{margin-left:4px;border-radius:18px;box-shadow:0 0 0 4px var(--yuzu),0 0 0 7px var(--anko);background:#fff}
+.pic.build{flex-direction:column;gap:0}
+.pic.build .parents{display:flex;align-items:center;gap:2px}
+.pic.build .plus{font:700 1.3rem/1 var(--puff);opacity:.6}
+.pic.build .arrow{width:26px;height:20px;margin:-4px 0 -6px}
+.pic.test{flex-direction:column;gap:6px}
+.pips{display:flex;gap:9px}
+.pips i{width:18px;height:18px;border-radius:50%;border:var(--line);background:var(--yuzu)}
+.pips i.next{background:var(--milk);animation:blink 1.1s ease-in-out infinite}
+@keyframes blink{50%{background:var(--yuzu)}}
+.card{background:#fff;border:var(--line);border-radius:16px;padding:6px 10px 10px;transform:rotate(-3deg);display:grid;justify-items:center}
+.card b{font:650 1.05rem/1 var(--puff)}
+.chips{display:flex;gap:6px;margin-top:8px}
+.chips span{font:600 .78rem/1 var(--puff);padding:5px 9px;border:2px solid var(--anko);border-radius:999px;background:var(--milk)}
+.chips span:first-child{background:var(--yuzu)}
+.how .after{margin-top:30px;font-weight:600}
+
+/* deliverables: the vault lockers */
+.deliver .inner{padding-top:clamp(56px,8vw,104px);padding-bottom:150px}
+.deliver .intro{margin-top:18px;max-width:38em;font-size:1.2rem}
+.lockers{list-style:none;margin:44px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}
+.locker{background:var(--milk);border:var(--line);border-radius:22px;box-shadow:8px 8px 0 var(--anko);display:flex;flex-direction:column}
+.locker .face{position:relative;height:250px;border-bottom:var(--line);border-radius:19px 19px 0 0;overflow:hidden;perspective:900px}
+.locker .num{position:absolute;top:14px;left:14px;z-index:3;width:42px;height:42px;border-radius:50%;background:var(--anko);color:var(--milk);display:grid;place-items:center;font:700 1.25rem/1 var(--puff)}
+.locker .body{padding:20px 22px 24px;display:flex;flex-direction:column;gap:10px;flex:1}
+.locker .body p{font-size:1.02rem}
+.locker .state{align-self:flex-start;font:600 .9rem/1 var(--puff);padding:7px 12px;border-radius:999px;border:2px solid var(--anko);margin-top:auto}
+.locker.open .state{background:var(--matcha)}
+.locker .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+/* open locker: the inside, and the door swung out on its hinge */
+.locker.open .face{background:linear-gradient(#FFF3D1,#FFE7A3)}
+.inside{position:absolute;inset:0;display:grid;place-items:end center;padding:0 0 10px 40%}
+.inside::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12px;background:var(--anko);opacity:.15}
+.inside svg{width:160px;height:160px;overflow:visible}
+.door{position:absolute;top:0;bottom:0;left:0;width:100%;transform-origin:left center;background:#5FB8E0;border-right:var(--line);z-index:2}
+.locker.open .door{transform:rotateY(-58deg);box-shadow:inset -12px 0 0 rgba(58,34,48,.16)}
+.locker.open .handle{right:auto;left:22px}
+.vents{position:absolute;left:50%;transform:translateX(-50%);top:26px;display:grid;gap:7px}
+.vents i{display:block;width:78px;height:8px;border-radius:4px;background:rgba(58,34,48,.28)}
+.handle{position:absolute;right:16px;top:50%;width:10px;height:54px;margin-top:-27px;border-radius:5px;background:var(--anko)}
+.port{position:absolute;left:50%;top:62%;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;border:var(--line);background:#EAF7FD;overflow:hidden;box-shadow:inset 0 0 0 7px rgba(255,255,255,.75)}
+.port svg{width:190px;height:190px;margin:-6px 0 0 -20px}
+.zz{position:absolute;left:62%;top:22%;font:700 1.3rem/1 var(--puff);color:var(--anko);z-index:3;pointer-events:none}
+.zz span{position:absolute;opacity:0;animation:zz 3.2s ease-in infinite}
+.zz span:nth-child(2){animation-delay:1.05s;font-size:1.05rem}
+.zz span:nth-child(3){animation-delay:2.1s;font-size:.85rem}
+@keyframes zz{0%{opacity:0;transform:translate(0,10px)}20%{opacity:1}100%{opacity:0;transform:translate(26px,-46px)}}
+.more{list-style:none;margin:34px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.more li{display:flex;gap:14px;align-items:flex-start;background:rgba(250,250,255,.7);border:var(--line);border-radius:18px;padding:16px 18px}
+.more svg{flex:none;width:40px;height:40px}
+.more b{display:block;font:600 1.1rem/1.2 var(--puff)}
+.more span{display:block;font-size:.98rem;color:var(--soft);margin-top:4px}
+
+/* where it stands */
+.status .inner{padding-top:clamp(56px,8vw,104px);padding-bottom:120px}
+.track{list-style:none;margin:56px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative}
+.track::before{content:"";position:absolute;left:10%;right:10%;top:150px;height:0;border-top:4px solid var(--anko)}
+.track::after{content:"";position:absolute;left:70%;right:10%;top:150px;height:0;border-top:4px dashed var(--milk)}
+.track li{position:relative;display:grid;justify-items:center;text-align:center;padding:0 10px}
+.track .spot{height:138px;display:grid;place-items:end center}
+.track .dot{position:relative;z-index:1;width:28px;height:28px;border-radius:50%;border:var(--line);background:var(--matcha);margin-top:-2px}
+.track li.now .dot{background:var(--yuzu);width:36px;height:36px;margin-top:-6px;box-shadow:0 0 0 7px rgba(255,216,74,.45)}
+.track li.later .dot{background:var(--milk)}
+.track .when{margin-top:16px;font-weight:700;font-size:1rem}
+.track .what{margin-top:4px;font-size:1rem;max-width:13em}
+.track .flag{font:600 .9rem/1 var(--puff);background:var(--anko);color:var(--milk);border-radius:10px;padding:6px 10px;margin-bottom:6px}
+.standing{width:118px;height:118px;transform-origin:50% 92%;animation:waddle .9s ease-in-out infinite alternate}
+.standing svg{width:100%;height:100%;overflow:visible}
+
+/* about */
+.about .grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(32px,6vw,90px);align-items:center;padding-top:clamp(64px,9vw,120px);padding-bottom:64px}
+.about p{margin-top:18px;max-width:34em;color:rgba(250,250,255,.88)}
+.badge{position:relative;justify-self:center;width:min(360px,100%);background:var(--milk);color:var(--anko);border-radius:26px;padding:110px 28px 28px;box-shadow:12px 12px 0 var(--yuzu);transform:rotate(-2deg);margin-top:80px}
+.badge .me{position:absolute;left:50%;top:-96px;width:190px;height:190px;margin-left:-95px}
+.badge .me svg{width:100%;height:100%;overflow:visible}
+.badge h3{font-size:1.8rem;text-align:center}
+.badge dl{margin:18px 0 0;display:grid;gap:10px}
+.badge dt{font-size:.85rem;color:var(--soft)}
+.badge dd{margin:0;font-weight:600}
+.badge small{display:block;margin-top:18px;font-size:.85rem;color:var(--soft)}
+.foot{border-top:2px solid rgba(250,250,255,.18);padding-top:28px;padding-bottom:150px;display:flex;flex-wrap:wrap;gap:14px 40px;align-items:baseline;justify-content:space-between;font-size:1rem;color:rgba(250,250,255,.8)}
+.foot b{font:650 1.2rem/1 var(--puff);color:var(--milk)}
+.foot nav{display:flex;gap:22px;flex-wrap:wrap}
+.foot a{color:var(--milk)}
+
+/* smaller screens */
+@media (max-width:1040px){
+  .steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 22px}
+  .lockers,.more{grid-template-columns:minmax(0,1fr)}
+  .lockers{max-width:520px}
+  .more{max-width:520px}
+}
+@media (max-width:900px){
+  .top nav{display:none}
+  .top .btn{margin-left:auto}
+  .hero .grid,.roll .grid,.about .grid{grid-template-columns:minmax(0,1fr)}
+  .hero .grid{grid-template-areas:"h" "w" "f";padding-bottom:84px}
+  .hero .words{padding-bottom:0}
+  .hero .lede{margin-top:18px}
+  .frame{margin:36px 0 0}
+  .roll .stage{order:2}
+  .track{grid-template-columns:minmax(0,1fr);margin-top:40px}
+  .track::before,.track::after{display:none}
+  .track li{grid-template-columns:36px minmax(0,1fr);column-gap:16px;justify-items:start;align-items:start;text-align:left;padding:0 0 30px}
+  .track li::before{content:"";position:absolute;left:16px;top:6px;bottom:-6px;border-left:4px solid var(--anko)}
+  .track li.now::before{bottom:auto;height:172px}
+  .track li.now::after{content:"";position:absolute;left:16px;top:172px;bottom:-6px;border-left:4px dashed var(--anko)}
+  .track li:last-child::before{display:none}
+  .track .spot{display:none}
+  .track li.now .spot{display:flex;flex-direction:column;align-items:flex-start;grid-column:2;grid-row:1;height:auto;margin-bottom:6px}
+  .track .dot{grid-column:1;grid-row:2;justify-self:center;margin:0}
+  .track li.now .dot{margin:-4px 0 0}
+  .track .when{grid-column:2;grid-row:2;margin-top:0}
+  .track .what{grid-column:2;grid-row:3;max-width:none}
+}
+@media (max-width:560px){
+  body{font-size:1.06rem}
+  .brand{font-size:1.02rem}
+  .brand span span{display:none}
+  .steps{grid-template-columns:minmax(0,1fr)}
+  .dials{gap:3px;padding:10px;height:120px}
+  .frame{box-shadow:8px 8px 0 var(--anko);padding:8px}
+  .roll .grid,.how .inner,.deliver .inner{padding-bottom:120px}
+  .screen{margin:28px -20px 0;border-width:3px 0;border-radius:0;box-shadow:none}
+  .screen iframe{height:max(560px,80vh)}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .walker{animation:none;transform:translateX(var(--x))}
+  .walker .bob,.standing,.walker .spark,.pips i.next,.zz span{animation:none}
+  .zz span:first-child{opacity:1}
+  .big.pop{animation:none}
+  .dial::after{transition:none}
+}
 </style>
 </head>
 <body>
-<style>
-#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block}
-.room{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:column;overflow-x:clip}
-/* every panel is a steel plate with a rivet in each corner */
-.plate{--rv:#737A83;background:
-  radial-gradient(circle at 11px 11px,var(--rv) 0 2.6px,#0000 3.2px), radial-gradient(circle at calc(100% - 11px) 11px,var(--rv) 0 2.6px,#0000 3.2px),
-  radial-gradient(circle at 11px calc(100% - 11px),var(--rv) 0 2.6px,#0000 3.2px), radial-gradient(circle at calc(100% - 11px) calc(100% - 11px),var(--rv) 0 2.6px,#0000 3.2px),
-  linear-gradient(#3A3F45,#25282C);border-radius:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14), inset 0 0 0 1px rgba(0,0,0,.5), 0 22px 40px -24px #000}
-.bar{display:flex;align-items:center;gap:16px;padding:11px clamp(16px,4vw,40px);background:linear-gradient(#2F3338,#1F2225);border-bottom:2px solid #15171A;box-shadow:0 1px 0 rgba(255,255,255,.08) inset}
-.brand{display:flex;align-items:center;gap:10px;font:700 19px/1 var(--display);letter-spacing:.04em;white-space:nowrap}
-.brand i{width:11px;height:11px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px var(--amber)}
-.bar .where{margin-left:auto;font-size:15px;color:var(--soft)}
-.quiet{background:none;border:0;padding:6px 2px;white-space:nowrap;font-size:15px;color:var(--soft);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.quiet:hover{color:var(--text)}
-.note{margin:0;padding:6px clamp(16px,4vw,40px);font-size:14px;font-weight:600;color:var(--ink);background:repeating-linear-gradient(135deg,var(--amber) 0 22px,#F0A030 22px 44px)}
-main{flex:1;display:flex;flex-direction:column;width:100%;max-width:1100px;margin:0 auto;padding:clamp(14px,3vh,30px) clamp(16px,4vw,40px) 26px}
-/* buttons are keys: a cap that sits on a darker base and sinks when pressed */
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 22px;border-radius:8px;border:0;background:var(--amber);color:var(--ink);font:700 16px/1 var(--body);cursor:pointer;box-shadow:0 4px 0 #9A6417, 0 8px 14px -6px #000;transition:transform .08s, box-shadow .08s, background .15s}
-.btn:hover{background:var(--phosphor)}
-.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #9A6417}
-.btn[disabled]{opacity:.45;cursor:not-allowed}
-.btn.plain{background:#5A6068;color:var(--text);box-shadow:0 4px 0 #2A2D31, 0 8px 14px -6px #000}
-.btn.plain:hover{background:#6A717A}
-.btn.plain:active{box-shadow:0 1px 0 #2A2D31}
-.row{display:flex;flex-wrap:wrap;gap:12px 14px;align-items:center}
-.soft{color:var(--soft)}
-</style>
-<canvas id="sky" aria-hidden="true"></canvas>
-<div class="room">
-  <header class="bar">
-    <div class="brand"><i aria-hidden="true"></i>Mochi</div>
-    <div class="where" id="where"></div>
-    <button class="quiet" id="toControl" type="button">Control room</button>
-  </header>
-  <p class="note" id="note" hidden></p>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#main"><img src="favicon.svg" alt=""><span>Cute Studies <span>of Mahean</span></span></a>
+    <nav aria-label="Sections">
+      <a href="#play">Play</a>
+      <a href="#how">How it works</a>
+      <a href="#deliverables">Deliverables</a>
+      <a href="#status">Where it stands</a>
+      <a href="#about">About</a>
+    </nav>
+    <a class="btn yuzu small" href="#play">Play Mochi</a>
+  </div>
+</header>
 
-  <style>
-  /* ---------- the door: welcome and consent */
-  .door{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(22px,4vw,48px);align-items:start}
-  .enter{display:grid;gap:14px;padding:24px}
-  .enter h1{font-size:clamp(40px,6vw,64px);font-weight:700;letter-spacing:.02em;color:var(--phosphor);text-shadow:0 0 18px rgba(255,180,70,.45)}
-  .enter .lede{font-size:18px;max-width:36ch}
-  .enter .who{font-size:14px;color:var(--soft)}
-  .field{display:grid;gap:6px;font-weight:600;font-size:15px;margin-top:6px}
-  .field input{height:48px;border-radius:6px;border:2px solid #0E0F11;background:#14100B;padding:0 14px;font:600 19px var(--display);color:var(--phosphor);letter-spacing:.1em;box-shadow:inset 0 2px 6px #000}
-  .field input::placeholder{color:#7A6440}
-  .field small{font-weight:400;color:var(--soft)}
-  .check{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:start;font-size:16px;cursor:pointer}
-  .check input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--amber)}
-  /* the notice is a sheet of paper held by a clip */
-  .sheet{background:var(--paper);color:var(--ink);border-radius:3px;padding:30px 26px 24px;box-shadow:0 26px 44px -26px #000;position:relative}
-  .sheet::before{content:"";position:absolute;top:-9px;left:50%;width:92px;height:22px;margin-left:-46px;border-radius:4px;background:linear-gradient(#8B929B,#4A5058);box-shadow:0 2px 4px rgba(0,0,0,.5)}
-  .sheet h2{font-size:18px;margin-bottom:12px}
-  .sheet dl{margin:0;display:grid;gap:11px;font-size:15.5px;line-height:1.45}
-  .sheet dt{font-weight:700}
-  .sheet dd{margin:0;color:#4B453C}
-  @media (max-width:820px){.door{grid-template-columns:1fr}}
-  </style>
-  <main id="app">
-    <section class="door" id="door">
-      <form class="enter plate" id="enter" novalidate>
-        <h1>Mochi</h1>
-        <p class="lede">Pick between two machines. The workshop builds new ones from your picks, until you find the one you would keep.</p>
-        <label class="field" for="pcode">Participant code, from the researcher
-          <input id="pcode" name="pcode" autocomplete="off" maxlength="12" placeholder="P01" spellcheck="false">
-          <small>A code that starts with DEMO plays a demo. Demo picks are stored apart and never used in the study.</small>
-        </label>
-        <label class="check" for="agree"><input type="checkbox" id="agree" name="agree"> <span>I am 18 or older, I have read the notice, and I agree to take part.</span></label>
-        <div class="row"><button class="btn" id="start" type="submit" disabled>Open the workshop</button></div>
-        <p class="who">A Capstone study at Minerva University by Mahean (M27), supervised by Prof. Engin Volkan.</p>
-      </form>
-      <aside class="sheet" aria-labelledby="sheetTitle">
-        <h2 id="sheetTitle">Before you take part</h2>
-        <dl>
-          <div><dt>What you will do</dt><dd>See two small machines at a time and pick the one that fits a single question. A run has at most 36 picks and takes about 5 minutes. You may be invited to play up to four runs, and later to rate up to 16 machines on short scales, which takes up to 20 minutes.</dd></div>
-          <div><dt>What we record</dt><dd>Your picks, how long each pick took, the time of each pick, your answer when the game asks whether a machine is the one, and a participant code. No name, email or other detail about you.</dd></div>
-          <div><dt>Your code</dt><dd>The researcher keeps a private list that links codes to names, only so you can continue under the same code and can ask for your data to be deleted. The list is kept apart from the data and deleted when the study ends.</dd></div>
-          <div><dt>Taking part is voluntary</dt><dd>You can say no, and you can stop at any time by closing the page, with no reason and no consequence. You can ask for your data to be deleted by giving the researcher your code, any time before the dataset is published.</dd></div>
-          <div><dt>Risks and benefits</dt><dd>No known risks beyond ordinary use of a phone or laptop. There is no payment and no direct benefit to you.</dd></div>
-          <div><dt>Open data</dt><dd>The picks may be published as an open dataset. Before that, codes are replaced by random labels and exact times are removed.</dd></div>
-          <div><dt>Contact</dt><dd>Researcher: hasan@uni.minerva.edu. Primary Investigator: evolkan@minerva.edu. Minerva University IRB: hsr@minerva.edu.</dd></div>
-        </dl>
-      </aside>
-    </section>
-  </main>
-</div>
+<main id="main">
+<section class="band sakura hero" aria-labelledby="title">
+  <div class="wrap grid">
+    <h1 id="title">What makes a machine cute?</h1>
+    <div class="words">
+      <p class="lede">Mochi is a breeding game. You pick between two small machines, and the workshop breeds new ones from your picks until you find the one you would keep. Every pick is a small piece of evidence about what makes a machine cute.</p>
+      <div class="actions">
+        <a class="btn yuzu" href="#play">Play Mochi</a>
+        <a class="btn" href="#deliverables">See the deliverables</a>
+      </div>
+      <p class="fine">A run takes about 5 minutes. Demo picks are kept apart from the study.</p>
+    </div>
+    <figure class="frame">
+      <a href="#play" aria-label="Play Mochi on this page"><img src="img/workshop.webp" width="1600" height="1000" alt="The Mochi workshop. Two machines stand on test rigs under the question: Which would you rather have at home? Between them, the parts vault."></a>
+    </figure>
+  </div>
+  <div class="parade" data-count="9" data-size="128" data-dur="54" data-kept="4" aria-hidden="true"></div>
+</section>
 
-<style>
-/* ---------- the job sheet before a run */
-.brief{margin:auto;max-width:660px;display:grid;gap:18px;padding:28px}
-.brief .q{font-size:clamp(28px,4.6vw,46px);color:var(--phosphor);text-shadow:0 0 16px rgba(255,180,70,.4)}
-.brief ol{margin:0;padding-left:22px;display:grid;gap:6px;color:var(--soft)}
-.brief ol b{color:var(--text)}
+<section class="band dark play" id="play" aria-labelledby="playTitle">
+  <div class="wrap inner">
+    <div class="playhead">
+      <div>
+        <h2 id="playTitle">Play Mochi here</h2>
+        <p>This is the game exactly as players see it, in demo mode. Your browser gets its own code, and your picks are kept apart from the study.</p>
+      </div>
+      <a class="btn yuzu small" href="play/?demo" target="_blank" rel="noopener">Open it full screen</a>
+    </div>
+    <div class="screen"><iframe src="play/?demo" title="Mochi, the game" loading="lazy"></iframe></div>
+  </div>
+</section>
 
-/* ---------- the bench */
-.scene{flex:1;display:flex;flex-direction:column;gap:clamp(8px,1.6vh,16px)}
-.signwrap{display:grid;justify-items:center;gap:12px}
-/* the question is an amber readout in a steel bezel, hung on two wires */
-.sign{position:relative;padding:9px;border-radius:12px;background:linear-gradient(#444A51,#24272B);box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 16px 30px -18px #000}
-.sign::before,.sign::after{content:"";position:absolute;top:-40px;width:2px;height:40px;background:#17191B}
-.sign::before{left:14%}.sign::after{right:14%}
-.screen{padding:12px 26px;border-radius:6px;background:repeating-linear-gradient(rgba(0,0,0,.22) 0 1px,#0000 1px 3px),#14100B;box-shadow:inset 0 0 18px #000;text-align:center}
-.question{font-size:clamp(21px,3.4vw,36px);color:var(--phosphor);text-shadow:0 0 14px rgba(255,180,70,.6)}
-.steps{list-style:none;margin:0;padding:7px 16px;display:flex;gap:10px;align-items:center;font:600 15px/1 var(--display);letter-spacing:.03em;color:#8C8477;border-radius:6px;background:linear-gradient(#34383D,#24272B);box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 8px 16px -10px #000}
-.steps li{display:flex;align-items:center;gap:8px}
-.steps li::before{content:"";width:11px;height:11px;border-radius:50%;background:#15171A;box-shadow:inset 0 1px 2px #000, 0 0 0 1px #50565D}
-.steps li:not(:last-child)::after{content:"";width:clamp(10px,3.5vw,32px);height:2px;background:#15171A}
-.steps li.on{color:var(--text)}
-.steps li.on::before{background:var(--amber);box-shadow:0 0 10px var(--amber), 0 0 0 1px #50565D}
-.steps li.past::before{background:#7A6440}
-.pips{display:inline-flex;gap:4px}
-.pips i{width:7px;height:9px;border-radius:1px;background:#15171A}
-.pips i.lit{background:var(--amber);box-shadow:0 0 6px var(--amber)}
-.status{min-height:26px;font-size:16px;color:var(--text);text-align:center;text-shadow:0 1px 6px #000, 0 0 14px #000}
+<section class="band roll" id="dials" aria-labelledby="dialsTitle">
+  <div class="wrap grid">
+    <div class="stage">
+      <div class="disc"><button class="big" id="big" type="button" aria-label="Roll the dials for a new machine"></button></div>
+      <p class="who" aria-live="polite"><b id="mName"></b><span id="mSerial"></span></p>
+      <button class="btn yuzu" id="roll" type="button">Roll the dials</button>
+    </div>
+    <div class="copy">
+      <h2 id="dialsTitle">Every machine is 28 dials</h2>
+      <p>A machine in Mochi is 28 numbers, each between 0 and 1. They set the head, the ears, the eyes, the antenna, the colour and the rest. The same numbers always draw the same machine, and the game breeds new machines by mixing them.</p>
+      <div class="dials" id="dialStrip" role="img" aria-label="The 28 dial settings of the machine shown, as bars from 0 to 1."></div>
+      <p class="readout" id="readout">Point at a dial to read it.</p>
+      <ul class="key" id="dialKey"></ul>
+    </div>
+  </div>
+  <div class="parade" data-count="5" data-size="92" data-dur="70" data-dir="left" aria-hidden="true"></div>
+</section>
 
-.floor{position:relative;flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"left vault right";gap:clamp(12px,3vw,34px);align-items:end;padding-bottom:20px;min-height:330px}
-/* the bench top: scratched steel with a hazard edge */
-.floor::after{content:"";position:absolute;left:50%;width:100vw;transform:translateX(-50%);bottom:0;height:96px;z-index:0;
-  background:repeating-linear-gradient(135deg,var(--amber) 0 14px,#1E1B18 14px 28px) 0 0/100% 7px no-repeat,
-    repeating-linear-gradient(98deg,rgba(255,255,255,.05) 0 1px,#0000 1px 37px), repeating-linear-gradient(84deg,rgba(0,0,0,.18) 0 1px,#0000 1px 53px), linear-gradient(#5D636A,#2B2F33);
-  box-shadow:0 -10px 24px -10px #000, 0 90px 0 #2B2F33}
-.slot{position:relative;z-index:2;display:flex;justify-content:center}
-.slot.left{grid-area:left}.slot.right{grid-area:right}
-/* a test rig: a work lamp, a riveted frame around a pale backing plate, a clamp. Both rigs are always identical. */
-.stand{position:relative;display:grid;justify-items:center;width:min(100%,312px);padding:0;border:0;background:none;cursor:pointer;transition:transform .34s cubic-bezier(.2,.8,.2,1), opacity .3s}
-.pod{display:grid;width:100%;--glow:rgba(255,196,120,.0)}
-.cap{position:relative;height:22px}
-.cap::before{content:"";position:absolute;left:50%;bottom:8px;width:3px;height:14px;margin-left:-1.5px;background:#17191B}
-.cap::after{content:"";position:absolute;left:50%;bottom:0;width:54px;height:10px;margin-left:-27px;border-radius:8px 8px 2px 2px;background:linear-gradient(#5A6068,#2B2F33);box-shadow:0 2px 0 var(--phosphor), 0 6px 14px rgba(255,190,100,.55)}
-.glass{position:relative;display:block;aspect-ratio:1/1.03;border-radius:10px;padding:4%;border:9px solid #3A3F45;
-  background:radial-gradient(90% 70% at 50% 18%, #FFFDF6, var(--rig) 58%, #E2D9C6);
-  box-shadow:0 0 0 1px #15171A, inset 0 0 0 1px rgba(0,0,0,.35), inset 0 -18px 24px -18px rgba(60,45,25,.4), 0 22px 40px -20px #000;transition:box-shadow .2s, filter .35s, border-color .2s}
-.glass svg{display:block;width:100%;height:100%}
-.glass::before{content:"";position:absolute;inset:-6.5px;border-radius:6px;pointer-events:none;background:
-  radial-gradient(circle at 0 0,#8B929B 0 2.4px,#0000 3px) 0 0/100% 100% no-repeat, radial-gradient(circle at 100% 0,#8B929B 0 2.4px,#0000 3px), radial-gradient(circle at 0 100%,#8B929B 0 2.4px,#0000 3px), radial-gradient(circle at 100% 100%,#8B929B 0 2.4px,#0000 3px)}
-.base{height:16px;margin:0 16%;border-radius:0 0 6px 6px;background:linear-gradient(#4A5058,#1F2225);box-shadow:inset 0 2px 0 rgba(255,255,255,.12), 0 8px 12px -6px #000}
-.chip{display:inline-flex;align-items:center;min-height:42px;margin-top:14px;padding:0 22px;border-radius:8px;background:var(--amber);color:var(--ink);font:700 16px/1 var(--body);box-shadow:0 4px 0 #9A6417, 0 8px 14px -6px #000}
-.stand:hover .glass{border-color:#5A6068;box-shadow:0 0 0 2px var(--amber), inset 0 0 0 1px rgba(0,0,0,.35), inset 0 -18px 24px -18px rgba(60,45,25,.4), 0 22px 40px -20px #000}
-.stand:hover .chip{background:var(--phosphor)}
-.stand:active .chip{transform:translateY(3px);box-shadow:0 1px 0 #9A6417}
-.stand.in{animation:rise .36s cubic-bezier(.2,.8,.2,1) both}
-.stand.won{transform:translateY(-10px)}
-.stand.won .glass{box-shadow:0 0 0 3px var(--amber), 0 0 30px rgba(255,180,70,.75), 0 22px 40px -20px #000}
-.stand.lost{transform:translateY(20px);opacity:0}
-.stand.lost .glass{filter:brightness(.4)}
-.stand.out{transform:translateY(16px);opacity:0}
-.stand[disabled]{cursor:default}
-@keyframes rise{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
-.spark{position:absolute;left:50%;top:44%;width:5px;height:5px;border-radius:50%;background:#FFD27A;pointer-events:none;z-index:5;box-shadow:0 0 6px #FF8A3C;animation:spark .55s cubic-bezier(.1,.6,.3,1) forwards}
-@keyframes spark{to{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
+<section class="band matcha how" id="how" aria-labelledby="howTitle">
+  <div class="wrap inner">
+    <h2 id="howTitle">How Mochi works</h2>
+    <p class="intro">Each run asks one question from start to end: Which would you rather have at home? or Which would you trust? Every screen shows two machines, and you pick one.</p>
+    <ol class="steps">
+      <li class="step"><div class="pic" id="picSort"></div><h3><span class="n">1</span>Sort</h3><p>Twenty machines come out of the parts vault, two at a time. You pick one each time.</p></li>
+      <li class="step"><div class="pic build" id="picBuild"></div><h3><span class="n">2</span>Build</h3><p>The workshop breeds new machines from the ones you picked, and each new machine gets its own test.</p></li>
+      <li class="step"><div class="pic test" id="picTest"></div><h3><span class="n">3</span>Test</h3><p>The strongest machine stays on the rig and meets challengers. Three wins in a row put it in the spotlight.</p></li>
+      <li class="step"><div class="pic" id="picKeep"></div><h3><span class="n">4</span>Keep</h3><p>The game asks: is this the one? Yes ends the run, and the machine is yours, with a name and a family tree.</p></li>
+    </ol>
+    <p class="after">A run has at most 36 picks. Each person plays four runs, two for each question.</p>
+  </div>
+  <div class="parade" data-count="6" data-size="96" data-dur="62" aria-hidden="true"></div>
+</section>
 
-/* the parts vault: a 5 by 5 grid of lockers, the MAP-Elites archive */
-.vaultwrap{grid-area:vault;position:relative;z-index:2;align-self:center;display:grid;gap:8px;justify-items:center;padding-bottom:60px}
-.vault{--c:clamp(32px,4.2vw,44px);display:grid;grid-template-columns:repeat(5,var(--c));grid-auto-rows:var(--c);gap:5px;padding:11px;border-radius:10px;background:linear-gradient(#3A3F45,#1F2225);box-shadow:inset 0 1px 0 rgba(255,255,255,.16), 0 0 0 1px #0E0F11, 0 24px 34px -22px #000}
-.locker{border-radius:5px;background:#0F1113;box-shadow:inset 0 0 0 1px rgba(255,180,70,.16), inset 0 6px 10px rgba(0,0,0,.7);display:grid;place-items:center;transition:box-shadow .2s}
-.locker svg{width:86%;height:86%;filter:brightness(0) invert(1);opacity:.4}
-.locker.now{box-shadow:inset 0 0 0 2px var(--amber), 0 0 14px rgba(255,180,70,.7)}
-.locker.fresh{animation:fresh 1.1s ease-out}
-@keyframes fresh{0%{background:var(--oxide)}100%{background:#0F1113}}
-.vaultnote{font:600 13px/1 var(--display);letter-spacing:.08em;color:var(--soft);text-shadow:0 1px 6px #000}
+<section class="band ramune deliver" id="deliverables" aria-labelledby="delivTitle">
+  <div class="wrap inner">
+    <h2 id="delivTitle">Deliverables</h2>
+    <p class="intro">Three deliverables, each opened when it is done. The first one is open.</p>
+    <ol class="lockers">
+      <li class="locker open">
+        <div class="face"><span class="num">1</span><div class="inside" id="lockerMachine"></div><div class="door" aria-hidden="true"><div class="vents"><i></i><i></i><i></i></div><span class="handle"></span></div></div>
+        <div class="body">
+          <h3>Mochi, the game</h3>
+          <p>The breeding game used in the study, with its open-source code, its tests and a simulation of players.</p>
+          <div class="row">
+            <a class="btn yuzu small" href="#play">Play Mochi</a>
+            <a class="btn small" href="https://github.com/mahean888-art/mochi" target="_blank" rel="noopener">Read the code</a>
+          </div>
+          <span class="state">Open</span>
+        </div>
+      </li>
+      <li class="locker">
+        <div class="face"><span class="num">2</span><div class="door" aria-hidden="true"><div class="vents"><i></i><i></i></div><div class="port" data-sleeper="2"></div><div class="zz"><span>z</span><span>z</span><span>z</span></div><span class="handle"></span></div></div>
+        <div class="body">
+          <h3>The preference model and paper</h3>
+          <p>A model of which features people choose, tested on players it has never seen, written up as a four-page paper with an open dataset.</p>
+          <span class="state">Spring 2027</span>
+        </div>
+      </li>
+      <li class="locker">
+        <div class="face"><span class="num">3</span><div class="door" aria-hidden="true"><div class="vents"><i></i><i></i></div><div class="port" data-sleeper="3"></div><div class="zz"><span>z</span><span>z</span><span>z</span></div><span class="handle"></span></div></div>
+        <div class="body">
+          <h3>The bestiary</h3>
+          <p>A field guide to the machines people settled on, with design notes drawn from the model.</p>
+          <span class="state">Spring 2027</span>
+        </div>
+      </li>
+    </ol>
+    <ul class="more">
+      <li><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="4" width="24" height="32" rx="4" fill="#FAFAFF" stroke="#3A2230" stroke-width="3"/><path d="M14 13h12M14 19h12M14 25h7" stroke="#3A2230" stroke-width="3" stroke-linecap="round"/></svg><div><b>Final Capstone report</b><span>Spring 2027</span></div></li>
+      <li><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="7" width="34" height="26" rx="6" fill="#FAFAFF" stroke="#3A2230" stroke-width="3"/><path d="M17 14v12l10-6z" fill="#3A2230"/></svg><div><b>Defense video</b><span>Spring 2027</span></div></li>
+      <li><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="9" width="34" height="23" rx="4" fill="#FAFAFF" stroke="#3A2230" stroke-width="3"/><path d="M4 11l16 12 16-12" fill="none" stroke="#3A2230" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="23" r="5" fill="#FFD84A" stroke="#3A2230" stroke-width="2.5"/></svg><div><b>Pre-registration</b><span>Sealed until the study closes, so that players are not told what is expected.</span></div></li>
+    </ul>
+  </div>
+  <div class="parade" data-count="5" data-size="96" data-dur="66" data-dir="left" aria-hidden="true"></div>
+</section>
 
-/* a build round: each new machine and the two it was built from */
-.forge{grid-column:1/-1;position:relative;z-index:2;align-self:center;justify-self:center;width:min(100%,760px);padding:22px 24px;display:grid;gap:14px;margin-bottom:26px}
-.forge h2{font-size:22px;color:var(--phosphor)}
-.recipes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 22px}
-.recipe{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:6px;align-items:center;font:700 20px/1 var(--display);color:var(--amber);animation:rise .4s cubic-bezier(.2,.8,.2,1) both}
-.tile{aspect-ratio:1;border-radius:6px;background:var(--rig);padding:5%;box-shadow:0 0 0 2px #15171A}
-.tile svg{width:100%;height:100%;display:block}
-.tile.wrap{background:#0F1113;box-shadow:inset 0 0 0 1px rgba(255,180,70,.45)}
-.tile.wrap svg{filter:brightness(0) invert(1);opacity:.45}
-@media (max-width:720px){.recipes{grid-template-columns:1fr;gap:8px}.recipe{grid-template-columns:54px auto 54px auto 54px;justify-content:center}}
+<section class="band status" id="status" aria-labelledby="statusTitle">
+  <div class="wrap inner">
+    <h2 id="statusTitle">Where it stands</h2>
+    <ol class="track">
+      <li><div class="spot"></div><span class="dot"></span><p class="when">Fall 2026</p><p class="what">The game is built</p></li>
+      <li><div class="spot"></div><span class="dot"></span><p class="when">December 2026</p><p class="what">Ethics approval from the Minerva University IRB</p></li>
+      <li><div class="spot"></div><span class="dot"></span><p class="when">8 December 2026</p><p class="what">Design frozen at engine version 2.3.0</p></li>
+      <li class="now"><div class="spot"><span class="flag">Now</span><div class="standing" id="nowMachine"></div></div><span class="dot"></span><p class="when">December 2026</p><p class="what">The study is open</p></li>
+      <li class="later"><div class="spot"></div><span class="dot"></span><p class="when">Spring 2027</p><p class="what">Results, the paper and the bestiary</p></li>
+    </ol>
+  </div>
+</section>
 
-/* the spotlight: the room goes dark and one lamp stays on */
-.room.spot::before{content:"";position:fixed;inset:0;z-index:-1;background:
-  conic-gradient(from 166deg at 50% -6%, #0000 0deg, rgba(255,205,140,.2) 8deg, rgba(255,205,140,.3) 14deg, rgba(255,205,140,.2) 20deg, #0000 28deg),
-  radial-gradient(60% 60% at 50% 55%, rgba(10,8,6,.55), rgba(10,8,6,.93))}
-.spotlight{margin:auto;display:grid;gap:18px;justify-items:center;text-align:center;padding:6px 0 22px}
-.spotlight h1{font-size:clamp(30px,5.4vw,52px);font-weight:700;color:var(--phosphor);text-shadow:0 0 22px rgba(255,180,70,.6)}
-.spotlight .pod{width:min(72vw,336px);animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
-.spotlight .glass{box-shadow:0 0 0 1px #15171A, 0 0 60px rgba(255,200,130,.35), 0 22px 40px -20px #000}
-.spotlight p{max-width:36ch}
-.spotlight .row{justify-content:center}
-.spotlight .btn{min-width:210px}
-
-/* ---------- the tag: the machine and where it came from */
-.cardview{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,44px);align-items:start;margin:auto 0}
-.card{padding:16px}
-.card .in{display:grid;gap:12px}
-.card .face{border-radius:6px;aspect-ratio:1/1;padding:4%;background:radial-gradient(90% 70% at 50% 18%, #FFFDF6, var(--rig) 58%, #E2D9C6);box-shadow:0 0 0 2px #15171A}
-.card .face svg{width:100%;height:100%;display:block}
-.card .plateline{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 4px}
-.card .name{font:700 30px/1 var(--display);color:var(--phosphor);letter-spacing:.02em}
-.card .serial{font:600 14px/1 var(--display);letter-spacing:.12em;color:#15171A;background:linear-gradient(#B9BEC5,#8B929B);border-radius:3px;padding:7px 9px;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
-.card .stage{font-size:14px;color:var(--soft);min-height:20px;padding:0 4px}
-.about{display:grid;gap:16px;padding:24px}
-.about h1{font-size:clamp(22px,3.1vw,31px);color:var(--text)}
-.traits{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-.traits li{padding:5px 11px;border-radius:4px;background:#1B1D20;box-shadow:inset 0 0 0 1px rgba(255,180,70,.3);font-size:15px}
-.tree{background:var(--paper);border-radius:4px;padding:12px 12px 6px;color:var(--ink)}
-.tree h3{font:700 15px/1.2 var(--body);margin-bottom:6px}
-.tree svg{display:block;width:100%;height:auto}
-@media (max-width:820px){.cardview{grid-template-columns:1fr}.card{max-width:380px;justify-self:center;width:100%}}
-
-/* ---------- your shelf, and everyone's machines */
-.collection{display:grid;gap:22px;padding:26px}
-.collection h1{font-size:clamp(24px,3.6vw,38px);color:var(--phosphor)}
-.collection h2{font-size:19px;margin-bottom:10px;color:var(--text)}
-.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.mini{border-radius:6px;background:#1B1D20;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);padding:8px;display:grid;gap:6px}
-.mini .face{aspect-ratio:1;border-radius:4px;padding:4%;background:radial-gradient(90% 70% at 50% 18%, #FFFDF6, var(--rig) 58%, #E2D9C6)}
-.mini .face svg{width:100%;height:100%;display:block}
-.mini .name{font:600 16px/1.2 var(--display);color:var(--phosphor)}
-.mini .for{font-size:14px;color:var(--soft)}
-.mini.empty{background:transparent;box-shadow:inset 0 0 0 2px rgba(255,255,255,.12);min-height:150px;place-items:center;color:var(--soft);font-size:14px;text-align:center}
-.versus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:540px}
-.hall{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:12px}
-@media (max-width:720px){.slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
-
-.visitbox{padding-top:18px;border-top:1px solid var(--line)}
-/* ---------- the second visit */
-.floor.duo{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"left right";width:min(100%,760px);margin:0 auto}
-.floor.duo .forge{margin-bottom:60px}
-.rateview{flex:1;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(16px,3vw,36px);align-items:start;margin-top:6px}
-.ratepod{display:grid;gap:10px;justify-items:center;text-align:center;position:sticky;top:12px}
-.ratepod .pod{width:min(100%,300px)}
-.ratebox{padding:22px 24px;display:grid;gap:12px}
-.ratebox h2{font-size:19px;color:var(--phosphor)}
-.rate{display:grid;grid-template-columns:128px 1fr;gap:10px;align-items:center;font-weight:600}
-.seg{display:flex;gap:4px;flex-wrap:nowrap}
-.seg button{flex:1;min-width:0;height:40px;border:0;border-radius:5px;background:#1B1D20;color:var(--text);font:600 15px/1 var(--display);cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
-.seg button:hover{background:#2A2D31}
-.seg button[aria-pressed="true"]{background:var(--amber);color:var(--ink);box-shadow:0 0 12px rgba(255,180,70,.6)}
-@media (max-width:820px){
-  .rateview{grid-template-columns:1fr}
-  .ratepod{position:static}
-  .ratepod .pod{width:min(62vw,230px)}
-  .rate{grid-template-columns:1fr;gap:4px}
-  .ratebox{padding:16px}
-}
-
-/* ---------- the control room */
-.control{display:grid;gap:18px;padding:24px;background:var(--paper);color:var(--ink);border-radius:6px;box-shadow:0 30px 50px -30px #000}
-.control h1{font-size:clamp(22px,3.4vw,34px)}
-.control .soft{color:#5C554A}
-.control .quiet{color:#5C554A}.control .quiet:hover{color:var(--ink)}
-.control .btn.plain{background:#fff;color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
-.control .btn.sel{background:var(--ink);color:var(--paper);box-shadow:0 0 0 2px var(--ink)}
-.figures{display:flex;flex-wrap:wrap;gap:10px 28px;font-size:16px}
-.figures b{font:700 24px/1 var(--display);font-variant-numeric:tabular-nums;margin-right:6px}
-.tablewrap{overflow-x:auto;background:#fff;border-radius:6px;box-shadow:0 0 0 1px rgba(30,27,24,.18)}
-table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
-th,td{text-align:left;padding:8px 12px;border-bottom:1px solid rgba(30,27,24,.14);white-space:nowrap}
-td .thumb{width:38px;height:38px;display:inline-block;vertical-align:middle}
-td .thumb svg{width:100%;height:100%}
-textarea{width:100%;min-height:130px;border-radius:6px;border:1px solid rgba(30,27,24,.3);background:#fff;padding:10px;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
-.warn{color:#A3301C!important}
-.bigshelf{--c:clamp(40px,9vw,72px);display:grid;justify-content:start;grid-template-columns:92px repeat(5,var(--c));grid-auto-rows:var(--c);gap:5px;align-items:center;font-size:13px;color:#5C554A}
-.bigshelf .cell{height:100%;border-radius:4px;background:var(--rig);box-shadow:0 0 0 1px rgba(30,27,24,.18)}
-.bigshelf .cell svg{width:100%;height:100%;display:block}
-.bigshelf .cell.none{background:transparent}
-
-@media (max-width:720px){
-  .floor{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"vault vault" "left right";gap:12px 12px}
-  .vaultwrap{padding-bottom:0;align-self:start}
-  .vault{--c:25px;gap:4px;padding:8px}
-  .vaultnote{display:none}
-  .floor::after{height:84px}
-  .glass{border-width:7px}
-  .chip{min-height:42px;padding:0 16px;font-size:15px}
-  .bar{gap:10px}
-  .bar .where,.bar .quiet{font-size:14px}
-  .screen{padding:10px 14px}
-  .steps{font-size:14px;padding:7px 10px}
-  .forge{margin-bottom:8px;padding:16px}
-}
-</style>
+<section class="band dark about" id="about" aria-labelledby="aboutTitle">
+  <div class="wrap grid">
+    <div>
+      <h2 id="aboutTitle">About the project</h2>
+      <p>Cute Studies of Mahean is the home of a Capstone project at Minerva University. It turns the question of how to make robots cuter into one that anyone can answer in a second: of these two machines, which would you rather have?</p>
+      <p>Each answer is a small piece of evidence. Together they become a model of what people prefer in a machine's form, a paper, an open dataset and a bestiary that designers can use.</p>
+    </div>
+    <div class="badge">
+      <div class="me" id="meMachine"></div>
+      <h3>Mahean (M27)</h3>
+      <dl>
+        <div><dt>Capstone</dt><dd>Computational Sciences, Minerva University</dd></div>
+        <div><dt>Advisor</dt><dd>Prof. Engin Volkan</dd></div>
+        <div><dt>Contact</dt><dd><a href="mailto:hasan@uni.minerva.edu">hasan@uni.minerva.edu</a></dd></div>
+      </dl>
+      <small>The machine on this card is drawn from the letters of the name.</small>
+    </div>
+  </div>
+  <div class="wrap">
+    <footer class="foot">
+      <p><b>Cute Studies of Mahean</b><br>A Capstone project at Minerva University, 2026 to 2027.</p>
+      <nav aria-label="Links">
+        <a href="#play">Play Mochi</a>
+        <a href="https://github.com/mahean888-art/mochi" target="_blank" rel="noopener">Code on GitHub</a>
+        <a href="mailto:hasan@uni.minerva.edu">Email</a>
+      </nav>
+      <p>No cookies and no tracking.</p>
+    </footer>
+  </div>
+  <div class="parade" data-count="6" data-size="96" data-dur="64" aria-hidden="true"></div>
+</section>
+</main>
 
 <script>
-// ---- engine.js v2.3.0 (inlined by scripts/build.mjs)
+(() => {
+// ---- engine.js v2.3.0 (inlined by scripts/build-site.mjs)
 // Mochi engine: genome, rendering, preference models and the run loop.
 // A run is one player answering one question. The loop is MAP-Elites with duels:
 //   1. Explore. The shelf starts with one random machine per cubby, and each is shown once.
@@ -1384,1383 +1529,153 @@ function ratingsCSV(sessions) {
 }
 
 
-// ======================================================================= the game
-(() => {
-// Storage. Every run is rebuilt from its seed, question, picks and answers with replayRun(),
-// so those are all that is stored: one document per run in "b-runs" and one per pick in
-// "b-picks" (artifact capability "db"), with a copy in this browser.
-// The study is open: the Minerva IRB approved the protocol in December 2026. A participant code
-// that starts with DEMO or TEST plays a demo. Demo records go to separate "preview-" collections
-// and are never part of the study data.
-const STUDY_OPEN = true;
-// "npm run build:public" sets this to true for a public showcase on an ordinary web host. That
-// build has no study database: everyone plays a demo and their picks stay in their own browser.
-const PUBLIC_DEMO = false;
-// The web build can save to a hosted database instead (web/remote.json, see docs/remote.md).
-// Until studyOpen is true there, every run on the web link is a test run kept apart from the study.
-const REMOTE = {"url":"https://ityxutibfyaszkkbkdxu.supabase.co","key":"sb_publishable_9ZNaCwpdzc_4ELKAqzn7MQ_ZTGkY102","studyOpen":true};
-const isDemo = (code) => PUBLIC_DEMO || !STUDY_OPEN || (REMOTE && !REMOTE.studyOpen) || /^(DEMO|TEST)/i.test(code);
-const STORE_KEY = "mochi-workshop-v3";
-const RUNS_PER_PERSON = 4;
-const app = document.getElementById("app");
-const room = document.querySelector(".room");
-const where = document.getElementById("where");
-const note = document.getElementById("note");
-const doorHTML = app.innerHTML;
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const wait = (ms) => new Promise((r) => setTimeout(r, still ? Math.min(ms, 60) : ms));
+// ----------------------------------------------------------------- the site
+// Every machine on this page is drawn by the Mochi engine above, so each visit shows new ones.
+const seed = (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1;
+const rng = mulberry32(seed);
+const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+const G = GENE_INDEX;
 
-let store = { runs: {}, swaps: {} };
-let db = null;
-let downloads = null;
-let storeMode = "browser";
-let storeNote = "";
-let writeChain = Promise.resolve();
-let me = null; // participant code
-let run = null; // the engine run being played
-let busy = false;
-let shownAt = 0;
-let lastShelf = {};
-let view = "door";
-let morphTimer = 0;
-
-// ----------------------------------------------------------------- storage
-function loadStore() {
-  try {
-    const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
-    if (s && s.runs && typeof s.runs === "object") { if (!s.swaps) s.swaps = {}; return s; }
-  } catch (e) { /* storage unavailable: keep everything in memory */ }
-  return { runs: {}, swaps: {} };
+// Where the feet touch the ground in the 200 by 200 drawing (the same sums as renderSVG).
+function footOf(genes) {
+  const p = decode(genes);
+  const hh = 50 * p.headHeight;
+  const bh = 31 * p.bodySize;
+  const legLen = 4 + 18 * p.limbLength;
+  return Math.min(184, 92 + hh + 2 + bh * 1.2 + legLen);
 }
-function saveStore() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* in memory only */ }
+const withGenes = (genes, set) => { const g = genes.slice(); for (const [k, v] of Object.entries(set)) g[G[k]] = v; return g; };
+const kept = (genes) => withGenes(genes, { hue: 0.135, saturation: 0.9, lightness: 0.74 });
+const sleepy = (genes) => withGenes(genes, { eyelid: 1, mouth: 0.3 });
+const draw = (genes, size) => renderSVG(genes, { size });
+const spark = '<svg class="spark" viewBox="0 0 40 40"><path d="M20 2c2 9 5 13 18 18-13 5-16 9-18 18-2-9-5-13-18-18C15 15 18 11 20 2z" fill="#FFD84A" stroke="#3A2230" stroke-width="3" stroke-linejoin="round"/></svg>';
+
+// ---- the parades
+const parades = [...document.querySelectorAll(".parade")];
+function buildParade(el) {
+  const count = +el.dataset.count;
+  const base = +el.dataset.size;
+  const size = window.innerWidth < 560 ? Math.round(base * 0.7) : base;
+  const narrow = window.innerWidth < 560;
+  const dur = +el.dataset.dur * (narrow ? 0.6 : 1);
+  const keptAt = el.dataset.kept === undefined ? -1 : +el.dataset.kept;
+  if (el.dataset.dir === "left") el.classList.add("left");
+  el.dataset.built = size;
+  el.innerHTML = "";
+  const n = narrow ? Math.ceil(count / 2) : count;
+  for (let i = 0; i < n; i++) {
+    const genes = el._genes[i];
+    const w = document.createElement("span");
+    w.className = "walker" + (i === keptAt ? " kept" : "");
+    w.style.setProperty("--s", size + "px");
+    w.style.setProperty("--d", dur + "s");
+    w.style.setProperty("--delay", (-dur * i / n).toFixed(2) + "s");
+    w.style.setProperty("--b", (-rng() * 0.5).toFixed(2) + "s");
+    w.style.setProperty("--dy", (size * (200 - (footOf(genes) + 8)) / 200).toFixed(1) + "px");
+    w.innerHTML = `<span class="bob">${draw(genes, size)}</span>${i === keptAt ? spark : ""}<span class="tag">${creatureName(genes)}</span>`;
+    w.dataset.i = i;
+    el.appendChild(w);
+  }
+  measure(el);
 }
-store = loadStore();
-
-const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({ code: "timeout" }), ms))]);
-
-function queueWrite(path, data) {
-  if (!db) return;
-  writeChain = writeChain.then(async () => {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try { await db.doc(path).set({ ...data }); return; } catch (e) {
-        if (e && e.code === "unavailable" && attempt === 0) { await new Promise((r) => setTimeout(r, 400 + Math.random() * 600)); continue; }
-        storeMode = "browser";
-        storeNote = e && e.code === "quota_exceeded" ? "The study database is full. Download the data now." : "A record could not be saved to the study database. It is kept in this browser.";
-        return;
-      }
+function measure(el) {
+  const width = el.clientWidth;
+  const walkers = [...el.children];
+  const size = +el.dataset.built;
+  el.style.setProperty("--run", width + "px");
+  walkers.forEach((w, i) => w.style.setProperty("--x", ((i + 0.5) / walkers.length * width - size / 2).toFixed(0) + "px"));
+}
+for (const el of parades) {
+  // keep each parade's machines when the page is resized
+  const count = +el.dataset.count;
+  const keptAt = el.dataset.kept === undefined ? -1 : +el.dataset.kept;
+  el._genes = Array.from({ length: count }, (_, i) => (i === keptAt ? kept(randomGenome(rng)) : randomGenome(rng)));
+  buildParade(el);
+}
+let resizeTimer = 0;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    for (const el of parades) {
+      const want = window.innerWidth < 560 ? Math.round(+el.dataset.size * 0.7) : +el.dataset.size;
+      if (want !== +el.dataset.built) buildParade(el); else measure(el);
     }
-  });
-}
-
-// The hosted database (Supabase: Postgres behind a REST interface), wrapped in the few calls the
-// game uses. A player's browser writes through one database function that lets a record be
-// changed only by the browser that created it, and reads a view that leaves out the times.
-// The researcher signs in and then reads and writes the table itself. Setup: docs/remote.md.
-function remoteDb(cfg) {
-  const base = String(cfg.url).replace(/\/+$/, "");
-  const enc = encodeURIComponent;
-  let writer = null;
-  try { writer = localStorage.getItem("mochi-writer"); } catch (e) {}
-  if (!writer) {
-    writer = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
-    try { localStorage.setItem("mochi-writer", writer); } catch (e) {}
-  }
-  let session = null;
-  try { session = JSON.parse(sessionStorage.getItem("mochi-researcher") || "null"); } catch (e) {}
-  const token = () => (session && session.until > Date.now() ? session.token : null);
-  const call = async (path, init = {}) => {
-    let res;
-    try {
-      res = await fetch(base + path, { ...init, headers: { apikey: cfg.key, Authorization: `Bearer ${token() || cfg.key}`, "Content-Type": "application/json", ...(init.headers || {}) } });
-    } catch (e) { throw { code: "unavailable" }; }
-    if (!res.ok) throw { code: res.status >= 500 || res.status === 429 ? "unavailable" : "refused", status: res.status };
-    return res;
-  };
-  const split = (path) => { const i = path.lastIndexOf("/"); return [path.slice(0, i), path.slice(i + 1)]; };
-  return {
-    remote: true,
-    researcher: () => !!token(),
-    async signIn(email, password) {
-      const res = await call("/auth/v1/token?grant_type=password", { method: "POST", headers: { Authorization: `Bearer ${cfg.key}` }, body: JSON.stringify({ email, password }) });
-      const j = await res.json();
-      session = { token: j.access_token, until: Date.now() + (Number(j.expires_in) || 3600) * 1000 - 60000 };
-      try { sessionStorage.setItem("mochi-researcher", JSON.stringify(session)); } catch (e) {}
-    },
-    signOut() { session = null; try { sessionStorage.removeItem("mochi-researcher"); } catch (e) {} },
-    doc(path) {
-      const [collection, id] = split(path);
-      return {
-        async set(data) {
-          if (token()) await call("/rest/v1/mochi_docs?on_conflict=collection,id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ collection, id, data, writer }) });
-          else await call("/rest/v1/rpc/mochi_put", { method: "POST", body: JSON.stringify({ p_collection: collection, p_id: id, p_data: data, p_writer: writer }) });
-        },
-        async delete() { await call(`/rest/v1/mochi_docs?collection=eq.${enc(collection)}&id=eq.${enc(id)}`, { method: "DELETE", headers: { Prefer: "return=minimal" } }); },
-      };
-    },
-    collection(name) {
-      const q = { after: null, max: 1000 };
-      const api = {
-        where(field, op, value) { q.after = value; return api; },
-        orderBy() { return api; },
-        limit(n) { q.max = n; return api; },
-        async get() {
-          const res = await call(`/rest/v1/${token() ? "mochi_docs" : "mochi_shared"}?select=id,data&collection=eq.${enc(name)}&order=id&limit=${q.max}${q.after !== null ? `&id=gt.${enc(q.after)}` : ""}`);
-          const rows = await res.json();
-          return { size: rows.length, docs: rows.map((r) => ({ data: () => r.data })) };
-        },
-      };
-      return api;
-    },
-  };
-}
-
-const nsOf = (e) => (e.preview ? "preview-" : "");
-const runPath = (e) => `${nsOf(e)}b-runs/${e.id}`;
-const pickKey = (id, n) => `${id}-${String(n).padStart(2, "0")}`;
-const pickPath = (e, n) => `${nsOf(e)}b-picks/${pickKey(e.id, n)}`;
-const runDoc = (e) => ({ id: e.id, participant: e.participant, question: e.question, seed: e.seed, engine: e.engine || ENGINE_VERSION, startedAt: e.startedAt, endedAt: e.endedAt ?? null, ended: e.ended ?? null, final: e.final ?? null, picks: e.picks.length, answers: e.answers });
-const pickDoc = (e, p) => ({ key: pickKey(e.id, p.n), run: e.id, participant: e.participant, question: e.question, ...p });
-
-// Keep the stored entry of the live run in step with the engine and write what changed.
-function persist(writePick) {
-  const e = store.runs[run.id] || (store.runs[run.id] = { id: run.id, participant: run.participant, question: run.question, seed: run.seed, startedAt: run.startedAt, preview: !!run.preview, engine: ENGINE_VERSION, picks: [], answers: [] });
-  e.picks = run.picks.map((p) => ({ ...p }));
-  e.answers = run.answers.map((a) => ({ ...a }));
-  e.ended = run.ended;
-  e.final = run.final;
-  if (run.ended && !e.endedAt) e.endedAt = new Date().toISOString();
-  saveStore();
-  if (writePick) queueWrite(pickPath(e, writePick.n), pickDoc(e, writePick));
-  queueWrite(runPath(e), runDoc(e));
-}
-
-async function fetchAll(collection, field) {
-  const out = [];
-  let last = null;
-  for (;;) {
-    let q = db.collection(collection).orderBy(field).limit(1000);
-    if (last !== null) q = db.collection(collection).where(field, ">", last).orderBy(field).limit(1000);
-    const snap = await withTimeout(q.get(), 10000);
-    snap.docs.forEach((d) => out.push(d.data()));
-    if (snap.size < 1000) break;
-    last = snap.docs[snap.docs.length - 1].data()[field];
-  }
-  return out;
-}
-
-// Merge this browser's runs with the study database. For each run the longer pick log wins,
-// and anything the database is missing is uploaded.
-async function sync() {
-  if (!db) return;
-  try {
-    // Records the researcher deleted stay deleted: their ids are kept in "b-deleted", and any
-    // copy left in a browser is dropped here and never uploaded again.
-    for (const ns of ["", "preview-"]) {
-      for (const g of await fetchAll(`${ns}b-deleted`, "id")) {
-        for (const set of [store.runs, store.swaps]) if (set[g.id] && !!set[g.id].preview === (ns !== "")) delete set[g.id];
-      }
-    }
-    const remote = {};
-    for (const ns of ["", "preview-"]) {
-      const metas = await fetchAll(`${ns}b-runs`, "id");
-      const picks = await fetchAll(`${ns}b-picks`, "key");
-      for (const m of metas) {
-        if (!m || typeof m.id !== "string" || !QUESTIONS[m.question]) continue;
-        remote[m.id] = { id: m.id, participant: String(m.participant ?? ""), question: m.question, seed: Number(m.seed) >>> 0, startedAt: m.startedAt ?? null, endedAt: m.endedAt ?? null, ended: m.ended ?? null, final: m.final ?? null, engine: m.engine ?? null, preview: ns !== "", picks: [], answers: Array.isArray(m.answers) ? m.answers.map((a) => ({ after: Number(a.after), yes: !!a.yes, at: a.at ?? null })) : [] };
-      }
-      for (const p of picks) if (remote[p.run]) remote[p.run].picks.push({ n: Number(p.n), phase: p.phase, gen: Number(p.gen), left: String(p.left), right: String(p.right), chosen: String(p.chosen), side: p.side, ms: p.ms ?? null, at: p.at ?? null, check: p.check ?? null });
-    }
-    for (const r of Object.values(remote)) r.picks.sort((a, b) => a.n - b.n);
-    for (const [id, r] of Object.entries(remote)) {
-      const local = store.runs[id];
-      if (!local || r.picks.length > local.picks.length || (r.picks.length === local.picks.length && r.answers.length > local.answers.length) || (db.remote && db.researcher())) store.runs[id] = r;
-    }
-    for (const [id, local] of Object.entries(store.runs)) {
-      const have = remote[id] ? remote[id].picks.length : 0;
-      for (const p of local.picks.slice(have)) queueWrite(pickPath(local, p.n), pickDoc(local, p));
-      if (!remote[id] || have < local.picks.length || remote[id].answers.length < local.answers.length) queueWrite(runPath(local), runDoc(local));
-    }
-    const remoteVisits = new Set();
-    for (const ns of ["", "preview-"]) {
-      for (const doc of await fetchAll(`${ns}b-swaps`, "id")) {
-        let v = null;
-        try { v = JSON.parse(doc.json); } catch (e) { continue; }
-        if (!v || typeof v.id !== "string" || !Array.isArray(v.duels) || !Array.isArray(v.picks) || !Array.isArray(v.rated) || !Array.isArray(v.ratings)) continue;
-        v.preview = ns !== "";
-        remoteVisits.add(v.id);
-        const local = store.swaps[v.id];
-        if (!local || v.picks.length + v.ratings.length > local.picks.length + local.ratings.length || (db.remote && db.researcher())) store.swaps[v.id] = v;
-        else if (v.picks.length + v.ratings.length === local.picks.length + local.ratings.length) continue;
-        else queueWrite(swapPath(local), swapDoc(local));
-      }
-    }
-    for (const local of Object.values(store.swaps)) if (!remoteVisits.has(local.id)) queueWrite(swapPath(local), swapDoc(local));
-    storeMode = "database";
-    storeNote = "";
-    saveStore();
-  } catch (e) {
-    storeMode = "browser";
-    storeNote = "The study database could not be reached, so records are kept in this browser for now.";
-  }
-}
-
-// Rebuild engine runs from stored entries. An entry that does not replay is reported, not used.
-function rebuild(entries) {
-  const good = [];
-  const bad = [];
-  for (const e of entries) {
-    // A run made with another engine version would be drawn and scheduled differently, so it is
-    // never mixed in with the current design.
-    if (e.engine && e.engine !== ENGINE_VERSION) { bad.push({ id: e.id, why: `made with engine ${e.engine}` }); continue; }
-    try {
-      const r = replayRun(e, e.picks, e.answers);
-      r.startedAt = e.startedAt;
-      r.preview = !!e.preview;
-      good.push(r);
-    } catch (err) { bad.push({ id: e.id, why: err.message }); }
-  }
-  return { good, bad };
-}
-const finished = (e) => e.ended === "confirmed" || e.ended === "cap";
-const entriesOf = (code) => Object.values(store.runs).filter((e) => e.participant === code && !!e.preview === isDemo(code)).sort((a, b) => String(a.startedAt).localeCompare(String(b.startedAt)));
-
-(async () => {
-  try {
-    if (window.claude && typeof window.claude.use === "function") {
-      db = await window.claude.use("db");
-      downloads = await window.claude.use("downloads");
-    } else if (REMOTE) db = remoteDb(REMOTE);
-  } catch (e) { db = null; }
-  if (db) {
-    await sync();
-    if (view === "control") showControl();
-  }
-})();
-
-function setScene(name) {
-  view = name;
-  cancelAnimationFrame(morphTimer);
-  room.classList.toggle("spot", name === "spotlight");
-  const demo = me && isDemo(me) && name !== "door" && name !== "control";
-  note.hidden = !demo;
-  note.textContent = !demo ? "" : PUBLIC_DEMO ? "Public demo. Your picks stay in this browser and are not part of the study." : REMOTE ? "Demo run. It is kept apart and is not used in the study." : "Demo run. Nothing you pick here is used in the study.";
-}
-
-// ----------------------------------------------------------------- the door
-function showDoor() {
-  run = null;
-  me = null;
-  setScene("door");
-  where.textContent = "";
-  app.innerHTML = doorHTML;
-  const agree = document.getElementById("agree");
-  const code = document.getElementById("pcode");
-  const start = document.getElementById("start");
-  try { code.value = sessionStorage.getItem("mochi-pcode") || ""; } catch (e) {}
-  // A link with ?demo (from the project website) gives this browser its own demo code,
-  // so visitors never share a code and their runs stay out of the study.
-  let demoLink = false;
-  try { demoLink = !PUBLIC_DEMO && new URLSearchParams(location.search).has("demo"); } catch (e) {}
-  if (demoLink) {
-    let id = null;
-    try { id = localStorage.getItem("mochi-demo-id"); } catch (e) {}
-    if (!id || !/^DEMO-[A-Z0-9]{4}$/.test(id)) id = `DEMO-${Math.floor(Math.random() * 1679616).toString(36).toUpperCase().padStart(4, "0")}`;
-    try { localStorage.setItem("mochi-demo-id", id); } catch (e) {}
-    code.value = id;
-    code.readOnly = true;
-    document.querySelector(".enter .lede").insertAdjacentHTML("afterend", '<p class="soft">You are playing the demo. Your picks are kept apart and are not used in the study.</p>');
-  }
-  if (PUBLIC_DEMO) {
-    // No participant code and no study notice: nothing leaves the visitor's browser.
-    document.querySelector(".sheet").hidden = true;
-    document.querySelector(".door").style.gridTemplateColumns = "minmax(0, 540px)";
-    document.querySelector(".door").style.justifyContent = "center";
-    code.closest(".field").hidden = true;
-    agree.closest(".check").hidden = true;
-    document.querySelector(".enter .lede").insertAdjacentHTML("afterend", '<p class="soft">This is a public demo. Your picks stay in this browser and are not part of the study.</p>');
-  }
-  if (REMOTE) {
-    // A personal link carries the code: .../?code=P07-K4QX
-    try { const given = new URLSearchParams(location.search).get("code"); if (!demoLink && given && /^[A-Za-z0-9-]{2,12}$/.test(given)) code.value = given.toUpperCase(); } catch (e) {}
-    const kept = document.createElement("div");
-    kept.innerHTML = "<dt>Where it is kept</dt><dd>On a database server (Supabase), under your code. The game on other players' devices can load machines and picks, without the times, so that players can be shown each other's machines.</dd>";
-    const dl = document.querySelector(".sheet dl");
-    dl.insertBefore(kept, dl.children[3]);
-    if (!REMOTE.studyOpen && !demoLink) document.querySelector(".enter .lede").insertAdjacentHTML("afterend", '<p class="soft">The study has not opened on this link yet. A run here is a test run: it is saved for testing and is not used in the study.</p>');
-  }
-  const ok = () => PUBLIC_DEMO || (agree.checked && /^[A-Za-z0-9-]{2,12}$/.test(code.value.trim()));
-  const update = () => (start.disabled = !ok());
-  agree.addEventListener("change", update);
-  code.addEventListener("input", update);
-  update();
-  document.getElementById("enter").addEventListener("submit", async (ev) => {
-    ev.preventDefault();
-    if (!ok()) return;
-    if (PUBLIC_DEMO) {
-      try { me = localStorage.getItem("mochi-demo-id"); } catch (e) {}
-      if (!me) me = `DEMO-${Math.floor(Math.random() * 1679616).toString(36).toUpperCase().padStart(4, "0")}`;
-      try { localStorage.setItem("mochi-demo-id", me); } catch (e) {}
-    } else me = code.value.trim().toUpperCase();
-    try { sessionStorage.setItem("mochi-pcode", me); } catch (e) {}
-    start.disabled = true;
-    start.textContent = "Opening";
-    await sync();
-    nextStep();
-  });
-}
-
-// The order of the four runs: each question twice, mirrored, with the first question set by the code.
-function questionFor(code, index) {
-  const first = hashSeed("order", code) % 2 === 0 ? "home" : "trust";
-  const other = first === "home" ? "trust" : "home";
-  return [first, other, other, first][index % 4];
-}
-
-function nextStep() {
-  const mine = entriesOf(me);
-  const open = mine.find((e) => !e.ended);
-  if (open) {
-    try {
-      run = replayRun(open, open.picks, open.answers);
-      run.startedAt = open.startedAt;
-      run.preview = !!open.preview;
-      lastShelf = {};
-      if (run.phase === "spotlight") showSpotlight(); else showBench();
-      return;
-    } catch (e) { open.ended = "broken"; saveStore(); }
-  }
-  const done = mine.filter(finished).length;
-  if (done >= RUNS_PER_PERSON) showCollection();
-  else showBrief(done);
-}
-
-// ----------------------------------------------------------------- the job sheet
-function showBrief(index) {
-  setScene("brief");
-  const q = questionFor(me, index);
-  where.textContent = `Machine ${index + 1} of ${RUNS_PER_PERSON}`;
-  app.innerHTML = `
-  <section class="brief plate">
-    <p class="soft">Machine ${index + 1} of ${RUNS_PER_PERSON}. One question for the whole run:</p>
-    <h1 class="q">${esc(QUESTIONS[q].text)}</h1>
-    <ol>
-      <li><b>Sort.</b> Pick one of two machines from the parts vault. There is no right answer.</li>
-      <li><b>Build.</b> Three times, the workshop builds new machines from the ones you picked.</li>
-      <li><b>Test.</b> One machine stays on the rig until another beats it. It ends when you have found the one.</li>
-    </ol>
-    <div class="row"><button class="btn" id="go" type="button">Start</button></div>
-  </section>`;
-  document.getElementById("go").addEventListener("click", () => startRun(q));
-}
-
-function startRun(question) {
-  const seedBox = new Uint32Array(1);
-  try { crypto.getRandomValues(seedBox); } catch (e) { seedBox[0] = Math.floor(Math.random() * 4294967296); }
-  const id = `r${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36).padStart(2, "0")}`;
-  run = newRun({ seed: seedBox[0], question, id, participant: me });
-  run.startedAt = new Date().toISOString();
-  run.preview = isDemo(me);
-  lastShelf = {};
-  persist(null);
-  showBench();
-}
-
-// ----------------------------------------------------------------- the bench
-function stepsHTML(phase, gen) {
-  const at = { explore: 0, refine: 1, final: 2, spotlight: 2, done: 2 }[phase];
-  const n = run.config.refineGenerations;
-  const pips = `<span class="pips" aria-label="Build round ${Math.min(gen, n)} of ${n}">${Array.from({ length: n }, (_, i) => `<i class="${i < gen ? "lit" : ""}"></i>`).join("")}</span>`;
-  return ["Sort", `Build ${pips}`, "Test"].map((s, i) => `<li class="${i === at ? "on" : i < at ? "past" : ""}"${i === at ? ' aria-current="step"' : ""}>${s}</li>`).join("");
-}
-
-function vaultHTML(now = []) {
-  let h = "";
-  const seen = [];
-  const hadAny = Object.keys(lastShelf).length > 0;
-  for (let row = GRID - 1; row >= 0; row--) {
-    for (let col = 0; col < GRID; col++) {
-      const cell = `${col},${row}`;
-      const id = run.archive[cell];
-      const fresh = id && hadAny && lastShelf[cell] !== id;
-      h += `<div class="locker${now.includes(cell) ? " now" : ""}${fresh ? " fresh" : ""}">${id ? renderSVG(run.creatures[id].genes, { size: 40 }) : ""}</div>`;
-      if (id) seen.push([cell, id]);
-    }
-  }
-  lastShelf = Object.fromEntries(seen);
-  return h;
-}
-
-function showBench() {
-  setScene("bench");
-  const done = entriesOf(me).filter(finished).length;
-  where.textContent = `Machine ${Math.min(done + 1, RUNS_PER_PERSON)} of ${RUNS_PER_PERSON}`;
-  app.innerHTML = `
-  <section class="scene">
-    <div class="signwrap">
-      <div class="sign"><div class="screen"><h1 class="question">${esc(QUESTIONS[run.question].text)}</h1></div></div>
-      <ol class="steps" id="steps" aria-label="Stage of the run"></ol>
-    </div>
-    <p class="status" id="status" aria-live="polite"></p>
-    <div class="floor" id="floor"></div>
-  </section>`;
-  renderPair();
-}
-
-const podHTML = (genes, size, title = "") => `<span class="pod"><span class="cap"></span><span class="glass">${renderSVG(genes, { size, title })}</span><span class="base"></span></span>`;
-function standHTML(id, side) {
-  return `<button class="stand in" type="button" data-side="${side}" aria-label="Choose the machine on the ${side}">${podHTML(run.creatures[id].genes, 300)}<span class="chip">Choose</span></button>`;
-}
-
-function renderPair() {
-  const d = nextDuel(run);
-  if (!d) return;
-  document.getElementById("steps").innerHTML = stepsHTML(run.phase, run.gen);
-  document.getElementById("status").textContent = run.picks.length === 0 ? "Tap a machine, or press the left or right arrow key." : "";
-  document.getElementById("floor").innerHTML = `
-    <div class="slot left">${standHTML(d.left, "left")}</div>
-    <div class="vaultwrap" aria-hidden="true"><div class="vault">${vaultHTML([run.creatures[d.left].cell, run.creatures[d.right].cell])}</div><p class="vaultnote">Parts vault</p></div>
-    <div class="slot right">${standHTML(d.right, "right")}</div>`;
-  for (const b of app.querySelectorAll(".stand")) b.addEventListener("click", () => choose(b.dataset.side));
-  busy = false;
-  shownAt = performance.now();
-}
-
-function sparks(stand) {
-  if (still) return;
-  for (let i = 0; i < 14; i++) {
-    const s = document.createElement("span");
-    const a = (i / 14) * Math.PI * 2;
-    const r = 90 + Math.random() * 70;
-    s.className = "spark";
-    s.style.setProperty("--dx", `${Math.cos(a) * r}px`);
-    s.style.setProperty("--dy", `${Math.sin(a) * r}px`);
-    s.style.background = ["#FFD27A", "#FF8A3C", "#FFF6E0"][i % 3];
-    stand.appendChild(s);
-    setTimeout(() => s.remove(), 650);
-  }
-}
-
-async function choose(side) {
-  if (busy || view !== "bench") return;
-  const d = nextDuel(run);
-  if (!d) return;
-  busy = true;
-  const ms = Math.round(performance.now() - shownAt);
-  const { pick, event } = recordDuel(run, { left: d.left, right: d.right, chosen: d[side], ms, at: new Date().toISOString() });
-  persist(pick);
-  // Animation starts only after the pick is recorded.
-  const stands = [...app.querySelectorAll(".stand")];
-  stands.forEach((b) => {
-    b.disabled = true;
-    b.classList.remove("in");
-    b.classList.add(b.dataset.side === side ? "won" : "lost");
-    if (b.dataset.side === side) sparks(b);
-  });
-  await wait(460);
-  stands.forEach((b) => b.classList.add("out"));
-  await wait(200);
-  if (view !== "bench") return;
-  if (!event) renderPair();
-  else if (event.type === "generation") showForge(event);
-  else if (event.type === "final") showShowcaseNote();
-  else if (event.type === "spotlight") showSpotlight();
-  else showCard(run.id);
-}
-
-document.addEventListener("keydown", (ev) => {
-  if ((view !== "bench" && view !== "visit") || ev.metaKey || ev.ctrlKey || ev.altKey) return;
-  const pick = view === "bench" ? choose : chooseVisit;
-  if (ev.key === "ArrowLeft") { ev.preventDefault(); pick("left"); }
-  if (ev.key === "ArrowRight") { ev.preventDefault(); pick("right"); }
+  }, 150);
 });
-
-// A build round: every new machine with the two it was built from. New machines stay covered
-// until they reach a rig, so each is first seen in a fair pair.
-function showForge(event) {
-  const n = run.config.refineGenerations;
-  document.getElementById("steps").innerHTML = stepsHTML("refine", event.gen);
-  document.getElementById("status").textContent = "";
-  const tile = (id, wrap) => `<div class="tile${wrap ? " wrap" : ""}">${renderSVG(run.creatures[id].genes, { size: 96 })}</div>`;
-  const line = event.gen === 1 ? "Each new machine uses parts from two machines in the vault." : event.gen < n ? "Built again from your strongest picks. The changes are smaller." : "Last round. The changes are smaller still.";
-  document.getElementById("floor").innerHTML = `
-  <div class="forge plate">
-    <div><h2>Build round ${event.gen} of ${n}</h2><p class="soft">${line}</p></div>
-    <div class="recipes">${event.children.map((id, i) => {
-      const [a, b] = run.creatures[id].parents;
-      return `<div class="recipe" style="animation-delay:${(0.15 + i * 0.3).toFixed(2)}s">${tile(a)}<span>+</span>${tile(b)}<span>=</span>${tile(id, true)}</div>`;
-    }).join("")}</div>
-    <div class="row"><button class="btn" id="onward" type="button">Back to the rigs</button></div>
-  </div>`;
-  lastShelf = Object.fromEntries(Object.entries(run.archive));
-  interlude(4600);
+// Pause the parades that are off screen.
+if ("IntersectionObserver" in window) {
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) e.target.querySelector(".parade")?.classList.toggle("still", !e.isIntersecting);
+  }, { rootMargin: "80px" });
+  document.querySelectorAll(".band").forEach((b) => io.observe(b));
 }
 
-function showShowcaseNote() {
-  document.getElementById("steps").innerHTML = stepsHTML("final", run.config.refineGenerations);
-  document.getElementById("status").textContent = "";
-  document.getElementById("floor").innerHTML = `
-  <div class="forge plate">
-    <div><h2>Final test</h2><p class="soft">One machine now stays on the rig until another beats it. Three wins in a row settles it.</p></div>
-    <div class="row"><button class="btn" id="onward" type="button">Begin</button></div>
-  </div>`;
-  interlude(3600);
+// ---- roll the dials
+const GROUPS = [
+  ["head", "Head", "#FF8FAE"], ["ears", "Ears", "#F7A35C"], ["eyes", "Eyes", "#5FB8E0"], ["face", "Face", "#B48CE8"],
+  ["body", "Body", "#8FC45A"], ["machine", "Machine", "#9AA3AE"], ["colour", "Colour", "#FFD84A"],
+];
+const order = GROUPS.flatMap(([grp]) => GENES.map((g, i) => [g, i]).filter(([g]) => g.group === grp));
+const strip = document.getElementById("dialStrip");
+const readout = document.getElementById("readout");
+const colourOf = Object.fromEntries(GROUPS.map(([k, , c]) => [k, c]));
+order.forEach(([gene, i], n) => {
+  const d = document.createElement("span");
+  d.className = "dial";
+  d.dataset.gene = i;
+  d.style.setProperty("--c", colourOf[gene.group]);
+  d.style.setProperty("--i", n);
+  d.addEventListener("pointerenter", () => show(d));
+  d.addEventListener("pointerdown", () => show(d));
+  strip.appendChild(d);
+});
+strip.addEventListener("pointerleave", () => { strip.querySelectorAll(".on").forEach((x) => x.classList.remove("on")); readout.textContent = "Point at a dial to read it."; });
+document.getElementById("dialKey").innerHTML = GROUPS.map(([, name, c]) => `<li><i style="--c:${c}"></i>${name}</li>`).join("");
+let current = null;
+function show(d) {
+  strip.querySelectorAll(".on").forEach((x) => x.classList.remove("on"));
+  d.classList.add("on");
+  const i = +d.dataset.gene;
+  readout.textContent = `${GENES[i].label}: ${current[i].toFixed(2)}`;
 }
-
-// A short pause. It moves on by itself, or at once on the button.
-function interlude(ms) {
-  let gone = false;
-  const go = () => {
-    if (gone || view !== "bench") return;
-    gone = true;
-    renderPair();
-  };
-  document.getElementById("onward").addEventListener("click", go);
-  setTimeout(go, ms);
+const big = document.getElementById("big");
+function setMachine(genes) {
+  current = genes;
+  big.innerHTML = draw(genes, 340);
+  document.getElementById("mName").textContent = creatureName(genes);
+  document.getElementById("mSerial").textContent = serialOf(genes);
+  strip.querySelectorAll(".dial").forEach((d) => d.style.setProperty("--v", genes[+d.dataset.gene].toFixed(3)));
+  const on = strip.querySelector(".on");
+  if (on) show(on);
 }
-
-// ----------------------------------------------------------------- the spotlight
-function showSpotlight() {
-  setScene("spotlight");
-  const c = run.creatures[run.champion];
-  app.innerHTML = `
-  <section class="spotlight">
-    <h1>Is this the one?</h1>
-    ${podHTML(c.genes, 360, "The machine that won three in a row")}
-    <p>It has won three in a row. ${esc(QUESTIONS[run.question].text)}</p>
-    <div class="row">
-      <button class="btn plain" id="no" type="button"${run.picks.length >= run.config.maxDuels ? " hidden" : ""}>Keep looking</button>
-      <button class="btn plain" id="yes" type="button">Yes, this is the one</button>
-    </div>
-  </section>`;
-  const answer = (yes) => {
-    if (run.phase !== "spotlight") return;
-    answerSpotlight(run, yes, new Date().toISOString());
-    persist(null);
-    if (run.phase === "done") showCard(run.id);
-    else showBench();
-  };
-  document.getElementById("yes").addEventListener("click", () => answer(true));
-  document.getElementById("no").addEventListener("click", () => answer(false));
+function roll() {
+  const next = randomGenome(rng);
+  if (reduce.matches) return setMachine(next);
+  big.classList.remove("pop");
+  void big.offsetWidth;
+  big.classList.add("pop");
+  setTimeout(() => setMachine(next), 150);
 }
+setMachine(randomGenome(rng));
+document.getElementById("roll").addEventListener("click", roll);
+big.addEventListener("click", roll);
 
-// ----------------------------------------------------------------- the tag
-const inner = (svg) => svg.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
-const genName = (r, g) => (g === 0 ? "Vault" : g > r.config.refineGenerations ? "Final test" : `Build ${g}`);
+// ---- how it works
+const fresh = () => randomGenome(rng);
+const sortA = fresh(), sortB = fresh();
+document.getElementById("picSort").innerHTML = `${draw(sortA, 98)}<span class="or">or</span><div class="picked">${draw(sortB, 98)}</div>`;
+const pa = fresh(), pb = fresh();
+const child = pa.map((v, i) => Math.min(1, Math.max(0, (rng() < 0.5 ? v : pb[i]) + (rng() < 0.35 ? 0.11 * normal(rng) : 0))));
+document.getElementById("picBuild").innerHTML = `<div class="parents">${draw(pa, 82)}<span class="plus">+</span>${draw(pb, 82)}</div><svg class="arrow" viewBox="0 0 26 20" aria-hidden="true"><path d="M13 2v13M6 9l7 7 7-7" fill="none" stroke="#3A2230" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>${draw(child, 104)}`;
+document.getElementById("picTest").innerHTML = `${draw(fresh(), 140)}<div class="pips" aria-hidden="true"><i></i><i></i><i class="next"></i></div>`;
+const keep = fresh();
+document.getElementById("picKeep").innerHTML = `<div class="card">${draw(keep, 112)}<b>${creatureName(keep)}</b><div class="chips"><span>Yes</span><span>Keep looking</span></div></div>`;
 
-// The family tree as one SVG: a row per generation, oldest at the top.
-function treeSVG(r, id) {
-  const ids = ancestry(r, id);
-  const gens = [...new Set(ids.map((x) => r.creatures[x].gen))].sort((a, b) => a - b);
-  const W = 560, rowH = 88, size = 60;
-  const pos = {};
-  gens.forEach((g, row) => {
-    const inRow = ids.filter((x) => r.creatures[x].gen === g);
-    inRow.forEach((x, i) => (pos[x] = { x: 112 + ((W - 112) * (i + 0.5)) / inRow.length, y: 10 + row * rowH + size / 2 }));
-  });
-  let lines = "", nodes = "", labels = "";
-  for (const x of ids) for (const p of r.creatures[x].parents || []) {
-    if (pos[p]) lines += `<line x1="${pos[p].x.toFixed(1)}" y1="${(pos[p].y + size / 2 - 4).toFixed(1)}" x2="${pos[x].x.toFixed(1)}" y2="${(pos[x].y - size / 2 + 4).toFixed(1)}" stroke="#1E1B18" stroke-opacity=".4" stroke-width="1.5"/>`;
-  }
-  for (const x of ids) {
-    const p = pos[x];
-    nodes += `<g transform="translate(${(p.x - size / 2).toFixed(1)} ${(p.y - size / 2).toFixed(1)}) scale(${size / 200})">${x === id ? '<circle cx="100" cy="100" r="106" fill="none" stroke="#D9861A" stroke-width="8"/>' : ""}${inner(renderSVG(r.creatures[x].genes))}</g>`;
-  }
-  gens.forEach((g, row) => {
-    labels += `<text x="0" y="${10 + row * rowH + size / 2 + 5}" font-family="Barlow, Avenir Next, sans-serif" font-size="17" fill="#4B453C">${genName(r, g)}</text>`;
-  });
-  const H = 10 + gens.length * rowH - (rowH - size) + 10;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Family tree of this machine">${lines}${nodes}${labels}</svg>`;
-}
-
-// One line of descent from a market machine to the final one, for the "watch it evolve" film.
-function descent(r, id) {
-  const path = [id];
-  for (let x = id; r.creatures[x].parents && r.creatures[x].parents.length; ) {
-    x = [...r.creatures[x].parents].sort((a, b) => r.creatures[b].gen - r.creatures[a].gen || r.strength[b] - r.strength[a])[0];
-    path.unshift(x);
-  }
-  return path;
-}
-
-function playMorph(r, face, stage, done) {
-  const path = descent(r, r.final);
-  const frames = path.map((x) => r.creatures[x]);
-  const HOLD = 650, MOVE = 900;
-  const total = frames.length * HOLD + (frames.length - 1) * MOVE;
-  const t0 = performance.now();
-  const tick = (now) => {
-    const t = Math.min(now - t0, total);
-    const seg = Math.min(frames.length - 1, Math.floor(t / (HOLD + MOVE)));
-    const local = t - seg * (HOLD + MOVE);
-    const a = frames[seg];
-    const b = frames[Math.min(seg + 1, frames.length - 1)];
-    const k = local <= HOLD ? 0 : Math.min(1, (local - HOLD) / MOVE);
-    const e = k * k * (3 - 2 * k);
-    face.innerHTML = renderSVG(a.genes.map((v, i) => v + (b.genes[i] - v) * e), { size: 420 });
-    stage.textContent = k === 0 || seg === frames.length - 1 ? `${genName(r, a.gen)}${seg === frames.length - 1 ? ": yours" : ""}` : `${genName(r, a.gen)} to ${genName(r, b.gen)}`;
-    if (t < total && view === "card") morphTimer = requestAnimationFrame(tick);
-    else done();
-  };
-  morphTimer = requestAnimationFrame(tick);
-}
-
-function showCard(runId) {
-  setScene("card");
-  const { good } = rebuild([store.runs[runId]]);
-  const r = good[0];
-  if (!r || !r.final) return nextStep();
-  const g = r.creatures[r.final].genes;
-  const name = creatureName(g);
-  const steps = descent(r, r.final).length;
-  const mineDone = entriesOf(me).filter(finished).length;
-  const forLine = r.question === "home" ? "The machine you would have at home" : "The machine you would trust";
-  const endLine = r.ended === "confirmed"
-    ? `You settled on it after ${r.picks.length} picks.`
-    : `The run reached its limit of ${r.config.maxDuels} picks. This machine was on the rig.`;
-  where.textContent = `${Math.min(mineDone, RUNS_PER_PERSON)} of ${RUNS_PER_PERSON} machines built`;
-  app.innerHTML = `
-  <section class="cardview">
-    <div class="card plate"><div class="in">
-      <div class="face" id="face">${renderSVG(g, { size: 420, title: name })}</div>
-      <div class="plateline"><span class="name">${esc(name)}</span><span class="serial">${esc(serialOf(g))}</span></div>
-      <div class="stage" id="stage" role="status"></div>
-    </div></div>
-    <div class="about plate">
-      <h1>${forLine}</h1>
-      <p>${endLine}</p>
-      <ul class="traits">${traitWords(g, 6).map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
-      <div class="tree"><h3>Where it came from</h3>${treeSVG(r, r.final)}</div>
-      <div class="row">
-        <button class="btn" id="onward" type="button">${mineDone >= RUNS_PER_PERSON ? "See your shelf" : "Next machine"}</button>
-        <button class="btn plain" id="film" type="button"${steps < 2 ? " hidden" : ""}>Watch it evolve</button>
-        <button class="btn plain" id="save" type="button" hidden>Save the card</button>
-        <span class="soft" id="saveMsg" role="status"></span>
-      </div>
-    </div>
-  </section>`;
-  document.getElementById("onward").addEventListener("click", nextStep);
-  const film = document.getElementById("film");
-  film.addEventListener("click", () => {
-    film.disabled = true;
-    cancelAnimationFrame(morphTimer);
-    playMorph(r, document.getElementById("face"), document.getElementById("stage"), () => { film.disabled = false; });
-  });
-  const save = document.getElementById("save");
-  if (downloads || window.self === window.top) {
-    save.hidden = false;
-    save.addEventListener("click", () => saveCard(r, name));
-  }
-}
-
-// Draw the card on a canvas and offer it as a PNG.
-async function saveCard(r, name) {
-  const msg = document.getElementById("saveMsg");
-  try {
-    const g = r.creatures[r.final].genes;
-    const W = 900, H = 1200;
-    const cv = document.createElement("canvas");
-    cv.width = W; cv.height = H;
-    const ctx = cv.getContext("2d");
-    const steel = ctx.createLinearGradient(0, 0, 0, H);
-    steel.addColorStop(0, "#3A3F45"); steel.addColorStop(1, "#25282C");
-    ctx.fillStyle = steel; ctx.beginPath(); ctx.roundRect(0, 0, W, H, 28); ctx.fill();
-    ctx.fillStyle = "#737A83";
-    for (const [rx, ry] of [[28, 28], [W - 28, 28], [28, H - 28], [W - 28, H - 28]]) { ctx.beginPath(); ctx.arc(rx, ry, 7, 0, 6.2832); ctx.fill(); }
-    const pod = ctx.createRadialGradient(W / 2, 200, 40, W / 2, 440, 620);
-    pod.addColorStop(0, "#FFFDF6"); pod.addColorStop(0.58, "#F1EBDD"); pod.addColorStop(1, "#E2D9C6");
-    ctx.fillStyle = "#15171A"; ctx.beginPath(); ctx.roundRect(52, 52, 796, 796, 14); ctx.fill();
-    ctx.fillStyle = pod; ctx.beginPath(); ctx.roundRect(58, 58, 784, 784, 10); ctx.fill();
-    const img = new Image();
-    await new Promise((ok, bad) => { img.onload = ok; img.onerror = bad; img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(renderSVG(g, { size: 720 })); });
-    ctx.drawImage(img, 90, 90, 720, 720);
-    ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = "#FFC56B"; ctx.font = '700 84px "Chakra Petch", "Avenir Next", sans-serif'; ctx.fillText(name, 58, 952);
-    ctx.fillStyle = "#B8AE9C"; ctx.font = '400 30px Barlow, "Avenir Next", sans-serif';
-    ctx.fillText(r.question === "home" ? "The machine I would have at home" : "The machine I would trust", 58, 1004);
-    ctx.fillStyle = "#F2E9D8";
-    const words = traitWords(g, 6).join(", ");
-    ctx.fillText(words.length > 52 ? traitWords(g, 4).join(", ") : words, 58, 1058);
-    ctx.fillStyle = "#FFB347"; ctx.font = '600 28px "Chakra Petch", "Avenir Next", sans-serif';
-    ctx.fillText(`${serialOf(g)}   MOCHI`, 58, 1126);
-    const blob = await new Promise((ok) => cv.toBlob(ok, "image/png"));
-    const filename = `mochi-${name.toLowerCase()}.png`;
-    if (downloads) await downloads.save({ filename, data: blob });
-    else {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-    }
-    msg.textContent = "Saved.";
-  } catch (e) {
-    msg.textContent = e && e.code === "declined" ? "" : "The card could not be saved here.";
-  }
-}
-
-// ----------------------------------------------------------------- your shelf, and everyone's machines
-function miniHTML(r) {
-  const g = r.creatures[r.final].genes;
-  return `<div class="mini"><div class="face">${renderSVG(g, { size: 200, title: creatureName(g) })}</div><div class="name">${esc(creatureName(g))}</div><div class="for">${r.question === "home" ? "For home" : "To trust"}</div></div>`;
-}
-
-function showCollection() {
-  setScene("collection");
-  const { good } = rebuild(entriesOf(me).filter(finished));
-  const runs = good.filter((r) => r.final).slice(0, RUNS_PER_PERSON);
-  where.textContent = `${runs.length} of ${RUNS_PER_PERSON} machines built`;
-  const slots = runs.map(miniHTML);
-  while (slots.length < RUNS_PER_PERSON) slots.push('<div class="mini empty">Not built yet</div>');
-  const lastOf = (q) => [...runs].reverse().find((r) => r.question === q);
-  const home = lastOf("home"), trust = lastOf("trust");
-  const all = runs.length >= RUNS_PER_PERSON;
-  app.innerHTML = `
-   <section class="collection plate">
-    <div><h1>${all ? "Your four machines" : "Your machines so far"}</h1>
-    <p class="soft">${all ? "You have finished all four runs. Thank you for taking part." : "Each run adds one machine."}</p></div>
-    <div class="slots">${slots.join("")}</div>
-    ${all && home && trust ? `<div><h2>Home and trust, side by side</h2><div class="versus">${miniHTML(home)}${miniHTML(trust)}</div></div>` : ""}
-    ${all ? `<div class="visitbox"><h2>Second visit</h2>${visitLine()}</div>` : ""}
-    <div class="row">${all ? `${visitDone(visitOf(me)) ? '<button class="btn" id="hall" type="button">See all the machines</button>' : ""}<button class="btn plain" id="leave" type="button">Leave the workshop</button>` : '<button class="btn" id="onward" type="button">Next machine</button>'}</div>
-    ${all && !visitDone(visitOf(me)) ? '<p class="soft">Everyone\u2019s machines can be seen after the second visit, so that nobody judges machines they have already looked through.</p>' : ""}
-  </section>`;
-  const on = (id, fn) => { const b = document.getElementById(id); if (b) b.addEventListener("click", fn); };
-  on("onward", nextStep);
-  on("leave", showDoor);
-  on("hall", showHall);
-  on("visit", resumeVisit);
-}
-
-// What the shelf says about the second visit: done, in progress, ready, or not open yet.
-function visitLine() {
-  const v = visitOf(me);
-  if (visitDone(v)) return '<p class="soft">Done.</p><div class="row"><button class="btn plain" id="visit" type="button">See how your machines did</button></div>';
-  if (v) return '<div class="row"><button class="btn" id="visit" type="button">Continue the second visit</button></div>';
-  if (!isDemo(me) && !SECOND_VISIT_OPEN) return '<p class="soft">Not open yet. The researcher will invite you.</p>';
-  if (!visitMaterial(me).ready) return '<p class="soft">It opens when more players have finished their four runs.</p>';
-  return '<p class="soft">Judge machines that other players built. About 8 minutes.</p><div class="row"><button class="btn" id="visit" type="button">Start the second visit</button></div>';
-}
-
-// Everyone's final machines. It opens only after a player has finished the second visit, so
-// nobody judges machines they have already looked through.
-function showHall() {
-  setScene("hall");
-  const demo = isDemo(me);
-  const { good } = rebuild(Object.values(store.runs).filter((e) => finished(e) && !!e.preview === demo));
-  const part = (q) => good.filter((r) => r.question === q && r.final).map(miniHTML).join("");
-  where.textContent = "All the machines";
-  app.innerHTML = `
-   <section class="collection plate">
-    <div><h1>Everyone's machines</h1><p class="soft">Every machine that players settled on, ${good.length} so far.</p></div>
-    <div><h2>${esc(QUESTIONS.home.text)}</h2><div class="hall">${part("home") || '<p class="soft">None yet.</p>'}</div></div>
-    <div><h2>${esc(QUESTIONS.trust.text)}</h2><div class="hall">${part("trust") || '<p class="soft">None yet.</p>'}</div></div>
-    <div class="row"><button class="btn plain" id="back" type="button">Back to your shelf</button></div>
-  </section>`;
-  document.getElementById("back").addEventListener("click", showCollection);
-}
-
-// ----------------------------------------------------------------- the second visit (the swap)
-// After their four runs a player judges machines they did not build: 24 picks on the same two
-// rigs, then ratings of eight machines. For study codes the visit stays closed until the IRB has
-// approved the amendment that covers it; demo codes can always play it.
-const SECOND_VISIT_OPEN = false;
-let visit = null; // the second-visit session being played
-let standInCache = null;
-
-const visitOf = (code) => Object.values(store.swaps).find((s) => s.participant === code && !!s.preview === isDemo(code));
-const visitDone = (s) => s && s.picks.length >= s.duels.length && s.ratings.length >= s.rated.length;
-const swapPath = (s) => `${nsOf(s)}b-swaps/${s.id}`;
-// One document per visit. The plan holds every machine's genes, so the record shows exactly
-// what was on the rigs; it is stored as one JSON string beside a few fields for listing.
-const swapDoc = (s) => ({ id: s.id, participant: s.participant, startedAt: s.startedAt, endedAt: s.endedAt ?? null, picks: s.picks.length, ratings: s.ratings.length, engine: ENGINE_VERSION, json: JSON.stringify(s) });
-
-function persistVisit() {
-  store.swaps[visit.id] = visit;
-  saveStore();
-  queueWrite(swapPath(visit), swapDoc(visit));
-}
-
-// Demo only: stand-in players, so the visit can be tried before enough people have played.
-// They pick with a fixed, stated taste and exist in memory only.
-function standIns() {
-  if (standInCache) return standInCache;
-  const taste = { eyeSize: 2.2, headRoundness: 1.8, mouth: 1.4, eyelid: -1.2, pupilSize: 0.8 };
-  const u = (genes) => Object.entries(taste).reduce((a, [k, w]) => a + w * (genes[GENE_INDEX[k]] - 0.5), 0);
-  standInCache = [];
-  for (const q of Object.keys(QUESTIONS)) {
-    for (let i = 0; i < 8; i++) {
-      const id = `standin-${q}-${i + 1}`;
-      const r = newRun({ seed: hashSeed("standin", q, i), question: q, id, participant: `STAND-IN ${Math.floor(i / 2) + 1}` });
-      const rng = rngFor("standin-choice", id);
-      for (let guard = 0; r.phase !== "done" && guard < 200; guard++) {
-        if (r.phase === "spotlight") { answerSpotlight(r, true); continue; }
-        const d = nextDuel(r);
-        const eta = u(r.creatures[d.left].genes) - u(r.creatures[d.right].genes);
-        recordDuel(r, { left: d.left, right: d.right, chosen: rng() < sigmoid(eta) ? d.left : d.right });
-      }
-      standInCache.push(r);
-    }
-  }
-  return standInCache;
-}
-
-// Everything the plan needs: other players' finals with their matches, how often each has been
-// shown already, and a model machine per question fitted on other players' picks only.
-function visitMaterial(code) {
-  const demo = isDemo(code);
-  const others = rebuild(Object.values(store.runs).filter((e) => !!e.preview === demo && e.participant !== code)).good;
-  let runs = others.filter((r) => r.final && (r.ended === "confirmed" || r.ended === "cap"));
-  let fitRuns = others;
-  const enough = (list) => Object.keys(QUESTIONS).every((q) => list.filter((r) => r.question === q).length >= SWAP.minFinals);
-  let standins = false;
-  if (demo && !enough(runs)) { runs = [...runs, ...standIns()]; fitRuns = [...fitRuns, ...standIns()]; standins = true; }
-  const pool = runs.map((r) => ({ run: r.id, owner: r.participant, question: r.question, genes: r.creatures[r.final].genes, match: matchFor(r) }));
-  const peers = Object.values(store.swaps).filter((s) => !!s.preview === demo);
-  const usage = {}, rateUsage = {};
-  for (const s of peers) {
-    for (const d of s.duels) for (const m of [d.left, d.right]) if (m.kind === "final") usage[m.run] = (usage[m.run] || 0) + 1;
-    for (const m of s.rated) if (m.kind === "final") rateUsage[m.run] = (rateUsage[m.run] || 0) + 1;
-  }
-  const models = {};
-  for (const q of Object.keys(QUESTIONS)) {
-    const rows = fitRuns.filter((r) => r.question === q).flatMap((r) => picksToRows(r).map(({ xl, xr, y }) => ({ xl, xr, y })));
-    models[q] = rows.length >= SWAP.minModelPicks ? modelMachine(rows) : null;
-  }
-  return { ready: enough(runs), pool, usage, rateUsage, models, standins };
-}
-
-function showVisitIntro() {
-  setScene("visitintro");
-  where.textContent = "Second visit";
-  const demo = isDemo(me);
-  if (!demo && !SECOND_VISIT_OPEN) return showCollection();
-  const material = visitMaterial(me);
-  if (!material.ready) return showCollection();
-  app.innerHTML = `
-  <section class="brief plate">
-    <h1 class="q">Second visit</h1>
-    <p>The rigs now hold machines that other players built, with a few that nobody built. You pick between two, as before.</p>
-    <ol>
-      <li><b>24 picks.</b> Twelve under one question, then twelve under the other.</li>
-      <li><b>8 ratings.</b> One machine at a time, on a few short scales.</li>
-      <li>It takes about 8 minutes. None of the machines are yours.</li>
-    </ol>
-    ${material.standins ? '<p class="soft">Demo: stand-in machines fill in for other players.</p>' : ""}
-    <p class="soft">The notice you agreed to at the door still applies. In this visit we also record your picks between these machines and your ratings. Taking part stays voluntary, and you can stop at any time.</p>
-    <label class="check" for="again"><input type="checkbox" id="again"> <span>I agree to continue.</span></label>
-    <div class="row"><button class="btn" id="go" type="button" disabled>Start</button><button class="quiet" id="back" type="button">Not now</button></div>
-  </section>`;
-  const go = document.getElementById("go");
-  document.getElementById("again").addEventListener("change", (ev) => (go.disabled = !ev.target.checked));
-  document.getElementById("back").addEventListener("click", showCollection);
-  go.addEventListener("click", () => {
-    const seedBox = new Uint32Array(1);
-    try { crypto.getRandomValues(seedBox); } catch (e) { seedBox[0] = Math.floor(Math.random() * 4294967296); }
-    const first = hashSeed("visit-order", me) % 2 === 0 ? "home" : "trust";
-    visit = {
-      id: `v${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36).padStart(2, "0")}`,
-      participant: me, preview: demo, seed: seedBox[0], first, startedAt: new Date().toISOString(), endedAt: null, standins: material.standins,
-      models: material.models,
-      duels: buildSwap({ seed: seedBox[0], judge: me, pool: material.pool, usage: material.usage, models: material.models, first }),
-      rated: buildRatings({ seed: seedBox[0], judge: me, pool: material.pool, usage: material.rateUsage }),
-      picks: [], ratings: [],
-    };
-    persistVisit();
-    showVisitDuel(true);
-  });
-}
-
-function resumeVisit() {
-  visit = visitOf(me);
-  if (!visit) return showVisitIntro();
-  if (visit.picks.length < visit.duels.length) showVisitDuel(true);
-  else if (visit.ratings.length < visit.rated.length) showVisitRating();
-  else showVisitDone();
-}
-
-function visitSteps(at) {
-  const other = visit.first === "home" ? "trust" : "home";
-  return [QUESTIONS[visit.first].short, QUESTIONS[other].short, "Ratings"].map((s, i) => `<li class="${i === at ? "on" : i < at ? "past" : ""}"${i === at ? ' aria-current="step"' : ""}>${s}</li>`).join("");
-}
-
-function showVisitDuel(fresh) {
-  const d = visit.duels[visit.picks.length];
-  if (!d) return showVisitRating();
-  setScene("visit");
-  where.textContent = "Second visit";
-  const block = d.question === visit.first ? 0 : 1;
-  const stand = (m, side) => `<button class="stand in" type="button" data-side="${side}" aria-label="Choose the machine on the ${side}">${podHTML(m.genes, 300)}<span class="chip">Choose</span></button>`;
-  const changed = !fresh && visit.picks.length > 0 && visit.duels[visit.picks.length - 1].question !== d.question;
-  app.innerHTML = `
-  <section class="scene">
-    <div class="signwrap">
-      <div class="sign"><div class="screen"><h1 class="question">${esc(QUESTIONS[d.question].text)}</h1></div></div>
-      <ol class="steps" aria-label="Stage of the visit">${visitSteps(block)}</ol>
-    </div>
-    <p class="status" id="status" aria-live="polite">${visit.picks.length === 0 ? "Tap a machine, or press the left or right arrow key." : ""}</p>
-    <div class="floor duo" id="floor">${changed
-      ? `<div class="forge plate"><div><h2>The question changes</h2><p class="soft">The next twelve picks are under the question on the readout.</p></div><div class="row"><button class="btn" id="onward" type="button">Go on</button></div></div>`
-      : `<div class="slot left">${stand(d.left, "left")}</div><div class="slot right">${stand(d.right, "right")}</div>`}</div>
-  </section>`;
-  if (changed) { document.getElementById("onward").addEventListener("click", () => showVisitDuel(true)); return; }
-  for (const b of app.querySelectorAll(".stand")) b.addEventListener("click", () => chooseVisit(b.dataset.side));
-  busy = false;
-  shownAt = performance.now();
-}
-
-async function chooseVisit(side) {
-  if (busy || view !== "visit") return;
-  const d = visit.duels[visit.picks.length];
-  if (!d) return;
-  busy = true;
-  visit.picks.push({ n: d.n, chosen: side, ms: Math.round(performance.now() - shownAt), at: new Date().toISOString() });
-  persistVisit();
-  const stands = [...app.querySelectorAll(".stand")];
-  stands.forEach((b) => {
-    b.disabled = true;
-    b.classList.remove("in");
-    b.classList.add(b.dataset.side === side ? "won" : "lost");
-    if (b.dataset.side === side) sparks(b);
-  });
-  await wait(460);
-  stands.forEach((b) => b.classList.add("out"));
-  await wait(200);
-  if (view === "visit") showVisitDuel(false);
-}
-
-function showVisitRating() {
-  const m = visit.rated[visit.ratings.length];
-  if (!m) return showVisitDone();
-  setScene("rating");
-  where.textContent = "Second visit";
-  const values = {};
-  const row = (it) => `<div class="rate" role="group" aria-label="${esc(it.label)}"><span>${esc(it.label)}</span><span class="seg" data-key="${it.key}">${Array.from({ length: it.max }, (_, i) => `<button type="button" data-v="${i + 1}" aria-pressed="false">${i + 1}</button>`).join("")}</span></div>`;
-  const words = RATING_ITEMS.filter((it) => it.key !== "trust");
-  const trust = RATING_ITEMS.find((it) => it.key === "trust");
-  app.innerHTML = `
-  <section class="scene">
-    <div class="signwrap"><ol class="steps" aria-label="Stage of the visit">${visitSteps(2)}</ol></div>
-    <div class="rateview">
-      <div class="ratepod">${podHTML(m.genes, 300, "The machine to rate")}<p class="soft">Machine ${visit.ratings.length + 1} of ${visit.rated.length}</p></div>
-      <div class="plate ratebox">
-        <div><h2>How closely does each word fit this machine?</h2><p class="soft">1 is definitely not, 9 is definitely.</p></div>
-        ${words.map(row).join("")}
-        <div><h2>${esc(trust.label)}</h2><p class="soft">1 is not at all, 7 is completely.</p></div>
-        <div class="rate" role="group" aria-label="Trust"><span></span><span class="seg" data-key="trust">${Array.from({ length: trust.max }, (_, i) => `<button type="button" data-v="${i + 1}" aria-pressed="false">${i + 1}</button>`).join("")}</span></div>
-        <div class="row"><button class="btn" id="next" type="button" disabled>${visit.ratings.length + 1 === visit.rated.length ? "Finish" : "Next machine"}</button></div>
-      </div>
-    </div>
-  </section>`;
-  const next = document.getElementById("next");
-  for (const seg of app.querySelectorAll(".seg")) {
-    seg.addEventListener("click", (ev) => {
-      const b = ev.target.closest("button");
-      if (!b) return;
-      values[seg.dataset.key] = Number(b.dataset.v);
-      for (const x of seg.children) x.setAttribute("aria-pressed", x === b ? "true" : "false");
-      next.disabled = RATING_ITEMS.some((it) => values[it.key] === undefined);
-    });
-  }
-  const t0 = performance.now();
-  next.addEventListener("click", () => {
-    if (RATING_ITEMS.some((it) => values[it.key] === undefined)) return;
-    visit.ratings.push({ n: m.n, values: { ...values }, ms: Math.round(performance.now() - t0), at: new Date().toISOString() });
-    if (visit.ratings.length >= visit.rated.length) visit.endedAt = new Date().toISOString();
-    persistVisit();
-    showVisitRating();
-  });
-}
-
-// The end of the visit: how the player's own machines have done with other players so far.
-function showVisitDone() {
-  setScene("visitdone");
-  where.textContent = "Second visit done";
-  const demo = isDemo(me);
-  const { good } = rebuild(entriesOf(me).filter(finished));
-  const others = Object.values(store.swaps).filter((s) => !!s.preview === demo && s.participant !== me);
-  const cards = good.filter((r) => r.final).slice(0, RUNS_PER_PERSON).map((r) => {
-    const rec = swapRecord(others, r.id);
-    const g = r.creatures[r.final].genes;
-    return `<div class="mini"><div class="face">${renderSVG(g, { size: 200, title: creatureName(g) })}</div><div class="name">${esc(creatureName(g))}</div><div class="for">${rec.shown ? `Picked ${rec.won} of ${rec.shown} times` : "Not judged yet"}</div></div>`;
-  }).join("");
-  app.innerHTML = `
-   <section class="collection plate">
-    <div><h1>Second visit done</h1><p class="soft">Thank you. That was the last part.</p></div>
-    <div><h2>How your machines did with other players</h2><div class="slots">${cards}</div>
-    <p class="soft" style="margin-top:10px">The counts grow as more players finish their second visit.</p></div>
-    <div class="row"><button class="btn plain" id="back" type="button">Back to your shelf</button></div>
-  </section>`;
-  document.getElementById("back").addEventListener("click", showCollection);
-}
-
-// ----------------------------------------------------------------- the control room (researcher)
-let exportRuns = [];
-let exportVisits = [];
-let showDemo = !!(REMOTE && !REMOTE.studyOpen);
-function showSignIn() {
-  if (document.getElementById("signin")) return; // already on screen: keep what was typed
-  setScene("control");
-  where.textContent = "";
-  app.innerHTML = `
-  <section class="control">
-    <div class="row"><h1>Control room</h1><button class="quiet" id="back" type="button">Back to the door</button></div>
-    <p class="soft">For the researcher. Sign in to see the records.</p>
-    <form id="signin" class="enter" style="max-width:420px">
-      <label class="field" for="remail"><span>Email</span><input id="remail" type="email" autocomplete="username" required></label>
-      <label class="field" for="rpass"><span>Password</span><input id="rpass" type="password" autocomplete="current-password" required></label>
-      <div class="row"><button class="btn" type="submit">Sign in</button></div>
-      <p class="soft" id="signMsg" role="status"></p>
-    </form>
-  </section>`;
-  document.getElementById("back").addEventListener("click", () => { location.hash = ""; showDoor(); });
-  document.getElementById("signin").addEventListener("submit", async (ev) => {
-    ev.preventDefault();
-    const msg = document.getElementById("signMsg");
-    msg.textContent = "Signing in";
-    try {
-      await db.signIn(document.getElementById("remail").value.trim(), document.getElementById("rpass").value);
-      await sync();
-      showControl();
-    } catch (e) { msg.textContent = e && e.code === "unavailable" ? "The database could not be reached. Try again." : "That email and password were not accepted."; }
-  });
-}
-function showControl() {
-  if (db && db.remote && !db.researcher()) return showSignIn();
-  if (REMOTE && !db) { setScene("control"); app.innerHTML = '<section class="control"><h1>Control room</h1><p class="soft">The database could not be reached. Reload the page to try again.</p></section>'; return; }
-  setScene("control");
-  where.textContent = "";
-  const mineOnly = Object.values(store.runs).filter((e) => !!e.preview === showDemo);
-  const entries = mineOnly.sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)));
-  const { good, bad } = rebuild(entries);
-  exportRuns = [...good].reverse();
-  const picks = good.reduce((a, r) => a + r.picks.length, 0);
-  const people = new Set(good.map((r) => r.participant)).size;
-  const done = good.filter((r) => r.ended);
-  const rows = good.map((r) => {
-    const f = r.final ? r.creatures[r.final] : null;
-    return `<tr><td>${esc(r.participant)}</td><td>${esc(QUESTIONS[r.question].short)}</td><td>${r.picks.length}</td><td>${r.ended === "confirmed" ? "Confirmed" : r.ended === "cap" ? "Reached the limit" : "In progress"}</td><td>${f ? `<span class="thumb">${renderSVG(f.genes, { size: 38 })}</span> ${esc(creatureName(f.genes))}` : ""}</td><td>${esc(String(r.startedAt || "").slice(0, 16).replace("T", " "))}</td><td><button class="quiet" type="button" data-shelf="${esc(r.id)}">Vault</button></td></tr>`;
-  }).join("");
-  const kind = showDemo ? "demo" : "study";
-  const visits = Object.values(store.swaps).filter((v) => !!v.preview === showDemo);
-  exportVisits = visits;
-  app.innerHTML = `
-  <section class="control">
-    <div class="row"><h1>Control room</h1><button class="quiet" id="back" type="button">Back to the door</button></div>
-    <div class="row"><button class="btn plain${showDemo ? "" : " sel"}" id="tabStudy" type="button">Study records</button><button class="btn plain${showDemo ? " sel" : ""}" id="tabDemo" type="button">Demo records</button></div>
-    <p class="soft">${REMOTE && !REMOTE.studyOpen ? "The study is not open on this link. Every record here is a test record, under Demo records." : STUDY_OPEN ? "The study is open. Codes that start with DEMO or TEST are demo records." : "The study is closed. Every record is a demo record."} ${storeMode === "database" ? "Saving to the study database." : "Saving in this browser only."} ${esc(storeNote)}</p>
-    <div class="figures"><span><b>${people}</b>participants</span><span><b>${good.length}</b>runs</span><span><b>${done.length}</b>finished</span><span><b>${picks}</b>picks</span><span><b>${visits.filter(visitDone).length}</b>second visits</span></div>
-    ${bad.length ? `<p class="warn">${bad.length} stored ${bad.length === 1 ? "run was" : "runs were"} made with an earlier version of the game or do not replay, and ${bad.length === 1 ? "is" : "are"} left out: ${esc(bad.map((b) => b.id).join(", "))}. Delete ${bad.length === 1 ? "it" : "them"} with the button at the bottom.</p>` : ""}
-    <div class="tablewrap"><table><thead><tr><th>Participant</th><th>Question</th><th>Picks</th><th>Ended</th><th>Final machine</th><th>Started</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="7">No ${kind} runs yet.</td></tr>`}</tbody></table></div>
-    <div id="shelfView"></div>
-    <div class="row">
-      <button class="btn plain" type="button" data-export="picks">Picks (CSV)</button>
-      <button class="btn plain" type="button" data-export="runs">Runs (CSV)</button>
-      <button class="btn plain" type="button" data-export="machines">Machines (CSV)</button>
-      <button class="btn plain" type="button" data-export="swap">Second visit picks (CSV)</button>
-      <button class="btn plain" type="button" data-export="ratings">Ratings (CSV)</button>
-      <button class="btn plain" type="button" data-export="all">Everything (JSON)</button>
-      <button class="quiet" id="copy" type="button">Copy the text below</button>
-    </div>
-    <p class="soft" id="ctlMsg" role="status"></p>
-    <textarea id="out" readonly aria-label="Exported data"></textarea>
-    <div class="row" id="wipeRow"><button class="quiet warn" id="wipe" type="button">Delete all ${kind} records</button></div>
-  </section>`;
-  document.getElementById("back").addEventListener("click", () => { if (location.hash) location.hash = ""; else showDoor(); });
-  document.getElementById("tabStudy").addEventListener("click", () => { showDemo = false; showControl(); });
-  document.getElementById("tabDemo").addEventListener("click", () => { showDemo = true; showControl(); });
-  for (const b of app.querySelectorAll("[data-export]")) b.addEventListener("click", () => exportData(b.dataset.export, kind));
-  for (const b of app.querySelectorAll("[data-shelf]")) b.addEventListener("click", () => showShelf(good.find((r) => r.id === b.dataset.shelf)));
-  document.getElementById("copy").addEventListener("click", async () => {
-    const out = document.getElementById("out");
-    try { await navigator.clipboard.writeText(out.value); document.getElementById("ctlMsg").textContent = "Copied."; } catch (e) { out.focus(); out.select(); document.getElementById("ctlMsg").textContent = "Selected. Press Ctrl+C or Cmd+C to copy."; }
-  });
-  document.getElementById("wipe").addEventListener("click", () => {
-    document.getElementById("wipeRow").innerHTML = `<span class="warn">Delete every ${kind} record shown here? This cannot be undone.</span> <button class="btn plain" id="wipeYes" type="button">Delete</button> <button class="quiet" id="wipeNo" type="button">Cancel</button>`;
-    document.getElementById("wipeNo").addEventListener("click", showControl);
-    document.getElementById("wipeYes").addEventListener("click", async () => { await wipe(showDemo); showControl(); });
-  });
-}
-
-// One run's vault in full colour, with the two descriptors named.
-function showShelf(r) {
-  if (!r) return;
-  let h = "";
-  for (let row = GRID - 1; row >= 0; row--) {
-    h += `<span>${row === GRID - 1 ? "more machine" : row === 0 ? "less machine" : ""}</span>`;
-    for (let col = 0; col < GRID; col++) {
-      const id = r.archive[`${col},${row}`];
-      h += `<div class="cell${id ? "" : " none"}">${id ? renderSVG(r.creatures[id].genes, { size: 70, title: id }) : ""}</div>`;
-    }
-  }
-  document.getElementById("shelfView").innerHTML = `<h2 style="font-size:18px;margin-bottom:8px">Vault of ${esc(r.participant)}, ${esc(QUESTIONS[r.question].short)}</h2><div class="bigshelf">${h}</div><p class="soft" style="font-size:14px;margin-top:6px">Left to right: less to more baby-like (eye size, eye height, head roundness, small body). Bottom to top: fewer to more machine cues (antenna, visor, panel ears, dark screen, seams). Each locker holds its strongest machine.</p>`;
-}
-
-async function exportData(kind, label) {
-  const stamp = new Date().toISOString().slice(0, 10);
-  const files = {
-    picks: [`mochi-${label}-picks-${stamp}.csv`, () => picksCSV(exportRuns)],
-    runs: [`mochi-${label}-runs-${stamp}.csv`, () => runsCSV(exportRuns)],
-    machines: [`mochi-${label}-machines-${stamp}.csv`, () => creaturesCSV(exportRuns)],
-    swap: [`mochi-${label}-second-visit-picks-${stamp}.csv`, () => swapPicksCSV(exportVisits)],
-    ratings: [`mochi-${label}-ratings-${stamp}.csv`, () => ratingsCSV(exportVisits)],
-    all: [`mochi-${label}-records-${stamp}.json`, () => JSON.stringify({ engine: ENGINE_VERSION, exported: new Date().toISOString(), records: label, runs: Object.values(store.runs).filter((e) => !!e.preview === (label === "demo")), secondVisits: exportVisits })],
-  };
-  const [name, make] = files[kind];
-  const text = make();
-  document.getElementById("out").value = text;
-  const msg = document.getElementById("ctlMsg");
-  if (downloads) {
-    try { await downloads.save({ filename: name, data: text }); msg.textContent = "Saved."; } catch (e) { msg.textContent = "Not saved. The text is in the box below."; }
-  } else if (window.self === window.top) {
-    const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
-    const a = document.createElement("a");
-    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
-  } else msg.textContent = "The text is in the box below.";
-}
-
-async function wipe(demo) {
-  const gone = Object.values(store.runs).filter((e) => !!e.preview === demo);
-  if (db) {
-    try {
-      for (const e of gone) {
-        for (const p of e.picks) await db.doc(pickPath(e, p.n)).delete();
-        await db.doc(runPath(e)).delete();
-        await db.doc(`${nsOf(e)}b-deleted/${e.id}`).set({ id: e.id, at: new Date().toISOString() });
-      }
-    } catch (e) { storeNote = "Some database records could not be deleted."; }
-  }
-  const goneVisits = Object.values(store.swaps).filter((v) => !!v.preview === demo);
-  if (db) {
-    try {
-      for (const v of goneVisits) {
-        await db.doc(swapPath(v)).delete();
-        await db.doc(`${nsOf(v)}b-deleted/${v.id}`).set({ id: v.id, at: new Date().toISOString() });
-      }
-    } catch (e) { storeNote = "Some database records could not be deleted."; }
-  }
-  for (const e of gone) delete store.runs[e.id];
-  for (const v of goneVisits) delete store.swaps[v.id];
-  saveStore();
-}
-
-// ----------------------------------------------------------------- the wall behind everything
-// The workshop wall is generated: salvaged hull plates with rivets and stains, a parts shelf,
-// cables, and a porthole. Through the porthole: two suns over dunes and a hypercube turning
-// slowly in the sky. The wall is drawn once; only the hypercube, the dust and the lamps move.
-function backdrop() {
-  const cv = document.getElementById("sky");
-  const ctx = cv.getContext("2d");
-  let W = 0, H = 0, dpr = 1, fixed = null, port = null, motes = [], lamps = [];
-
-  // The 16 corners and 32 edges of a hypercube.
-  const corners = Array.from({ length: 16 }, (_, i) => [i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1, i & 8 ? 1 : -1]);
-  const edges = [];
-  for (let a = 0; a < 16; a++) for (let b = a + 1; b < 16; b++) if ([1, 2, 4, 8].includes(a ^ b)) edges.push([a, b]);
-
-  function build() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = window.innerWidth; H = window.innerHeight;
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    fixed = document.createElement("canvas");
-    fixed.width = cv.width; fixed.height = cv.height;
-    const c = fixed.getContext("2d");
-    c.scale(dpr, dpr);
-    const rng = mulberry32(20261208);
-    const wall = c.createLinearGradient(0, 0, 0, H);
-    wall.addColorStop(0, "#4A3826"); wall.addColorStop(0.35, "#86663F"); wall.addColorStop(0.72, "#6C5136"); wall.addColorStop(1, "#2B2118");
-    c.fillStyle = wall; c.fillRect(0, 0, W, H);
-
-    // Hull plates: uneven rows of salvaged panels, a few of them oxidised, rusted or bare steel.
-    const sand = ["#A07E53", "#93734B", "#AB8A5E", "#846843"];
-    for (let y = -12; y < H; ) {
-      const rh = 84 + rng() * 96;
-      for (let x = -30 - rng() * 80; x < W; ) {
-        const pw = 120 + rng() * 240;
-        const k = rng();
-        c.globalAlpha = 0.5 + rng() * 0.35;
-        c.fillStyle = k < 0.1 ? "#5F8F86" : k < 0.19 ? "#9B5632" : k < 0.3 ? "#7F7A70" : sand[Math.floor(rng() * sand.length)];
-        c.fillRect(x + 1, y + 1, pw - 2, rh - 2);
-        c.globalAlpha = 1;
-        if (rng() < 0.55) {
-          const sx = x + 8 + rng() * (pw - 30), sw = 5 + rng() * 16, sh = rh * (0.35 + rng() * 0.6);
-          const stain = c.createLinearGradient(0, y, 0, y + sh);
-          stain.addColorStop(0, "rgba(38,24,12,.3)"); stain.addColorStop(1, "rgba(38,24,12,0)");
-          c.fillStyle = stain; c.fillRect(sx, y + 2, sw, sh);
-        }
-        const mark = rng();
-        if (mark < 0.1 && pw > 150) { // a strip of hazard paint
-          c.save(); c.beginPath(); c.rect(x + 14, y + rh - 22, Math.min(110, pw - 28), 9); c.clip();
-          c.globalAlpha = 0.55;
-          for (let hx = x - 20; hx < x + pw; hx += 14) { c.fillStyle = "#E9A13B"; c.beginPath(); c.moveTo(hx, y + rh - 13); c.lineTo(hx + 7, y + rh - 22); c.lineTo(hx + 14, y + rh - 22); c.lineTo(hx + 7, y + rh - 13); c.fill(); }
-          c.restore();
-        } else if (mark < 0.2) { // a stencilled part code
-          c.globalAlpha = 0.4; c.fillStyle = "#2A1D12";
-          for (let i = 0, bx = x + 16; i < 3 + Math.floor(rng() * 5); i++) { const bw = 3 + rng() * 9; c.fillRect(bx, y + 16, bw, 12); bx += bw + 4; }
-          c.globalAlpha = 1;
-        }
-        c.strokeStyle = "rgba(28,18,10,.6)"; c.lineWidth = 1.5; c.strokeRect(x + 0.5, y + 0.5, pw, rh);
-        c.strokeStyle = "rgba(255,236,204,.13)"; c.lineWidth = 1; c.beginPath(); c.moveTo(x + 2, y + 2.5); c.lineTo(x + pw - 2, y + 2.5); c.stroke();
-        for (const [rx, ry] of [[x + 9, y + 9], [x + pw - 9, y + 9], [x + 9, y + rh - 9], [x + pw - 9, y + rh - 9]]) {
-          c.fillStyle = "rgba(28,18,10,.65)"; c.beginPath(); c.arc(rx, ry, 2.4, 0, 6.2832); c.fill();
-          c.fillStyle = "rgba(255,236,204,.3)"; c.beginPath(); c.arc(rx - 0.7, ry - 0.7, 0.9, 0, 6.2832); c.fill();
-        }
-        x += pw;
-      }
-      y += rh;
-    }
-
-    // The porthole and the sky outside it.
-    const r = Math.min(W, H) * (W < 720 ? 0.2 : 0.175);
-    port = { x: W * 0.86, y: H * (W < 720 ? 0.25 : 0.3), r };
-    const { x: px, y: py } = port;
-    c.save(); c.beginPath(); c.arc(px, py, r, 0, 6.2832); c.clip();
-    const sky = c.createLinearGradient(0, py - r, 0, py + r);
-    sky.addColorStop(0, "#140C33"); sky.addColorStop(0.45, "#55287A"); sky.addColorStop(0.7, "#C65A6B"); sky.addColorStop(0.86, "#F5B66E");
-    c.fillStyle = sky; c.fillRect(px - r, py - r, 2 * r, 2 * r);
-    for (let i = 0; i < 26; i++) { c.globalAlpha = 0.3 + rng() * 0.6; c.fillStyle = "#FFF4DA"; c.beginPath(); c.arc(px - r + rng() * 2 * r, py - r + rng() * r * 1.1, 0.5 + rng() * 0.9, 0, 6.2832); c.fill(); }
-    c.globalAlpha = 0.14; c.strokeStyle = "#FFE7C2"; c.lineWidth = 1; // fold lines: the sky has a grain
-    for (let i = -6; i <= 6; i++) { c.beginPath(); c.moveTo(px - r * 0.1, py + r * 0.52); c.lineTo(px + i * r * 0.42, py - r * 1.1); c.stroke(); }
-    c.globalAlpha = 1;
-    const sun = (sx, sy, sr, col) => {
-      const g = c.createRadialGradient(sx, sy, sr * 0.2, sx, sy, sr * 2.4);
-      g.addColorStop(0, col); g.addColorStop(0.4, col); g.addColorStop(0.42, "rgba(255,220,170,.3)"); g.addColorStop(1, "rgba(255,220,170,0)");
-      c.fillStyle = g; c.beginPath(); c.arc(sx, sy, sr * 2.4, 0, 6.2832); c.fill();
-    };
-    sun(px - r * 0.3, py + r * 0.4, r * 0.2, "#FFEBC8");
-    sun(px + r * 0.44, py + r * 0.22, r * 0.085, "#FF8466");
-    for (const [amp, base, col] of [[0.08, 0.6, "#7A4258"], [0.12, 0.76, "#3B2233"]]) {
-      c.fillStyle = col; c.beginPath(); c.moveTo(px - r, py + r);
-      for (let i = 0; i <= 40; i++) { const t = i / 40; c.lineTo(px - r + t * 2 * r, py + r * (base + amp * Math.sin(t * 7 + base * 9) + amp * 0.5 * Math.sin(t * 17))); }
-      c.lineTo(px + r, py + r); c.fill();
-    }
-    c.restore();
-    c.lineWidth = r * 0.17; c.strokeStyle = "#2B2F33"; c.beginPath(); c.arc(px, py, r * 1.07, 0, 6.2832); c.stroke();
-    c.lineWidth = 2; c.strokeStyle = "rgba(255,255,255,.2)"; c.beginPath(); c.arc(px, py, r * 1.15, 3.6, 5.6); c.stroke();
-    c.strokeStyle = "rgba(0,0,0,.6)"; c.beginPath(); c.arc(px, py, r * 0.99, 0, 6.2832); c.stroke();
-    for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.2832; c.fillStyle = "#737A83"; c.beginPath(); c.arc(px + Math.cos(a) * r * 1.07, py + Math.sin(a) * r * 1.07, r * 0.03, 0, 6.2832); c.fill(); }
-
-    // Light from the porthole falls across the room.
-    c.save(); c.globalCompositeOperation = "screen";
-    const shaft = c.createLinearGradient(px - r, py, px - r * 5, py + r * 3.2);
-    shaft.addColorStop(0, "rgba(255,206,140,.2)"); shaft.addColorStop(1, "rgba(255,206,140,0)");
-    c.fillStyle = shaft; c.beginPath();
-    c.moveTo(px - r * 0.85, py - r * 0.55); c.lineTo(px - r * 0.3, py + r * 0.95); c.lineTo(px - r * 4.2, H); c.lineTo(px - r * 7.5, H); c.closePath(); c.fill();
-    c.restore();
-
-    // A shelf of parts on the left, and cables with work lamps along the top.
-    const sy = H * 0.34, sw = Math.min(W * 0.26, 330);
-    c.fillStyle = "#231A11"; c.fillRect(0, sy, sw, 9);
-    c.fillStyle = "rgba(0,0,0,.35)"; c.fillRect(0, sy + 9, sw, 7);
-    for (let x = 12; x < sw - 40; ) {
-      const w = 22 + rng() * 44, h = 18 + rng() * 56, kind = Math.floor(rng() * 4);
-      c.fillStyle = ["#2A2017", "#33271B", "#3A3F45", "#4E3320"][Math.floor(rng() * 4)];
-      c.beginPath();
-      if (kind === 0) c.rect(x, sy - h, w, h);
-      else if (kind === 1) { c.rect(x + w * 0.2, sy - h, w * 0.6, h); c.ellipse(x + w / 2, sy - h, w * 0.3, 5, 0, 0, 6.2832); }
-      else if (kind === 2) { for (let i = 0; i < 4; i++) c.ellipse(x + w / 2, sy - 5 - i * 7, w * 0.45, 5, 0, 0, 6.2832); }
-      else { c.rect(x + w * 0.45, sy - h, 3, h); c.arc(x + w * 0.45 + 1.5, sy - h, 6, 0, 6.2832); c.rect(x, sy - 10, w, 10); }
-      c.fill();
-      x += w + 6 + rng() * 14;
-    }
-    // A slate under the shelf with the builder's chalk sketch: a machine, its measurements, a tally.
-    if (W >= 720) {
-      const bx = Math.max(14, W * 0.02), by = sy + 44, bw = Math.min(176, W * 0.13), bh = bw * 0.92;
-      c.fillStyle = "#1F2623"; c.fillRect(bx, by, bw, bh);
-      c.strokeStyle = "#4A3320"; c.lineWidth = 5; c.strokeRect(bx, by, bw, bh);
-      c.strokeStyle = "rgba(236,232,220,.62)"; c.lineWidth = 1.4; c.lineCap = "round";
-      const chalk = (pts) => { c.beginPath(); pts.forEach(([u, v], i) => { const X = bx + (u + (rng() - 0.5) * 0.012) * bw, Y = by + (v + (rng() - 0.5) * 0.012) * bh; i ? c.lineTo(X, Y) : c.moveTo(X, Y); }); c.stroke(); };
-      const ring = (u, v, ru, rv) => chalk(Array.from({ length: 19 }, (_, i) => [u + Math.cos((i / 18) * 6.2832) * ru, v + Math.sin((i / 18) * 6.2832) * rv]));
-      ring(0.33, 0.4, 0.16, 0.15); ring(0.33, 0.72, 0.12, 0.1); ring(0.27, 0.4, 0.035, 0.04); ring(0.39, 0.4, 0.035, 0.04);
-      chalk([[0.33, 0.25], [0.33, 0.12]]); ring(0.33, 0.1, 0.02, 0.022); chalk([[0.29, 0.47], [0.33, 0.5], [0.37, 0.47]]);
-      chalk([[0.56, 0.25], [0.56, 0.55]]); chalk([[0.53, 0.25], [0.59, 0.25]]); chalk([[0.53, 0.55], [0.59, 0.55]]);
-      chalk([[0.66, 0.34], [0.8, 0.34]]); chalk([[0.66, 0.42], [0.86, 0.42]]); chalk([[0.66, 0.5], [0.76, 0.5]]);
-      for (let i = 0; i < 4; i++) chalk([[0.62 + i * 0.05, 0.68], [0.62 + i * 0.05, 0.86]]);
-      chalk([[0.59, 0.84], [0.81, 0.7]]);
-    }
-    lamps = [];
-    for (let i = 0; i < 3; i++) {
-      const y0 = 30 + i * 16 + rng() * 14, sag = 40 + rng() * 60;
-      c.strokeStyle = "#15110D"; c.lineWidth = 2.2 - i * 0.5;
-      c.beginPath(); c.moveTo(-10, y0); c.quadraticCurveTo(W * (0.3 + rng() * 0.3), y0 + sag, W + 10, y0 + rng() * 30); c.stroke();
-    }
-    for (const lx of [W * 0.18, W * 0.52]) {
-      const ly = 64 + rng() * 26;
-      c.strokeStyle = "#15110D"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(lx, 0); c.lineTo(lx, ly); c.stroke();
-      c.fillStyle = "#2B2F33"; c.beginPath(); c.moveTo(lx - 13, ly + 9); c.lineTo(lx - 6, ly); c.lineTo(lx + 6, ly); c.lineTo(lx + 13, ly + 9); c.fill();
-      lamps.push({ x: lx, y: ly + 11, p: rng() * 6.28 });
-    }
-    const dim = c.createRadialGradient(W / 2, H * 0.5, Math.min(W, H) * 0.25, W / 2, H * 0.5, Math.max(W, H) * 0.75);
-    dim.addColorStop(0, "rgba(16,11,7,.2)"); dim.addColorStop(1, "rgba(16,11,7,.62)");
-    c.fillStyle = dim; c.fillRect(0, 0, W, H);
-
-    const mrng = mulberry32(11);
-    motes = Array.from({ length: 34 }, () => ({ u: mrng(), v: mrng(), r: 0.6 + mrng() * 1.2, p: mrng() * 6.28, s: 0.02 + mrng() * 0.03 }));
-    draw(0);
-  }
-
-  function draw(ms) {
-    const t = ms / 1000;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(fixed, 0, 0);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const { x: px, y: py, r } = port;
-
-    // The hypercube: rotate in two planes of four-dimensional space, then project twice.
-    const a = t * 0.21, b = t * 0.13;
-    const pts = corners.map(([x, y, z, w]) => {
-      const x1 = x * Math.cos(a) - w * Math.sin(a), w1 = x * Math.sin(a) + w * Math.cos(a);
-      const y1 = y * Math.cos(b) - z * Math.sin(b), z1 = y * Math.sin(b) + z * Math.cos(b);
-      const k4 = 1 / (3 - w1);
-      const X = x1 * k4, Y = y1 * k4, Z = z1 * k4;
-      const k3 = 1 / (2.2 - Z);
-      return [px - r * 0.02 + X * k3 * r * 1.25, py - r * 0.3 + Y * k3 * r * 1.25];
-    });
-    ctx.save(); ctx.beginPath(); ctx.arc(px, py, r * 0.98, 0, 6.2832); ctx.clip();
-    for (const [width, col] of [[5, "rgba(157,243,228,.12)"], [1.2, "rgba(255,246,222,.85)"]]) {
-      ctx.lineWidth = width; ctx.strokeStyle = col; ctx.beginPath();
-      for (const [i, j] of edges) { ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(pts[j][0], pts[j][1]); }
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    // Dust in the light, and the work lamps.
-    for (const m of motes) {
-      const u = (m.u + t * m.s) % 1;
-      const mx = px - r * (0.8 + u * 5.6) + Math.sin(m.p + t * 0.4) * 14;
-      const my = py + r * (-0.2 + m.v * 1.2) + u * (H - py) * 0.8;
-      ctx.globalAlpha = 0.5 * Math.sin(u * Math.PI) * (0.6 + 0.4 * Math.sin(m.p + t));
-      ctx.fillStyle = "#FFE7C2"; ctx.beginPath(); ctx.arc(mx, my, m.r, 0, 6.2832); ctx.fill();
-    }
-    for (const l of lamps) {
-      const k = 0.85 + 0.15 * Math.sin(l.p + t * 2.3);
-      const g = ctx.createRadialGradient(l.x, l.y, 1, l.x, l.y, 90);
-      g.addColorStop(0, `rgba(255,205,140,${0.5 * k})`); g.addColorStop(1, "rgba(255,205,140,0)");
-      ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(l.x, l.y, 90, 0, 6.2832); ctx.fill();
-      ctx.fillStyle = "#FFE7C2"; ctx.beginPath(); ctx.arc(l.x, l.y - 1, 3.2, 0, 6.2832); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  let last = 0;
-  function loop(ms) {
-    if (ms - last > 45 && !document.hidden) { last = ms; draw(ms); }
-    requestAnimationFrame(loop);
-  }
-  let resizeTimer = 0;
-  window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(build, 150); });
-  build();
-  if (!still) requestAnimationFrame(loop);
-}
-
-// ----------------------------------------------------------------- start
-try { backdrop(); } catch (e) { /* the CSS gradient on the body stands in */ }
-if (PUBLIC_DEMO) document.getElementById("toControl").hidden = true;
-document.getElementById("toControl").addEventListener("click", () => { location.hash = "control-room"; });
-const route = () => { if (location.hash === "#control-room") showControl(); else if (view === "control") showDoor(); };
-window.addEventListener("hashchange", route);
-if (location.hash === "#control-room") showControl(); else showDoor();
+// ---- lockers, the machine that stands at "now", and the card
+document.getElementById("lockerMachine").innerHTML = draw(fresh(), 160);
+document.querySelectorAll("[data-sleeper]").forEach((el) => { el.innerHTML = draw(sleepy(fresh()), 190); });
+document.getElementById("nowMachine").innerHTML = draw(fresh(), 118);
+document.getElementById("meMachine").innerHTML = draw(randomGenome(rngFor("Mahean (M27)")), 190);
 })();
 </script>
 </body>

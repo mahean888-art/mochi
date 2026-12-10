@@ -1,8 +1,9 @@
 // Builds the game as one self-contained file, with the engine inlined.
 // The engine stays a normal ES module (web/engine.js) for the simulation and the tests.
 //   node scripts/build.mjs            web/index.html   the study build (needs the study database)
-//   node scripts/build.mjs --public   public/index.html  a public demo for an ordinary web host
+//   node scripts/build.mjs --public   public/play/index.html  the web build (hosted database when web/remote.json exists)
 // Both files are committed, so a web host can serve public/ with no build step.
+// public/index.html is the project website (scripts/build-site.mjs); the game lives at /play/.
 // Add --check to compare with the committed file instead of writing it.
 import fs from "node:fs";
 
@@ -22,7 +23,7 @@ if (isPublic) {
     out = out.replace(flag, () => `const REMOTE = ${JSON.stringify({ url: cfg.url, key: cfg.key, studyOpen: cfg.studyOpen === true })};`);
   } else out = out.replace(flag, "const PUBLIC_DEMO = true;");
 }
-const file = isPublic ? "public/index.html" : "web/index.html";
+const file = isPublic ? "public/play/index.html" : "web/index.html";
 if (process.argv.includes("--check")) {
   if (!fs.existsSync(file) || fs.readFileSync(file, "utf8") !== out) {
     console.error(`${file} is out of date. Run npm run build and npm run build:public.`);
@@ -30,7 +31,7 @@ if (process.argv.includes("--check")) {
   }
   console.log(`${file} is up to date`);
 } else {
-  if (isPublic) fs.mkdirSync("public", { recursive: true });
+  if (isPublic) fs.mkdirSync("public/play", { recursive: true });
   fs.writeFileSync(file, out);
   console.log(`${file} written (${(out.length / 1024).toFixed(1)} KB)`);
 }

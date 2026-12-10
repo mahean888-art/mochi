@@ -1,6 +1,6 @@
 # Playing by link: the hosted database
 
-The page in `public/` can save to a hosted Postgres database (Supabase), so that people play
+The game at `public/play/` can save to a hosted Postgres database (Supabase), so that people play
 from their own devices and the researcher sees every record. Without `web/remote.json` the same
 page is a demo that keeps everything in the visitor's browser.
 
@@ -16,7 +16,7 @@ page is a demo that keeps everything in the visitor's browser.
    { "url": "https://PROJECT.supabase.co", "key": "sb_publishable_...", "studyOpen": false }
    ```
 
-5. Run `npm run build:public` and push. The host serves `public/index.html`.
+5. Run `npm run build:public` and push. The host serves `public/`, with the game at `/play/`.
 
 The publishable key is meant to be public. It can only call what `db/supabase.sql` allows.
 

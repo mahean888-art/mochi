@@ -1,5 +1,5 @@
-// Makes the pictures the website uses: site/img/workshop.webp (a screen of the game) and
-// site/og.jpg (the picture shown when the site's link is shared).
+// Makes the pictures the website uses: public/img/workshop.webp (a screen of the game) and
+// public/og.jpg (the picture shown when the site's link is shared).
 // Needs Playwright and Python with Pillow. Run from the repository root after building:
 //   node scripts/build.mjs && node scripts/build-site.mjs && node scripts/site-images.cjs
 const { chromium } = require("playwright");
@@ -28,15 +28,15 @@ const serve = (root, port) => http.createServer((req, res) => {
   await game.waitForTimeout(900);
   await game.screenshot({ path: "/tmp/workshop.png" });
   // 2. The site's first screen, cropped to the shape link previews use.
-  const server = serve(path.resolve("site"), 8791);
+  const server = serve(path.resolve("public"), 8791);
   const site = await (await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
   await site.goto("http://127.0.0.1:8791/"); await site.waitForTimeout(1500);
   await site.screenshot({ path: "/tmp/og.png", clip: { x: 0, y: 71, width: 1440, height: 756 } });
   await b.close(); server.close();
   execFileSync("python3", ["-c", `
 from PIL import Image
-Image.open('/tmp/workshop.png').convert('RGB').resize((1600,1000), Image.LANCZOS).save('site/img/workshop.webp','WEBP',quality=80,method=6)
-Image.open('/tmp/og.png').convert('RGB').resize((1200,630), Image.LANCZOS).save('site/og.jpg','JPEG',quality=86,optimize=True)
+Image.open('/tmp/workshop.png').convert('RGB').resize((1600,1000), Image.LANCZOS).save('public/img/workshop.webp','WEBP',quality=80,method=6)
+Image.open('/tmp/og.png').convert('RGB').resize((1200,630), Image.LANCZOS).save('public/og.jpg','JPEG',quality=86,optimize=True)
 `]);
-  console.log("site/img/workshop.webp and site/og.jpg written");
+  console.log("public/img/workshop.webp and public/og.jpg written");
 })();
