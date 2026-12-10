@@ -7,8 +7,9 @@
   "license": "MIT",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node scripts/build.mjs --check && node scripts/build.mjs --public --check && node --test tests/engine.test.mjs",
-    "build:public": "node scripts/build.mjs --public"
+    "test": "node scripts/build.mjs --check && node scripts/build.mjs --public --check && node scripts/build-site.mjs --check && node --test tests/engine.test.mjs",
+    "build:public": "node scripts/build.mjs --public",
+    "build:site": "node scripts/build-site.mjs"
   },
   "engines": {
     "node": ">=18"

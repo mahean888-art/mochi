@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cute Studies of Mahean</title>
+<meta name="description" content="What makes a machine cute? Mochi is a breeding game for a Capstone project at Minerva University by Mahean (M27).">
+<meta property="og:title" content="Cute Studies of Mahean">
+<meta property="og:description" content="What makes a machine cute? Play Mochi, a breeding game for a Capstone project at Minerva University.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#FFB7C9">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/dynapuff.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"DynaPuff";src:url(fonts/dynapuff.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Figtree";src:url(fonts/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+:root{
+  --milk:#FAFAFF; --anko:#3A2230; --sakura:#FFB7C9; --matcha:#B9D989; --ramune:#8FD3F0; --yuzu:#FFD84A;
+  --soft:rgba(58,34,48,.78);
+  --line:3px solid var(--anko);
+  --puff:"DynaPuff","Figtree",ui-rounded,system-ui,sans-serif;
+  --text:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --wrap:1180px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--milk);color:var(--anko);font:400 1.125rem/1.6 var(--text);-webkit-font-smoothing:antialiased;overflow-x:clip}
+img,svg{display:block}
+a{color:inherit;text-decoration-thickness:2px;text-underline-offset:3px}
+h1,h2,h3{font-family:var(--puff);margin:0;line-height:1.02;letter-spacing:-.01em;text-wrap:balance}
+h1{font-weight:700;font-size:clamp(3rem,6.6vw,6.1rem)}
+h2{font-weight:650;font-size:clamp(2.25rem,4.3vw,3.6rem)}
+h3{font-weight:600;font-size:1.4rem;line-height:1.15}
+p{margin:0;text-wrap:pretty}
+:focus-visible{outline:3px solid var(--anko);outline-offset:3px;border-radius:6px}
+.dark :focus-visible{outline-color:var(--yuzu)}
+.skip{position:absolute;left:12px;top:-60px;z-index:50;background:var(--yuzu);padding:10px 16px;border:var(--line);border-radius:12px;font-weight:700}
+.skip:focus{top:12px}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 clamp(20px,5vw,48px)}
+
+/* buttons: a pressed-mochi press */
+.btn{display:inline-flex;align-items:center;gap:.5em;font:600 1.1rem/1 var(--puff);padding:.85em 1.35em;border:var(--line);border-radius:999px;background:var(--milk);color:var(--anko);text-decoration:none;box-shadow:0 5px 0 var(--anko);transition:transform .12s,box-shadow .12s;cursor:pointer}
+.btn:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--anko)}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--anko)}
+.btn.yuzu{background:var(--yuzu)}
+.btn.small{font-size:.95rem;padding:.6em 1.05em;box-shadow:0 4px 0 var(--anko)}
+
+/* header */
+.top{position:sticky;top:0;z-index:30;background:var(--milk);border-bottom:var(--line)}
+.top .wrap{display:flex;align-items:center;gap:28px;height:68px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:650 1.2rem/1 var(--puff);white-space:nowrap}
+.brand img{width:40px;height:40px;margin:-4px 0 -2px}
+.brand span span{font-weight:450;opacity:.8}
+.top nav{display:flex;gap:22px;margin-left:auto;font-weight:600;font-size:1rem}
+.top nav a{text-decoration:none;padding:6px 0;border-bottom:2px solid transparent}
+.top nav a:hover{border-bottom-color:var(--anko)}
+
+/* bands: each one ends in a floor the machines walk on */
+.band{position:relative;border-bottom:var(--line);overflow:clip}
+.band.sakura{background:var(--sakura)}
+.band.matcha{background:var(--matcha)}
+.band.ramune{background:var(--ramune)}
+.band.dark{background:var(--anko);color:var(--milk);border-bottom:0}
+
+/* the parade */
+.parade{position:absolute;left:0;right:0;bottom:0;height:0;z-index:5;pointer-events:none}
+.walker{position:absolute;left:0;bottom:0;width:var(--s);height:var(--s);pointer-events:auto;animation:walk var(--d) linear infinite;animation-delay:var(--delay);will-change:transform}
+.parade.left .walker{animation-name:walkleft}
+@keyframes walk{from{transform:translateX(calc(var(--s) * -1.1))}to{transform:translateX(var(--run))}}
+@keyframes walkleft{from{transform:translateX(var(--run))}to{transform:translateX(calc(var(--s) * -1.1))}}
+.walker .bob{position:absolute;inset:0;transform-origin:50% 92%;animation:waddle .52s ease-in-out infinite alternate;animation-delay:var(--b)}
+.walker .bob svg{width:100%;height:100%;transform:translateY(var(--dy));overflow:visible}
+@keyframes waddle{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-6%) rotate(4deg)}}
+.walker:hover{animation-play-state:paused}
+.walker:hover .bob{animation:hop .55s cubic-bezier(.3,1.6,.5,1) 1}
+@keyframes hop{0%{transform:translateY(0) scale(1,1)}30%{transform:translateY(-22%) scale(.94,1.06)}70%{transform:translateY(0) scale(1.08,.92)}100%{transform:translateY(0) scale(1,1)}}
+.walker .tag{position:absolute;left:50%;bottom:calc(100% - var(--dy) + 2px);transform:translate(-50%,6px);opacity:0;transition:opacity .15s,transform .15s;background:var(--milk);color:var(--anko);border:var(--line);border-radius:12px;padding:3px 10px;font:600 .9rem/1.3 var(--puff);white-space:nowrap}
+.walker:hover .tag{opacity:1;transform:translate(-50%,0)}
+.walker.kept .bob::before{content:"";position:absolute;inset:-6%;border-radius:50%;background:radial-gradient(circle at 50% 58%,rgba(255,216,74,.95) 0 34%,rgba(255,216,74,.55) 52%,rgba(255,216,74,0) 70%)}
+.walker.kept .bob svg{position:relative}
+.walker .spark{position:absolute;width:26%;top:2%;right:6%;animation:twinkle 1.6s ease-in-out infinite;z-index:1}
+@keyframes twinkle{0%,100%{transform:scale(.7) rotate(0)}50%{transform:scale(1.1) rotate(20deg)}}
+.still .walker,.still .bob,.still .spark{animation-play-state:paused}
+
+/* hero */
+.hero .grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);grid-template-areas:"h h" "w f";column-gap:clamp(28px,5vw,64px);align-items:end;padding-top:clamp(36px,5vw,60px);padding-bottom:56px}
+.hero h1{grid-area:h;font-size:clamp(3rem,6.2vw,5.6rem);text-wrap:wrap}
+.hero .words{grid-area:w;padding-bottom:124px}
+.hero .lede{font-size:1.25rem;line-height:1.55;margin-top:22px;max-width:30em}
+.actions{display:flex;flex-wrap:wrap;gap:14px;margin-top:30px}
+.fine{margin-top:18px;font-size:.98rem;color:var(--soft)}
+.frame{grid-area:f;margin:calc(clamp(3rem,6.2vw,5.6rem) * -0.92) 0 20px;position:relative;background:var(--milk);border:var(--line);border-radius:26px;padding:12px;box-shadow:12px 12px 0 var(--anko);transform:rotate(1.4deg)}
+.frame img{width:100%;height:auto;border-radius:16px;border:2px solid var(--anko)}
+
+/* roll the dials */
+.roll .grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(32px,6vw,80px);align-items:center;padding-top:clamp(56px,8vw,104px);padding-bottom:150px}
+.stage{display:grid;justify-items:center;gap:16px}
+.disc{position:relative;width:min(380px,82vw);aspect-ratio:1;border-radius:50%;background:var(--yuzu);border:var(--line);display:grid;place-items:center;box-shadow:inset 0 -14px 0 rgba(58,34,48,.08)}
+.big{all:unset;cursor:pointer;width:88%;aspect-ratio:1;display:grid;place-items:center;border-radius:50%}
+.big svg{width:100%;height:auto;overflow:visible}
+.big:focus-visible{outline:3px solid var(--anko);outline-offset:6px}
+.big.pop{animation:pop .5s cubic-bezier(.3,1.5,.5,1)}
+@keyframes pop{0%{transform:scale(1)}28%{transform:scale(.82,.9)}62%{transform:scale(1.07,.96)}100%{transform:scale(1)}}
+.who{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;justify-content:center;min-height:2.2em}
+.who b{font:650 2rem/1 var(--puff)}
+.who span{font-size:.95rem;color:var(--soft);font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.roll .copy p{margin-top:18px;max-width:34em}
+.dials{display:flex;align-items:flex-end;gap:5px;height:150px;margin-top:32px;padding:14px 16px;background:#fff;border:var(--line);border-radius:20px}
+.dial{flex:1;height:100%;border-radius:8px;background:rgba(58,34,48,.07);position:relative;overflow:hidden;cursor:crosshair}
+.dial::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(var(--v) * 100%);min-height:6px;background:var(--c);border-radius:8px;border-top:2px solid var(--anko);transition:height .7s cubic-bezier(.3,1.4,.5,1);transition-delay:calc(var(--i) * 16ms)}
+.dial.on{background:rgba(58,34,48,.18)}
+.readout{margin-top:12px;font-size:1rem;color:var(--soft);min-height:1.6em;font-variant-numeric:tabular-nums}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 0;padding:0;list-style:none;font-size:.95rem}
+.key li{display:flex;align-items:center;gap:7px}
+.key i{width:14px;height:14px;border-radius:5px;background:var(--c);border:2px solid var(--anko)}
+
+/* how it works */
+.how .inner{padding-top:clamp(56px,8vw,104px);padding-bottom:150px}
+.how .intro{margin-top:18px;max-width:40em;font-size:1.2rem}
+.steps{list-style:none;margin:44px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
+.step h3{display:flex;align-items:center;gap:10px;margin-top:18px}
+.step h3 .n{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--anko);color:var(--milk);font-size:1.05rem}
+.step p{margin-top:8px;font-size:1.02rem}
+.pic{position:relative;aspect-ratio:5/4;background:var(--milk);border:var(--line);border-radius:22px;display:flex;align-items:center;justify-content:center;gap:4px;overflow:hidden}
+.pic svg{overflow:visible}
+.pic .or{font:600 1.1rem/1 var(--puff);opacity:.55}
+.pic .picked{margin-left:4px;border-radius:18px;box-shadow:0 0 0 4px var(--yuzu),0 0 0 7px var(--anko);background:#fff}
+.pic.build{flex-direction:column;gap:0}
+.pic.build .parents{display:flex;align-items:center;gap:2px}
+.pic.build .plus{font:700 1.3rem/1 var(--puff);opacity:.6}
+.pic.build .arrow{width:26px;height:20px;margin:-4px 0 -6px}
+.pic.test{flex-direction:column;gap:6px}
+.pips{display:flex;gap:9px}
+.pips i{width:18px;height:18px;border-radius:50%;border:var(--line);background:var(--yuzu)}
+.pips i.next{background:var(--milk);animation:blink 1.1s ease-in-out infinite}
+@keyframes blink{50%{background:var(--yuzu)}}
+.card{background:#fff;border:var(--line);border-radius:16px;padding:6px 10px 10px;transform:rotate(-3deg);display:grid;justify-items:center}
+.card b{font:650 1.05rem/1 var(--puff)}
+.chips{display:flex;gap:6px;margin-top:8px}
+.chips span{font:600 .78rem/1 var(--puff);padding:5px 9px;border:2px solid var(--anko);border-radius:999px;background:var(--milk)}
+.chips span:first-child{background:var(--yuzu)}
+.how .after{margin-top:30px;font-weight:600}
+
+/* deliverables: the vault lockers */
+.deliver .inner{padding-top:clamp(56px,8vw,104px);padding-bottom:150px}
+.deliver .intro{margin-top:18px;max-width:38em;font-size:1.2rem}
+.lockers{list-style:none;margin:44px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}
+.locker{background:var(--milk);border:var(--line);border-radius:22px;box-shadow:8px 8px 0 var(--anko);display:flex;flex-direction:column}
+.locker .face{position:relative;height:250px;border-bottom:var(--line);border-radius:19px 19px 0 0;overflow:hidden;perspective:900px}
+.locker .num{position:absolute;top:14px;left:14px;z-index:3;width:42px;height:42px;border-radius:50%;background:var(--anko);color:var(--milk);display:grid;place-items:center;font:700 1.25rem/1 var(--puff)}
+.locker .body{padding:20px 22px 24px;display:flex;flex-direction:column;gap:10px;flex:1}
+.locker .body p{font-size:1.02rem}
+.locker .state{align-self:flex-start;font:600 .9rem/1 var(--puff);padding:7px 12px;border-radius:999px;border:2px solid var(--anko);margin-top:auto}
+.locker.open .state{background:var(--matcha)}
+.locker .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+/* open locker: the inside, and the door swung out on its hinge */
+.locker.open .face{background:linear-gradient(#FFF3D1,#FFE7A3)}
+.inside{position:absolute;inset:0;display:grid;place-items:end center;padding:0 0 10px 40%}
+.inside::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12px;background:var(--anko);opacity:.15}
+.inside svg{width:160px;height:160px;overflow:visible}
+.door{position:absolute;top:0;bottom:0;left:0;width:100%;transform-origin:left center;background:#5FB8E0;border-right:var(--line);z-index:2}
+.locker.open .door{transform:rotateY(-58deg);box-shadow:inset -12px 0 0 rgba(58,34,48,.16)}
+.locker.open .handle{right:auto;left:22px}
+.vents{position:absolute;left:50%;transform:translateX(-50%);top:26px;display:grid;gap:7px}
+.vents i{display:block;width:78px;height:8px;border-radius:4px;background:rgba(58,34,48,.28)}
+.handle{position:absolute;right:16px;top:50%;width:10px;height:54px;margin-top:-27px;border-radius:5px;background:var(--anko)}
+.port{position:absolute;left:50%;top:62%;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;border:var(--line);background:#EAF7FD;overflow:hidden;box-shadow:inset 0 0 0 7px rgba(255,255,255,.75)}
+.port svg{width:190px;height:190px;margin:-6px 0 0 -20px}
+.zz{position:absolute;left:62%;top:22%;font:700 1.3rem/1 var(--puff);color:var(--anko);z-index:3;pointer-events:none}
+.zz span{position:absolute;opacity:0;animation:zz 3.2s ease-in infinite}
+.zz span:nth-child(2){animation-delay:1.05s;font-size:1.05rem}
+.zz span:nth-child(3){animation-delay:2.1s;font-size:.85rem}
+@keyframes zz{0%{opacity:0;transform:translate(0,10px)}20%{opacity:1}100%{opacity:0;transform:translate(26px,-46px)}}
+.more{list-style:none;margin:34px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.more li{display:flex;gap:14px;align-items:flex-start;background:rgba(250,250,255,.7);border:var(--line);border-radius:18px;padding:16px 18px}
+.more svg{flex:none;width:40px;height:40px}
+.more b{display:block;font:600 1.1rem/1.2 var(--puff)}
+.more span{display:block;font-size:.98rem;color:var(--soft);margin-top:4px}
+
+/* where it stands */
+.status .inner{padding-top:clamp(56px,8vw,104px);padding-bottom:120px}
+.track{list-style:none;margin:56px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative}
+.track::before{content:"";position:absolute;left:10%;right:10%;top:150px;height:0;border-top:4px solid var(--anko)}
+.track::after{content:"";position:absolute;left:70%;right:10%;top:150px;height:0;border-top:4px dashed var(--milk)}
+.track li{position:relative;display:grid;justify-items:center;text-align:center;padding:0 10px}
+.track .spot{height:138px;display:grid;place-items:end center}
+.track .dot{position:relative;z-index:1;width:28px;height:28px;border-radius:50%;border:var(--line);background:var(--matcha);margin-top:-2px}
+.track li.now .dot{background:var(--yuzu);width:36px;height:36px;margin-top:-6px;box-shadow:0 0 0 7px rgba(255,216,74,.45)}
+.track li.later .dot{background:var(--milk)}
+.track .when{margin-top:16px;font-weight:700;font-size:1rem}
+.track .what{margin-top:4px;font-size:1rem;max-width:13em}
+.track .flag{font:600 .9rem/1 var(--puff);background:var(--anko);color:var(--milk);border-radius:10px;padding:6px 10px;margin-bottom:6px}
+.standing{width:118px;height:118px;transform-origin:50% 92%;animation:waddle .9s ease-in-out infinite alternate}
+.standing svg{width:100%;height:100%;overflow:visible}
+
+/* about */
+.about .grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(32px,6vw,90px);align-items:center;padding-top:clamp(64px,9vw,120px);padding-bottom:64px}
+.about p{margin-top:18px;max-width:34em;color:rgba(250,250,255,.88)}
+.badge{position:relative;justify-self:center;width:min(360px,100%);background:var(--milk);color:var(--anko);border-radius:26px;padding:110px 28px 28px;box-shadow:12px 12px 0 var(--yuzu);transform:rotate(-2deg);margin-top:80px}
+.badge .me{position:absolute;left:50%;top:-96px;width:190px;height:190px;margin-left:-95px}
+.badge .me svg{width:100%;height:100%;overflow:visible}
+.badge h3{font-size:1.8rem;text-align:center}
+.badge dl{margin:18px 0 0;display:grid;gap:10px}
+.badge dt{font-size:.85rem;color:var(--soft)}
+.badge dd{margin:0;font-weight:600}
+.badge small{display:block;margin-top:18px;font-size:.85rem;color:var(--soft)}
+.foot{border-top:2px solid rgba(250,250,255,.18);padding-top:28px;padding-bottom:150px;display:flex;flex-wrap:wrap;gap:14px 40px;align-items:baseline;justify-content:space-between;font-size:1rem;color:rgba(250,250,255,.8)}
+.foot b{font:650 1.2rem/1 var(--puff);color:var(--milk)}
+.foot nav{display:flex;gap:22px;flex-wrap:wrap}
+.foot a{color:var(--milk)}
+
+/* smaller screens */
+@media (max-width:1040px){
+  .steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 22px}
+  .lockers,.more{grid-template-columns:minmax(0,1fr)}
+  .lockers{max-width:520px}
+  .more{max-width:520px}
+}
+@media (max-width:900px){
+  .top nav{display:none}
+  .top .btn{margin-left:auto}
+  .hero .grid,.roll .grid,.about .grid{grid-template-columns:minmax(0,1fr)}
+  .hero .grid{grid-template-areas:"h" "w" "f";padding-bottom:84px}
+  .hero .words{padding-bottom:0}
+  .hero .lede{margin-top:18px}
+  .frame{margin:36px 0 0}
+  .roll .stage{order:2}
+  .track{grid-template-columns:minmax(0,1fr);margin-top:40px}
+  .track::before,.track::after{display:none}
+  .track li{grid-template-columns:36px minmax(0,1fr);column-gap:16px;justify-items:start;align-items:start;text-align:left;padding:0 0 30px}
+  .track li::before{content:"";position:absolute;left:16px;top:6px;bottom:-6px;border-left:4px solid var(--anko)}
+  .track li.now::before{bottom:auto;height:172px}
+  .track li.now::after{content:"";position:absolute;left:16px;top:172px;bottom:-6px;border-left:4px dashed var(--anko)}
+  .track li:last-child::before{display:none}
+  .track .spot{display:none}
+  .track li.now .spot{display:flex;flex-direction:column;align-items:flex-start;grid-column:2;grid-row:1;height:auto;margin-bottom:6px}
+  .track .dot{grid-column:1;grid-row:2;justify-self:center;margin:0}
+  .track li.now .dot{margin:-4px 0 0}
+  .track .when{grid-column:2;grid-row:2;margin-top:0}
+  .track .what{grid-column:2;grid-row:3;max-width:none}
+}
+@media (max-width:560px){
+  body{font-size:1.06rem}
+  .brand{font-size:1.02rem}
+  .brand span span{display:none}
+  .steps{grid-template-columns:minmax(0,1fr)}
+  .dials{gap:3px;padding:10px;height:120px}
+  .frame{box-shadow:8px 8px 0 var(--anko);padding:8px}
+  .roll .grid,.how .inner,.deliver .inner{padding-bottom:120px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .walker{animation:none;transform:translateX(var(--x))}
+  .walker .bob,.standing,.walker .spark,.pips i.next,.zz span{animation:none}
+  .zz span:first-child{opacity:1}
+  .big.pop{animation:none}
+  .dial::after{transition:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#main"><img src="favicon.svg" alt=""><span>Cute Studies <span>of Mahean</span></span></a>
+    <nav aria-label="Sections">
+      <a href="#how">How it works</a>
+      <a href="#deliverables">Deliverables</a>
+      <a href="#status">Where it stands</a>
+      <a href="#about">About</a>
+    </nav>
+    <a class="btn yuzu small" href="https://mochi-fall2026.vercel.app/?demo" target="_blank" rel="noopener">Play Mochi</a>
+  </div>
+</header>
+
+<main id="main">
+<section class="band sakura hero" aria-labelledby="title">
+  <div class="wrap grid">
+    <h1 id="title">What makes a machine cute?</h1>
+    <div class="words">
+      <p class="lede">Mochi is a breeding game. You pick between two small machines, and the workshop breeds new ones from your picks until you find the one you would keep. Every pick is a small piece of evidence about what makes a machine cute.</p>
+      <div class="actions">
+        <a class="btn yuzu" href="https://mochi-fall2026.vercel.app/?demo" target="_blank" rel="noopener">Play Mochi</a>
+        <a class="btn" href="#deliverables">See the deliverables</a>
+      </div>
+      <p class="fine">A run takes about 5 minutes. Demo picks are kept apart from the study.</p>
+    </div>
+    <figure class="frame">
+      <img src="img/workshop.webp" width="1600" height="1000" alt="The Mochi workshop. Two machines stand on test rigs under the question: Which would you rather have at home? Between them, the parts vault.">
+    </figure>
+  </div>
+  <div class="parade" data-count="9" data-size="128" data-dur="54" data-kept="4" aria-hidden="true"></div>
+</section>
+
+<section class="band roll" id="dials" aria-labelledby="dialsTitle">
+  <div class="wrap grid">
+    <div class="stage">
+      <div class="disc"><button class="big" id="big" type="button" aria-label="Roll the dials for a new machine"></button></div>
+      <p class="who" aria-live="polite"><b id="mName"></b><span id="mSerial"></span></p>
+      <button class="btn yuzu" id="roll" type="button">Roll the dials</button>
+    </div>
+    <div class="copy">
+      <h2 id="dialsTitle">Every machine is 28 dials</h2>
+      <p>A machine in Mochi is 28 numbers, each between 0 and 1. They set the head, the ears, the eyes, the antenna, the colour and the rest. The same numbers always draw the same machine, and the game breeds new machines by mixing them.</p>
+      <div class="dials" id="dialStrip" role="img" aria-label="The 28 dial settings of the machine shown, as bars from 0 to 1."></div>
+      <p class="readout" id="readout">Point at a dial to read it.</p>
+      <ul class="key" id="dialKey"></ul>
+    </div>
+  </div>
+  <div class="parade" data-count="5" data-size="92" data-dur="70" data-dir="left" aria-hidden="true"></div>
+</section>
+
+<section class="band matcha how" id="how" aria-labelledby="howTitle">
+  <div class="wrap inner">
+    <h2 id="howTitle">How Mochi works</h2>
+    <p class="intro">Each run asks one question from start to end: Which would you rather have at home? or Which would you trust? Every screen shows two machines, and you pick one.</p>
+    <ol class="steps">
+      <li class="step"><div class="pic" id="picSort"></div><h3><span class="n">1</span>Sort</h3><p>Twenty machines come out of the parts vault, two at a time. You pick one each time.</p></li>
+      <li class="step"><div class="pic build" id="picBuild"></div><h3><span class="n">2</span>Build</h3><p>The workshop breeds new machines from the ones you picked, and each new machine gets its own test.</p></li>
+      <li class="step"><div class="pic test" id="picTest"></div><h3><span class="n">3</span>Test</h3><p>The strongest machine stays on the rig and meets challengers. Three wins in a row put it in the spotlight.</p></li>
+      <li class="step"><div class="pic" id="picKeep"></div><h3><span class="n">4</span>Keep</h3><p>The game asks: is this the one? Yes ends the run, and the machine is yours, with a name and a family tree.</p></li>
+    </ol>
+    <p class="after">A run has at most 36 picks. Each person plays four runs, two for each question.</p>
+  </div>
+  <div class="parade" data-count="6" data-size="96" data-dur="62" aria-hidden="true"></div>
+</section>
+
+<section class="band ramune deliver" id="deliverables" aria-labelledby="delivTitle">
+  <div class="wrap inner">
+    <h2 id="delivTitle">Deliverables</h2>
+    <p class="intro">Three deliverables, each opened when it is done. The first one is open.</p>
+    <ol class="lockers">
+      <li class="locker open">
+        <div class="face"><span class="num">1</span><div class="inside" id="lockerMachine"></div><div class="door" aria-hidden="true"><div class="vents"><i></i><i></i><i></i></div><span class="handle"></span></div></div>
+        <div class="body">
+          <h3>Mochi, the game</h3>
+          <p>The breeding game used in the study, with its open-source code, its tests and a simulation of players.</p>
+          <div class="row">
+            <a class="btn yuzu small" href="https://mochi-fall2026.vercel.app/?demo" target="_blank" rel="noopener">Play Mochi</a>
+            <a class="btn small" href="https://github.com/mahean888-art/mochi" target="_blank" rel="noopener">Read the code</a>
+          </div>
+          <span class="state">Open</span>
+        </div>
+      </li>
+      <li class="locker">
+        <div class="face"><span class="num">2</span><div class="door" aria-hidden="true"><div class="vents"><i></i><i></i></div><div class="port" data-sleeper="2"></div><div class="zz"><span>z</span><span>z</span><span>z</span></div><span class="handle"></span></div></div>
+        <div class="body">
+          <h3>The preference model and paper</h3>
+          <p>A model of which features people choose, tested on players it has never seen, written up as a four-page paper with an open dataset.</p>
+          <span class="state">Spring 2027</span>
+        </div>
+      </li>
+      <li class="locker">
+        <div class="face"><span class="num">3</span><div class="door" aria-hidden="true"><div class="vents"><i></i><i></i></div><div class="port" data-sleeper="3"></div><div class="zz"><span>z</span><span>z</span><span>z</span></div><span class="handle"></span></div></div>
+        <div class="body">
+          <h3>The bestiary</h3>
+          <p>A field guide to the machines people settled on, with design notes drawn from the model.</p>
+          <span class="state">Spring 2027</span>
+        </div>
+      </li>
+    </ol>
+    <ul class="more">
+      <li><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="4" width="24" height="32" rx="4" fill="#FAFAFF" stroke="#3A2230" stroke-width="3"/><path d="M14 13h12M14 19h12M14 25h7" stroke="#3A2230" stroke-width="3" stroke-linecap="round"/></svg><div><b>Final Capstone report</b><span>Spring 2027</span></div></li>
+      <li><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="7" width="34" height="26" rx="6" fill="#FAFAFF" stroke="#3A2230" stroke-width="3"/><path d="M17 14v12l10-6z" fill="#3A2230"/></svg><div><b>Defense video</b><span>Spring 2027</span></div></li>
+      <li><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="9" width="34" height="23" rx="4" fill="#FAFAFF" stroke="#3A2230" stroke-width="3"/><path d="M4 11l16 12 16-12" fill="none" stroke="#3A2230" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="23" r="5" fill="#FFD84A" stroke="#3A2230" stroke-width="2.5"/></svg><div><b>Pre-registration</b><span>Sealed until the study closes, so that players are not told what is expected.</span></div></li>
+    </ul>
+  </div>
+  <div class="parade" data-count="5" data-size="96" data-dur="66" data-dir="left" aria-hidden="true"></div>
+</section>
+
+<section class="band status" id="status" aria-labelledby="statusTitle">
+  <div class="wrap inner">
+    <h2 id="statusTitle">Where it stands</h2>
+    <ol class="track">
+      <li><div class="spot"></div><span class="dot"></span><p class="when">Fall 2026</p><p class="what">The game is built</p></li>
+      <li><div class="spot"></div><span class="dot"></span><p class="when">December 2026</p><p class="what">Ethics approval from the Minerva University IRB</p></li>
+      <li><div class="spot"></div><span class="dot"></span><p class="when">8 December 2026</p><p class="what">Design frozen at engine version 2.3.0</p></li>
+      <li class="now"><div class="spot"><span class="flag">Now</span><div class="standing" id="nowMachine"></div></div><span class="dot"></span><p class="when">December 2026</p><p class="what">The study is open</p></li>
+      <li class="later"><div class="spot"></div><span class="dot"></span><p class="when">Spring 2027</p><p class="what">Results, the paper and the bestiary</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band dark about" id="about" aria-labelledby="aboutTitle">
+  <div class="wrap grid">
+    <div>
+      <h2 id="aboutTitle">About the project</h2>
+      <p>Cute Studies of Mahean is the home of a Capstone project at Minerva University. It turns the question of how to make robots cuter into one that anyone can answer in a second: of these two machines, which would you rather have?</p>
+      <p>Each answer is a small piece of evidence. Together they become a model of what people prefer in a machine's form, a paper, an open dataset and a bestiary that designers can use.</p>
+    </div>
+    <div class="badge">
+      <div class="me" id="meMachine"></div>
+      <h3>Mahean (M27)</h3>
+      <dl>
+        <div><dt>Capstone</dt><dd>Computational Sciences, Minerva University</dd></div>
+        <div><dt>Advisor</dt><dd>Prof. Engin Volkan</dd></div>
+        <div><dt>Contact</dt><dd><a href="mailto:hasan@uni.minerva.edu">hasan@uni.minerva.edu</a></dd></div>
+      </dl>
+      <small>The machine on this card is drawn from the letters of the name.</small>
+    </div>
+  </div>
+  <div class="wrap">
+    <footer class="foot">
+      <p><b>Cute Studies of Mahean</b><br>A Capstone project at Minerva University, 2026 to 2027.</p>
+      <nav aria-label="Links">
+        <a href="https://mochi-fall2026.vercel.app/?demo" target="_blank" rel="noopener">Play Mochi</a>
+        <a href="https://github.com/mahean888-art/mochi" target="_blank" rel="noopener">Code on GitHub</a>
+        <a href="mailto:hasan@uni.minerva.edu">Email</a>
+      </nav>
+      <p>No cookies and no tracking.</p>
+    </footer>
+  </div>
+  <div class="parade" data-count="6" data-size="96" data-dur="64" aria-hidden="true"></div>
+</section>
+</main>
+
+<script>
+(() => {
+/*__ENGINE__*/
+
+// ----------------------------------------------------------------- the site
+// Every machine on this page is drawn by the Mochi engine above, so each visit shows new ones.
+const seed = (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1;
+const rng = mulberry32(seed);
+const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+const G = GENE_INDEX;
+
+// Where the feet touch the ground in the 200 by 200 drawing (the same sums as renderSVG).
+function footOf(genes) {
+  const p = decode(genes);
+  const hh = 50 * p.headHeight;
+  const bh = 31 * p.bodySize;
+  const legLen = 4 + 18 * p.limbLength;
+  return Math.min(184, 92 + hh + 2 + bh * 1.2 + legLen);
+}
+const withGenes = (genes, set) => { const g = genes.slice(); for (const [k, v] of Object.entries(set)) g[G[k]] = v; return g; };
+const kept = (genes) => withGenes(genes, { hue: 0.135, saturation: 0.9, lightness: 0.74 });
+const sleepy = (genes) => withGenes(genes, { eyelid: 1, mouth: 0.3 });
+const draw = (genes, size) => renderSVG(genes, { size });
+const spark = '<svg class="spark" viewBox="0 0 40 40"><path d="M20 2c2 9 5 13 18 18-13 5-16 9-18 18-2-9-5-13-18-18C15 15 18 11 20 2z" fill="#FFD84A" stroke="#3A2230" stroke-width="3" stroke-linejoin="round"/></svg>';
+
+// ---- the parades
+const parades = [...document.querySelectorAll(".parade")];
+function buildParade(el) {
+  const count = +el.dataset.count;
+  const base = +el.dataset.size;
+  const size = window.innerWidth < 560 ? Math.round(base * 0.7) : base;
+  const narrow = window.innerWidth < 560;
+  const dur = +el.dataset.dur * (narrow ? 0.6 : 1);
+  const keptAt = el.dataset.kept === undefined ? -1 : +el.dataset.kept;
+  if (el.dataset.dir === "left") el.classList.add("left");
+  el.dataset.built = size;
+  el.innerHTML = "";
+  const n = narrow ? Math.ceil(count / 2) : count;
+  for (let i = 0; i < n; i++) {
+    const genes = el._genes[i];
+    const w = document.createElement("span");
+    w.className = "walker" + (i === keptAt ? " kept" : "");
+    w.style.setProperty("--s", size + "px");
+    w.style.setProperty("--d", dur + "s");
+    w.style.setProperty("--delay", (-dur * i / n).toFixed(2) + "s");
+    w.style.setProperty("--b", (-rng() * 0.5).toFixed(2) + "s");
+    w.style.setProperty("--dy", (size * (200 - (footOf(genes) + 8)) / 200).toFixed(1) + "px");
+    w.innerHTML = `<span class="bob">${draw(genes, size)}</span>${i === keptAt ? spark : ""}<span class="tag">${creatureName(genes)}</span>`;
+    w.dataset.i = i;
+    el.appendChild(w);
+  }
+  measure(el);
+}
+function measure(el) {
+  const width = el.clientWidth;
+  const walkers = [...el.children];
+  const size = +el.dataset.built;
+  el.style.setProperty("--run", width + "px");
+  walkers.forEach((w, i) => w.style.setProperty("--x", ((i + 0.5) / walkers.length * width - size / 2).toFixed(0) + "px"));
+}
+for (const el of parades) {
+  // keep each parade's machines when the page is resized
+  const count = +el.dataset.count;
+  const keptAt = el.dataset.kept === undefined ? -1 : +el.dataset.kept;
+  el._genes = Array.from({ length: count }, (_, i) => (i === keptAt ? kept(randomGenome(rng)) : randomGenome(rng)));
+  buildParade(el);
+}
+let resizeTimer = 0;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    for (const el of parades) {
+      const want = window.innerWidth < 560 ? Math.round(+el.dataset.size * 0.7) : +el.dataset.size;
+      if (want !== +el.dataset.built) buildParade(el); else measure(el);
+    }
+  }, 150);
+});
+// Pause the parades that are off screen.
+if ("IntersectionObserver" in window) {
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) e.target.querySelector(".parade")?.classList.toggle("still", !e.isIntersecting);
+  }, { rootMargin: "80px" });
+  document.querySelectorAll(".band").forEach((b) => io.observe(b));
+}
+
+// ---- roll the dials
+const GROUPS = [
+  ["head", "Head", "#FF8FAE"], ["ears", "Ears", "#F7A35C"], ["eyes", "Eyes", "#5FB8E0"], ["face", "Face", "#B48CE8"],
+  ["body", "Body", "#8FC45A"], ["machine", "Machine", "#9AA3AE"], ["colour", "Colour", "#FFD84A"],
+];
+const order = GROUPS.flatMap(([grp]) => GENES.map((g, i) => [g, i]).filter(([g]) => g.group === grp));
+const strip = document.getElementById("dialStrip");
+const readout = document.getElementById("readout");
+const colourOf = Object.fromEntries(GROUPS.map(([k, , c]) => [k, c]));
+order.forEach(([gene, i], n) => {
+  const d = document.createElement("span");
+  d.className = "dial";
+  d.dataset.gene = i;
+  d.style.setProperty("--c", colourOf[gene.group]);
+  d.style.setProperty("--i", n);
+  d.addEventListener("pointerenter", () => show(d));
+  d.addEventListener("pointerdown", () => show(d));
+  strip.appendChild(d);
+});
+strip.addEventListener("pointerleave", () => { strip.querySelectorAll(".on").forEach((x) => x.classList.remove("on")); readout.textContent = "Point at a dial to read it."; });
+document.getElementById("dialKey").innerHTML = GROUPS.map(([, name, c]) => `<li><i style="--c:${c}"></i>${name}</li>`).join("");
+let current = null;
+function show(d) {
+  strip.querySelectorAll(".on").forEach((x) => x.classList.remove("on"));
+  d.classList.add("on");
+  const i = +d.dataset.gene;
+  readout.textContent = `${GENES[i].label}: ${current[i].toFixed(2)}`;
+}
+const big = document.getElementById("big");
+function setMachine(genes) {
+  current = genes;
+  big.innerHTML = draw(genes, 340);
+  document.getElementById("mName").textContent = creatureName(genes);
+  document.getElementById("mSerial").textContent = serialOf(genes);
+  strip.querySelectorAll(".dial").forEach((d) => d.style.setProperty("--v", genes[+d.dataset.gene].toFixed(3)));
+  const on = strip.querySelector(".on");
+  if (on) show(on);
+}
+function roll() {
+  const next = randomGenome(rng);
+  if (reduce.matches) return setMachine(next);
+  big.classList.remove("pop");
+  void big.offsetWidth;
+  big.classList.add("pop");
+  setTimeout(() => setMachine(next), 150);
+}
+setMachine(randomGenome(rng));
+document.getElementById("roll").addEventListener("click", roll);
+big.addEventListener("click", roll);
+
+// ---- how it works
+const fresh = () => randomGenome(rng);
+const sortA = fresh(), sortB = fresh();
+document.getElementById("picSort").innerHTML = `${draw(sortA, 98)}<span class="or">or</span><div class="picked">${draw(sortB, 98)}</div>`;
+const pa = fresh(), pb = fresh();
+const child = pa.map((v, i) => Math.min(1, Math.max(0, (rng() < 0.5 ? v : pb[i]) + (rng() < 0.35 ? 0.11 * normal(rng) : 0))));
+document.getElementById("picBuild").innerHTML = `<div class="parents">${draw(pa, 82)}<span class="plus">+</span>${draw(pb, 82)}</div><svg class="arrow" viewBox="0 0 26 20" aria-hidden="true"><path d="M13 2v13M6 9l7 7 7-7" fill="none" stroke="#3A2230" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>${draw(child, 104)}`;
+document.getElementById("picTest").innerHTML = `${draw(fresh(), 140)}<div class="pips" aria-hidden="true"><i></i><i></i><i class="next"></i></div>`;
+const keep = fresh();
+document.getElementById("picKeep").innerHTML = `<div class="card">${draw(keep, 112)}<b>${creatureName(keep)}</b><div class="chips"><span>Yes</span><span>Keep looking</span></div></div>`;
+
+// ---- lockers, the machine that stands at "now", and the card
+document.getElementById("lockerMachine").innerHTML = draw(fresh(), 160);
+document.querySelectorAll("[data-sleeper]").forEach((el) => { el.innerHTML = draw(sleepy(fresh()), 190); });
+document.getElementById("nowMachine").innerHTML = draw(fresh(), 118);
+document.getElementById("meMachine").innerHTML = draw(randomGenome(rngFor("Mahean (M27)")), 190);
+})();
+</script>
+</body>
+</html>
