@@ -1,7 +1,7 @@
 # The project website
 
 The home page of the web link is the project website: the game, the deliverables and where the work stands.
-The game itself is at `/play/`, unchanged. The website links to it with `?demo` and shows a small live preview.
+The game itself is at `/play/`, unchanged. The website's Play buttons open the study door at `/play/`, where participants enter their code; one small link opens the demo (`/play/?demo`) for visitors without a code.
 Every machine on the website is drawn by the frozen engine, so each visit shows new ones.
 
 | File | What it is |
