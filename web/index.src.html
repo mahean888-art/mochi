@@ -279,6 +279,7 @@ main{flex:1;display:flex;flex-direction:column;width:100%;max-width:1100px;margi
 .control .btn.plain{background:#fff;color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
 .control .btn.sel{background:var(--ink);color:var(--paper);box-shadow:0 0 0 2px var(--ink)}
 .figures{display:flex;flex-wrap:wrap;gap:10px 28px;font-size:16px}
+.ctlh{font-size:20px;margin:22px 0 10px}
 .figures b{font:700 24px/1 var(--display);font-variant-numeric:tabular-nums;margin-right:6px}
 .tablewrap{overflow-x:auto;background:#fff;border-radius:6px;box-shadow:0 0 0 1px rgba(30,27,24,.18)}
 table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
@@ -621,9 +622,28 @@ function showDoor() {
   // On the web link, a new code must be one that was given out (P07-K4QX), or a DEMO or TEST code,
   // so that nobody enters their name. A code that already has runs keeps working.
   const knownCode = (c) => Object.values(store.runs || {}).some((r) => r.participant === c);
-  const givenCode = (c) => !REMOTE || /^P\d{2}-[A-Z0-9]{4}$/.test(c) || /^(DEMO|TEST)[A-Z0-9-]{0,8}$/.test(c) || knownCode(c);
+  const givenCode = (c) => !REMOTE || /^P\d{2}-[A-Z0-9]{4}$/.test(c) || /^V-[A-Z0-9]{5}$/.test(c) || /^(DEMO|TEST)[A-Z0-9-]{0,8}$/.test(c) || knownCode(c);
   let codeMsg = null;
-  if (REMOTE) { document.getElementById("enter").insertAdjacentHTML("beforeend", '<p class="soft" id="codeMsg" role="alert"></p>'); codeMsg = document.getElementById("codeMsg"); }
+  if (REMOTE) {
+    document.getElementById("enter").insertAdjacentHTML("beforeend", '<p class="soft" id="codeMsg" role="alert"></p>');
+    codeMsg = document.getElementById("codeMsg");
+    // A volunteer without an invitation gets a code of their own (V- and five characters), kept in this browser.
+    if (!demoLink) {
+      code.closest("label").insertAdjacentHTML("afterend", '<p class="soft" id="ownCode">No code? <button class="quiet" id="getCode" type="button">Get one</button></p>');
+      document.getElementById("getCode").addEventListener("click", () => {
+        let own = null;
+        try { own = localStorage.getItem("mochi-own-code"); } catch (e) {}
+        if (!own || !/^V-[A-Z0-9]{5}$/.test(own)) {
+          const abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+          own = "V-" + Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => abc[b % abc.length]).join("");
+          try { localStorage.setItem("mochi-own-code", own); } catch (e) {}
+        }
+        code.value = own;
+        document.getElementById("ownCode").innerHTML = `Your code is <b>${own}</b>. Keep it: you will need it to come back for the second part.`;
+        update();
+      });
+    }
+  }
   const update = () => (start.disabled = !ok());
   agree.addEventListener("change", update);
   code.addEventListener("input", () => { update(); if (codeMsg) codeMsg.textContent = ""; });
@@ -1389,6 +1409,8 @@ function showControl() {
   const kind = showDemo ? "demo" : "study";
   const visits = Object.values(store.swaps).filter((v) => !!v.preview === showDemo);
   exportVisits = visits;
+  const when = (t) => (t ? esc(String(t).slice(0, 16).replace("T", " ")) : "");
+  const visitRows = [...visits].sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt))).map((v) => `<tr><td>${esc(v.participant)}</td><td>${v.picks.length} of ${v.duels.length}</td><td>${v.ratings.length} of ${v.rated.length}</td><td>${visitDone(v) ? "Finished" : "In progress"}</td><td>${when(v.startedAt)}</td></tr>`).join("");
   app.innerHTML = `
   <section class="control">
     <div class="row"><h1>Control room</h1><button class="quiet" id="back" type="button">Back to the door</button></div>
@@ -1396,7 +1418,10 @@ function showControl() {
     <p class="soft">${REMOTE && !REMOTE.studyOpen ? "The study is not open on this link. Every record here is a test record, under Demo records." : STUDY_OPEN ? "The study is open. Codes that start with DEMO or TEST are demo records." : "The study is closed. Every record is a demo record."} ${storeMode === "database" ? "Saving to the study database." : "Saving in this browser only."} ${esc(storeNote)}</p>
     <div class="figures"><span><b>${people}</b>participants</span><span><b>${good.length}</b>runs</span><span><b>${done.length}</b>finished</span><span><b>${picks}</b>picks</span><span><b>${visits.filter(visitDone).length}</b>second visits</span></div>
     ${bad.length ? `<p class="warn">${bad.length} stored ${bad.length === 1 ? "run was" : "runs were"} made with an earlier version of the game or do not replay, and ${bad.length === 1 ? "is" : "are"} left out: ${esc(bad.map((b) => b.id).join(", "))}. Delete ${bad.length === 1 ? "it" : "them"} with the button at the bottom.</p>` : ""}
+    <h2 class="ctlh">Runs (Study 1)</h2>
     <div class="tablewrap"><table><thead><tr><th>Participant</th><th>Question</th><th>Picks</th><th>Ended</th><th>Final machine</th><th>Started</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="7">No ${kind} runs yet.</td></tr>`}</tbody></table></div>
+    <h2 class="ctlh">Second visits (Study 2)</h2>
+    <div class="tablewrap"><table><thead><tr><th>Participant</th><th>Picks</th><th>Ratings</th><th>Status</th><th>Started</th></tr></thead><tbody>${visitRows || `<tr><td colspan="5">No ${kind} second visits yet.</td></tr>`}</tbody></table></div>
     <div id="shelfView"></div>
     <div class="row">
       <button class="btn plain" type="button" data-export="picks">Picks (CSV)</button>
