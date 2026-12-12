@@ -618,9 +618,15 @@ function showDoor() {
     if (!REMOTE.studyOpen && !demoLink) document.querySelector(".enter .lede").insertAdjacentHTML("afterend", '<p class="soft">The study has not opened on this link yet. A run here is a test run: it is saved for testing and is not used in the study.</p>');
   }
   const ok = () => PUBLIC_DEMO || (agree.checked && /^[A-Za-z0-9-]{2,12}$/.test(code.value.trim()));
+  // On the web link, a new code must be one that was given out (P07-K4QX), or a DEMO or TEST code,
+  // so that nobody enters their name. A code that already has runs keeps working.
+  const knownCode = (c) => Object.values(store.runs || {}).some((r) => r.participant === c);
+  const givenCode = (c) => !REMOTE || /^P\d{2}-[A-Z0-9]{4}$/.test(c) || /^(DEMO|TEST)[A-Z0-9-]{0,8}$/.test(c) || knownCode(c);
+  let codeMsg = null;
+  if (REMOTE) { document.getElementById("enter").insertAdjacentHTML("beforeend", '<p class="soft" id="codeMsg" role="alert"></p>'); codeMsg = document.getElementById("codeMsg"); }
   const update = () => (start.disabled = !ok());
   agree.addEventListener("change", update);
-  code.addEventListener("input", update);
+  code.addEventListener("input", () => { update(); if (codeMsg) codeMsg.textContent = ""; });
   update();
   document.getElementById("enter").addEventListener("submit", async (ev) => {
     ev.preventDefault();
@@ -629,7 +635,19 @@ function showDoor() {
       try { me = localStorage.getItem("mochi-demo-id"); } catch (e) {}
       if (!me) me = `DEMO-${Math.floor(Math.random() * 1679616).toString(36).toUpperCase().padStart(4, "0")}`;
       try { localStorage.setItem("mochi-demo-id", me); } catch (e) {}
-    } else me = code.value.trim().toUpperCase();
+    } else {
+      const c = code.value.trim().toUpperCase();
+      if (!givenCode(c)) {
+        start.disabled = true;
+        await sync();
+        if (!givenCode(c)) {
+          codeMsg.innerHTML = 'Please use the code from your invitation, for example P07-K4QX. Do not enter your name. No code? <a href="?demo">Play the demo</a>.';
+          update();
+          return;
+        }
+      }
+      me = c;
+    }
     try { sessionStorage.setItem("mochi-pcode", me); } catch (e) {}
     start.disabled = true;
     start.textContent = "Opening";
@@ -1091,7 +1109,7 @@ function showHall() {
 // After their four runs a player judges machines they did not build: 24 picks on the same two
 // rigs, then ratings of eight machines. For study codes the visit stays closed until the IRB has
 // approved the amendment that covers it; demo codes can always play it.
-const SECOND_VISIT_OPEN = false;
+const SECOND_VISIT_OPEN = true;
 let visit = null; // the second-visit session being played
 let standInCache = null;
 
