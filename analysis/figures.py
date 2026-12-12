@@ -21,26 +21,43 @@ LABEL = {g["key"]: g["label"] for g in R["genes"]}
 LABEL.update({"eyeHeight": "Eyes set low", "screenFace": "Screen face", "facePlate": "Face plate", "mouth": "Mouth (smile)", "seams": "Panel seams"})
 
 # ---------------------------------------------------------------- Figure: held-out accuracy
-fig, ax = plt.subplots(figsize=(6.5, 2.05), dpi=300)
-for i, q in enumerate(["trust", "home"]):
-    h = R["h1"][q]; y = i
-    rng = np.random.default_rng(3)
+import matplotlib.transforms as mtransforms
+fig, ax = plt.subplots(figsize=(6.5, 2.55), dpi=300)
+rows = {"home": (3.05, 2.3), "trust": (1.05, 0.3)}
+QTEXT = {"home": "\u201CWhich would you rather have at home?\u201D", "trust": "\u201CWhich would you trust?\u201D"}
+QNAME = {"home": "Home question", "trust": "Trust question"}
+ax.axvspan(38, 50, color="#f3f3f3", zorder=0, lw=0)
+ax.axvline(50, color=INK, lw=0.8, zorder=1); ax.axvline(60, color=INK, lw=0.7, ls=(0, (3, 2.5)), zorder=1)
+ax.text(44, 3.92, "below chance", ha="center", fontsize=6.6, color="#777")
+ax.text(50.4, 3.92, "chance", ha="left", fontsize=6.6, color="#444"); ax.text(60.4, 3.92, "target", ha="left", fontsize=6.6, color="#444")
+lab = mtransforms.blended_transform_factory(ax.transAxes, ax.transData)
+for q, (yf, yb) in rows.items():
+    h = R["h1"][q]; c = COL[q]
+    rng = np.random.default_rng(7)
     xs = [100 * p["accuracy"] for p in h["per_participant"]]
-    ax.scatter(xs, y + rng.uniform(-0.16, 0.16, len(xs)), s=14, color=COL[q], alpha=0.35, linewidths=0, zorder=2)
-    ax.plot([100 * h["accuracy_ci"][0], 100 * h["accuracy_ci"][1]], [y, y], color=COL[q], lw=2, zorder=3, solid_capstyle="round")
-    ax.scatter([100 * h["accuracy"]], [y], s=46, color=COL[q], edgecolor="white", linewidth=1.2, zorder=4)
-    ax.scatter([100 * h["baby_accuracy"]], [y], s=34, marker="D", facecolor="white", edgecolor=INK, linewidth=0.9, zorder=3)
-    ax.text(100 * h["accuracy_ci"][1] + 0.8, y + 0.27, f"{100*h['accuracy']:.1f}%", fontsize=8, fontweight="bold", va="center")
-ax.axvline(50, color=INK, lw=0.8); ax.axvline(60, color=INK, lw=0.8, ls=(0, (3, 3)))
-ax.text(50, 1.62, "chance", ha="center", fontsize=7, color="#444"); ax.text(60, 1.62, "60% target", ha="center", fontsize=7, color="#444")
-ax.set_yticks([0, 1]); ax.set_yticklabels(['"Which would\nyou trust?"', '"Which would you\nrather have at home?"'], fontsize=8, color=INK)
-ax.set_ylim(-0.55, 1.55); ax.set_xlim(38, 82); ax.set_xlabel("Picks predicted correctly for a participant the model has not seen (%)")
-ax.grid(axis="x", color=GRID, lw=0.5); ax.set_axisbelow(True); ax.tick_params(axis="y", length=0)
-ax.scatter([], [], s=46, color="#666", edgecolor="white", label="Full model, all held-out picks, with 95% interval")
-ax.scatter([], [], s=14, color="#666", alpha=0.4, linewidths=0, label="One participant")
-ax.scatter([], [], s=34, marker="D", facecolor="white", edgecolor=INK, linewidth=0.9, label="Baby-schema model (4 features)")
-fig.legend(loc="lower center", ncol=3, fontsize=6.8, frameon=False, handletextpad=0.3, columnspacing=1.4, bbox_to_anchor=(0.5, -0.01))
-fig.tight_layout(pad=0.4, rect=(0, 0.09, 1, 1)); fig.savefig(OUT / "accuracy.png"); plt.close(fig)
+    ax.scatter(xs, yf + 0.36 + rng.uniform(-0.07, 0.07, len(xs)), s=11, color=c, alpha=0.45, linewidths=0, zorder=2)
+    ax.plot([100 * h["accuracy_ci"][0], 100 * h["accuracy_ci"][1]], [yf, yf], color=c, lw=2.4, solid_capstyle="round", zorder=3)
+    ax.scatter([100 * h["accuracy"]], [yf], s=52, color=c, edgecolor="white", linewidth=1.3, zorder=4)
+    ax.plot([100 * h["baby_ci"][0], 100 * h["baby_ci"][1]], [yb, yb], color=GREY, lw=1.4, solid_capstyle="round", zorder=3)
+    ax.scatter([100 * h["baby_accuracy"]], [yb], s=34, facecolor="white", edgecolor=GREY, linewidth=1.3, zorder=4)
+    # left labels
+    ax.text(-0.012, yf + 0.62, QNAME[q], transform=lab, ha="right", va="center", fontsize=7.6, fontweight="bold", color=c)
+    ax.text(-0.012, yf + 0.27, QTEXT[q], transform=lab, ha="right", va="center", fontsize=6.4, color="#555")
+    ax.text(-0.012, yf - 0.12, "All 28 features", transform=lab, ha="right", va="center", fontsize=7, color=INK)
+    ax.text(-0.012, yb, "Baby schema only (4)", transform=lab, ha="right", va="center", fontsize=7, color=INK)
+    # right values
+    ax.text(1.012, yf, f"{100*h['accuracy']:.1f}%  [{100*h['accuracy_ci'][0]:.1f}, {100*h['accuracy_ci'][1]:.1f}]", transform=lab, ha="left", va="center", fontsize=7, fontweight="bold", color=INK)
+    ax.text(1.012, yb, f"{100*h['baby_accuracy']:.1f}%  [{100*h['baby_ci'][0]:.1f}, {100*h['baby_ci'][1]:.1f}]", transform=lab, ha="left", va="center", fontsize=7, color="#555")
+    d, dl, dh = (100 * h["full_minus_baby"], 100 * h["full_minus_baby_ci"][0], 100 * h["full_minus_baby_ci"][1])
+    ax.text(1.012, (yf + yb) / 2, f"difference {d:+.1f} [{dl:.1f}, {dh:.1f}]".replace("-", "\u2212").replace("+", "+"), transform=lab, ha="left", va="center", fontsize=6.3, color="#777", style="italic")
+ax.text(1.012, 3.92, "Accuracy [95% interval]", transform=lab, ha="left", va="center", fontsize=6.4, color="#555")
+ax.set_ylim(-0.15, 4.12); ax.set_xlim(38, 80); ax.set_yticks([])
+ax.set_xticks(range(40, 81, 5)); ax.set_xlabel("Picks predicted correctly for a participant left out of the fit (%)", fontsize=7.2)
+ax.spines["left"].set_visible(False); ax.grid(axis="x", color=GRID, lw=0.5); ax.set_axisbelow(True)
+ax.tick_params(axis="x", labelsize=7)
+ax.text(69.0, 3.7, "one dot per participant", fontsize=6.0, color="#777", ha="left", va="center")
+fig.subplots_adjust(left=0.27, right=0.80, top=0.98, bottom=0.17)
+fig.savefig(OUT / "accuracy.png"); plt.close(fig)
 
 # ---------------------------------------------------------------- Figure: weights
 feats = {q: {f["key"]: f for f in R["weights"][q]["features"]} for q in ["home", "trust"]}
