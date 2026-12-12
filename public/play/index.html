@@ -1692,30 +1692,26 @@ function showDoor() {
     if (!REMOTE.studyOpen && !demoLink) document.querySelector(".enter .lede").insertAdjacentHTML("afterend", '<p class="soft">The study has not opened on this link yet. A run here is a test run: it is saved for testing and is not used in the study.</p>');
   }
   const ok = () => PUBLIC_DEMO || (agree.checked && /^[A-Za-z0-9-]{2,12}$/.test(code.value.trim()));
-  // On the web link, a new code must be one that was given out (P07-K4QX), or a DEMO or TEST code,
-  // so that nobody enters their name. A code that already has runs keeps working.
-  const knownCode = (c) => Object.values(store.runs || {}).some((r) => r.participant === c);
-  const givenCode = (c) => !REMOTE || /^P\d{2}-[A-Z0-9]{4}$/.test(c) || /^V-[A-Z0-9]{5}$/.test(c) || /^(DEMO|TEST)[A-Z0-9-]{0,8}$/.test(c) || knownCode(c);
+  // On the web link, players choose their own nickname. A nickname that already has runs made on
+  // another device is refused, so that two people who pick the same one are not mixed up.
+  // Runs made on this device keep their times here; runs loaded from other devices arrive without them.
+  const takenElsewhere = (c) => { const rs = Object.values(store.runs || {}).filter((r) => r.participant === c); return rs.length > 0 && rs.every((r) => !r.startedAt); };
   let codeMsg = null;
   if (REMOTE) {
     document.getElementById("enter").insertAdjacentHTML("beforeend", '<p class="soft" id="codeMsg" role="alert"></p>');
     codeMsg = document.getElementById("codeMsg");
-    // A volunteer without an invitation gets a code of their own (V- and five characters), kept in this browser.
+    const label = code.closest("label");
     if (!demoLink) {
-      code.closest("label").insertAdjacentHTML("afterend", '<p class="soft" id="ownCode">No code? <button class="quiet" id="getCode" type="button">Get one</button></p>');
-      document.getElementById("getCode").addEventListener("click", () => {
-        let own = null;
-        try { own = localStorage.getItem("mochi-own-code"); } catch (e) {}
-        if (!own || !/^V-[A-Z0-9]{5}$/.test(own)) {
-          const abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-          own = "V-" + Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => abc[b % abc.length]).join("");
-          try { localStorage.setItem("mochi-own-code", own); } catch (e) {}
-        }
-        code.value = own;
-        document.getElementById("ownCode").innerHTML = `Your code is <b>${own}</b>. Keep it: you will need it to come back for the second part.`;
-        update();
-      });
+      label.firstChild.nodeValue = "Your nickname\n";
+      code.placeholder = "Nickname";
+      label.querySelector("small").textContent = "Choose a nickname you will remember, not your real name. Use the same nickname on the same device to come back. A nickname that starts with DEMO plays a demo.";
     }
+    const dd = (title) => [...document.querySelectorAll(".sheet dt")].find((t) => t.textContent === title)?.nextElementSibling;
+    const set = (title, text, newTitle) => { const d = dd(title); if (!d) return; d.textContent = text; if (newTitle) d.previousElementSibling.textContent = newTitle; };
+    set("What we record", "Your picks, how long each pick took, the time of each pick, your answer when the game asks whether a machine is the one, and the nickname you choose. Please do not use your real name. No email or other detail about you.");
+    set("Your code", "Your nickname lets you come back and see your own machines. To have your data deleted, tell the researcher your nickname.", "Your nickname");
+    set("Taking part is voluntary", "You can say no, and you can stop at any time by closing the page, with no reason and no consequence. You can ask for your data to be deleted by giving the researcher your nickname, any time before the dataset is published.");
+    set("Open data", "The picks may be published as an open dataset. Before that, nicknames are replaced by random labels and exact times are removed.");
   }
   const update = () => (start.disabled = !ok());
   agree.addEventListener("change", update);
@@ -1730,11 +1726,11 @@ function showDoor() {
       try { localStorage.setItem("mochi-demo-id", me); } catch (e) {}
     } else {
       const c = code.value.trim().toUpperCase();
-      if (!givenCode(c)) {
+      if (REMOTE) {
         start.disabled = true;
         await sync();
-        if (!givenCode(c)) {
-          codeMsg.innerHTML = 'Please use the code from your invitation, for example P07-K4QX. Do not enter your name. No code? <a href="?demo">Play the demo</a>.';
+        if (takenElsewhere(c)) {
+          codeMsg.textContent = "That nickname is already used on another device. If it is yours, open the game on the device you used before. Otherwise, choose another nickname.";
           update();
           return;
         }
