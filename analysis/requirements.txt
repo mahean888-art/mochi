@@ -1,4 +1,4 @@
-# Analysis package (python3 -m mochi_analysis)
+# Analysis (analysis/study.py, analysis/figures.py)
 numpy>=1.26
 scipy>=1.11
 matplotlib>=3.8
